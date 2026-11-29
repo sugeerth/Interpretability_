@@ -113,6 +113,16 @@ This starts Phase 1's first item. Still to do there: larger Gemma and Llama mode
 Exact token-replacement scores sit next to integrated gradients and take over wherever the gradient method fails
 its completeness check (Gemma 3, Qwen). This closes the last flagged weak spot in the per-token view.
 
+## Phase 0.999 — Details on demand and agent tracing (done, 2026-11-29)
+
+- The map opens details on selection instead of animating: layers (what they add in words, their neurons), neurons
+  (activation per token, words read and promoted, corpus examples), tokens (embedding neighbours, layer-by-layer decoding).
+- Agent tracing for tool-calling models: per-decision knockouts of context segments and tokens, the heads that write
+  each decision and what they read, and a permission contrast.
+
+Next for agents: multi-turn traces (tool results fed back), arguments beyond the first token, larger tool-calling
+models, and a corpus of permission prompts so the finding is a rate, not an anecdote.
+
 ## Phase 1 — Model coverage
 
 | Work | Why | Exit test |

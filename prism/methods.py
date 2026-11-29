@@ -410,3 +410,95 @@ def dose_response(m: WhiteBoxModel, task: Task, make_hook, values: list) -> dict
         out.append(dict(value=v, metric=r(float(task.metric(logits))), target_prob=r(float(p[task.target])),
                         top=m.tok.decode([int(p.argmax())]), top_prob=r(float(p.max()))))
     return dict(curve=out)
+
+
+# ------------------------------------------------------- details on demand
+def layer_details(m: WhiteBoxModel, task: Task, k_neurons: int = 5, k_tokens: int = 6) -> list:
+    """What each layer contributes, in words. For every layer:
+      writes   the tokens its attention and MLP outputs promote / suppress at the final position
+               (their output read through the final norm and unembedding)
+      neurons  its strongest neurons for this prediction, each with its activation at every
+               input position and the tokens its weights read and promote
+    """
+    c = m.forward(task.ids, cache=["resid_pre", "attn_out", "mlp_out", "neurons"])
+    d, _ = m.unembed_dir(c.resid_final[0, -1], task.readout_weights(c.logits[0, -1]))
+    zero = m.lens(torch.zeros(1, 1, m.d_model, device=m.device))[0, 0]
+    dec = lambda idx: [m.tok.decode([int(i)]) for i in idx]
+
+    def words(vec):
+        # frozen-norm read-out: scale by the real final state's norm so the direction is in distribution
+        final = c.resid_final[0, -1]
+        logit = m.lens((final + vec)[None, None])[0, 0] - m.lens(final[None, None])[0, 0]
+        hi, lo = logit.topk(k_tokens), (-logit).topk(k_tokens)
+        return dict(promotes=dec(hi.indices), suppresses=dec(lo.indices))
+    out = []
+    for l in range(m.n_layers):
+        scale = c.mlp_scale[l][0, -1] if c.mlp_scale and c.mlp_scale[l] is not None else None
+        dl = d if scale is None else d * scale
+        acts = c.neurons[l][0]                                             # [T,d_mlp]
+        contrib = acts[-1] * (m.mlp_proj_matrix(l) @ dl)
+        top = contrib.abs().topk(k_neurons).indices
+        neurons = []
+        for i in top.tolist():
+            prof = neuron_profile(m, l, i, k=k_tokens)
+            neurons.append(dict(index=i, dla=r(float(contrib[i])), act=r(acts[:, i], 2), reads=prof["reads"],
+                                promotes=prof["promotes"], suppresses=prof["suppresses"]))
+        out.append(dict(layer=l, attn_writes=words(c.attn_out[l][0, -1]), mlp_writes=words(c.mlp_out[l][0, -1]),
+                        attn_effect=r(float(c.attn_out[l][0, -1] @ d)), mlp_effect=r(float(c.mlp_out[l][0, -1] @ d)),
+                        neurons=neurons))
+    return out
+
+
+def token_details(m: WhiteBoxModel, task: Task, k: int = 4) -> list:
+    """How each input token's representation develops. For every position:
+      id, text       the token as the model receives it
+      neighbours     nearest tokens in the input embedding (what the model starts from)
+      lens           the top-k tokens the residual stream at that position decodes to, layer by layer
+    """
+    c = m.forward(task.ids, cache=["resid_pre"])
+    states = torch.cat([torch.stack(c.resid_pre, 0)[:, 0], c.resid_final], 0)       # [L+1,T,d]
+    probs = m.lens(states).softmax(-1)
+    top = probs.topk(k, dim=-1)
+    E = torch.nn.functional.normalize(m.embed.weight.detach().float(), dim=-1)
+    out = []
+    for t in range(task.ids.shape[1]):
+        tid = int(task.ids[0, t])
+        sim = E @ E[tid]
+        sim[tid] = -1
+        nb = sim.topk(5).indices
+        out.append(dict(pos=t, id=tid, text=m.tok.decode([tid]), neighbours=[m.tok.decode([int(i)]) for i in nb],
+                        lens=[[[m.tok.decode([int(i)]), round(float(v), 3)] for v, i in zip(top.values[l, t], top.indices[l, t])]
+                              for l in range(states.shape[0])]))
+    return out
+
+
+def neuron_examples(m: WhiteBoxModel, wanted: dict, texts: list, ctx: int = 40, batch: int = 16, max_windows: int = 240,
+                    k: int = 3) -> dict:
+    """Text on which given neurons fire hardest. ``wanted`` maps layer -> list of neuron indices;
+    returns {(layer, index): [{"text", "peak", "value"}]}. One pass over the corpus, keeping only
+    the requested neurons."""
+    bos = getattr(m.tok, "bos_token_id", None)
+    toks = torch.cat([m.tok(t, return_tensors="pt", add_special_tokens=False).input_ids[0] for t in texts if t.strip()])
+    win = toks[: (len(toks) // ctx) * ctx].view(-1, ctx)[:max_windows]
+    if bos is not None:
+        win = torch.cat([torch.full((win.shape[0], 1), bos), win], 1)
+    win = win.to(m.device)
+    keep = {l: [] for l in wanted}
+    for chunk in win.split(batch):
+        c = m.forward(chunk, cache=["neurons"])
+        for l, idx in wanted.items():
+            keep[l].append(c.neurons[l][:, :, idx].cpu())
+    out = {}
+    for l, idx in wanted.items():
+        A = torch.cat(keep[l])                                             # [N,T,n]
+        if bos is not None:
+            A[:, 0] = -1e9
+        for j, i in enumerate(idx):
+            vals, flat = A[:, :, j].flatten().topk(k)
+            ex = []
+            for v, f in zip(vals, flat):
+                w, p = int(f) // A.shape[1], int(f) % A.shape[1]
+                ex.append(dict(text=m.tok.decode(win[w, max(1, p - 10):p].tolist()), peak=m.tok.decode([int(win[w, p])]),
+                               after=m.tok.decode(win[w, p + 1:p + 4].tolist()), value=r(float(v), 2)))
+            out[(l, i)] = ex
+    return out

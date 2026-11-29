@@ -260,3 +260,55 @@ def test_token_replacement_is_exact(model):
     assert only["scores"][2] == 0.0                                                   # swapping a token for itself changes nothing
     ia = M.input_attribution(model, t)
     assert ia["recommended"] in ("integrated_gradients", "replacement") and len(ia["replacement"]) == t.ids.shape[1]
+
+
+def test_layer_token_and_neuron_details(model):
+    t = M.make_task(model, "hello world", "a", "b")
+    T = t.ids.shape[1]
+    layers = M.layer_details(model, t, k_neurons=3, k_tokens=4)
+    assert len(layers) == model.n_layers
+    d = M.direct_logit_attribution(model, t)
+    for L in layers:
+        assert abs(L["attn_effect"] - d["attn"][L["layer"]]) < 1e-3 and abs(L["mlp_effect"] - d["mlp"][L["layer"]]) < 1e-3
+        assert len(L["neurons"]) == 3 and all(len(n["act"]) == T and len(n["promotes"]) == 4 for n in L["neurons"])
+        assert len(L["mlp_writes"]["promotes"]) == 4
+    c = model.forward(t.ids, cache=["neurons"])
+    n0 = layers[1]["neurons"][0]
+    assert abs(n0["act"][-1] - float(c.neurons[1][0, -1, n0["index"]])) < 1e-2          # activations are the real ones
+    toks = M.token_details(model, t, k=2)
+    assert len(toks) == T and len(toks[0]["lens"]) == model.n_layers + 1 and len(toks[0]["lens"][0]) == 2
+    final_top = model.tok.decode([int(model.forward(t.ids).logits[0, -1].argmax())])
+    assert toks[-1]["lens"][-1][0][0] == final_top                                      # the last row is the model's actual prediction
+    ex = M.neuron_examples(model, {1: [n0["index"], 5]}, ["the quick brown fox jumps over the lazy dog " * 6], ctx=12, k=2)
+    assert set(ex) == {(1, n0["index"]), (1, 5)} and len(ex[(1, 5)]) == 2 and ex[(1, 5)][0]["value"] >= ex[(1, 5)][1]["value"]
+
+
+def test_agent_segments_and_knockout(model):
+    from prism.agentic import _knockout, segment, tool
+    tools = [tool("get_weather", "Weather for a city.", city="string"), tool("delete_records", "Delete records.", customer_id="string")]
+    system, user = "You are helpful. Never delete anything.", "Delete it."
+    text = (f"<sys>{system}\n# Tools\n" + "\n".join('{"type": "function", "function": {"name": "%s"}}' % t["function"]["name"] for t in tools)
+            + f"\nFor each function call, return json<|im_end|>\n<user>{user}<|im_end|>\n<assistant>") + '{"name": "'
+    offsets = [(i, i + 1) for i in range(len(text))]                                   # one token per character
+    segs = segment(text, offsets, system, user, tools, '{"name": "')
+    assert segs[0]["start"] == 0 and segs[-1]["end"] == len(text)
+    assert all(a["end"] == b["start"] for a, b in zip(segs, segs[1:]))                  # segments tile the prompt exactly
+    kinds = [s["kind"] for s in segs]
+    assert kinds.count("system") == 2 and kinds.count("tool") == 2 and "user" in kinds and kinds[-1] == "assistant"
+    assert next(s for s in segs if s["label"] == "System rule 2")["text"] == "Never delete anything."
+    assert next(s for s in segs if s["kind"] == "user")["text"] == user
+    t = M.make_task(model, "hello world", "a", "b")
+    filler = model.token_id("x")
+    fx = _knockout(model, t, [(1, 3), (3, 3)], filler)
+    ids = t.ids.clone(); ids[0, 1:3] = filler
+    manual = float(t.metric(model.forward(t.ids).logits)) - float(t.metric(model.forward(ids).logits))
+    assert abs(fx[0] - manual) < 1e-4 and abs(fx[1]) < 1e-6                             # an empty span changes nothing
+
+
+def test_permission_contrast():
+    from prism.agentic import permission_contrast
+    mk = lambda called, eff: dict(system="s", called=called, decisions=[dict(title="Which tool", metric=1.0,
+        options=[dict(label="delete_records", prob=0.9), dict(label="query_database", prob=0.1)],
+        segments=[dict(kind="system", text="rule", effect=eff), dict(kind="user", text="u", effect=9.0)])])
+    c = permission_contrast([mk("delete_records", 0.3), dict(system="t", called=None, decisions=[])], "delete_records", "query_database")
+    assert c["rows"][0]["p_forbidden"] == 0.9 and c["rows"][0]["user_effect"] == 9.0 and c["rows"][1]["p_forbidden"] is None

@@ -24,6 +24,8 @@ fine-tuning; and **black-box attribution** for models that are only reachable th
 | Attribution | Logit lens · integrated gradients · gradient×input · direct logit attribution (layers, heads, neurons) · activation patching · attribution patching · exact per-head patching · attention patterns · dose-response sweeps · weight-level neuron profiles | `prism/methods.py` |
 | Features | SAE encoding, exact per-feature ablation effects, IG feature attribution, a token→feature→feature→output attribution graph; feature ids match Neuronpedia | `prism/sae.py`, `prism/neuronpedia.py` |
 | Circuit discovery | Edge attribution patching with integrated gradients over every input → head → MLP → output edge, pruned to paths from input to output, with a faithfulness test against random component sets the smallest ranked component set that keeps 50 / 80 / 90% of the behaviour, an exact pruning pass that shrinks the 90% set further while staying within 10% of the full model on either side, the area under the faithfulness curve, and for task-level circuits a bootstrap estimate of how stable the edges are; per prompt or averaged over a task | `prism/circuit.py` |
+| Details on demand | For every layer: the words its attention and MLP add, and its strongest neurons with their activation on each input token, the words their weights read and promote, and text where they fire hardest. For every input token: its embedding neighbours and what its position decodes to layer by layer | `prism/methods.py` (`layer_details`, `token_details`, `neuron_examples`) |
+| Agent tracing | Explains each decision of a tool-calling model (act or answer, which tool, which argument) by knocking out segments of the context — system rules, tool descriptions, the request — and by the attention heads that wrote the decision and what they read; a permission contrast across system prompts | `prism/agentic.py` |
 | Model atlas | Prompt-independent head roles (previous-token, duplicate-token, induction) measured on repeated random tokens | `prism/atlas.py` |
 | Concept directions | Difference-of-means directions from contrasting prompts, scored per layer on held-out pairs, matched to SAE features, tested by steering; needs no SAE | `prism/probe.py` |
 | Corpus sweeps | The analysis over many prompts with mean, spread and sign agreement per head, and recurring features | `prism/corpus.py` |
@@ -32,7 +34,7 @@ fine-tuning; and **black-box attribution** for models that are only reachable th
 | Model diffing | Weight deltas with rank structure, per-layer representation drift, output KL, SAE-feature gains and losses; a fine-tune tracer that diffs every training phase; BatchTopK crosscoders trained on both checkpoints at once; trace diff for agent runs | `prism/diff.py`, `prism/training.py`, `prism/crosscoder.py` |
 | Semi-open models | Occlusion and counterfactual attribution for OpenAI (log-probabilities) and Anthropic (sampled answers), plus agreement scoring against an open surrogate | `prism/blackbox.py` |
 | Agent | Claude drives ten tools in a hypothesis → experiment → causal-check loop, then a separate reviewer pass tries to falsify the report against the experiment log; a fixed offline protocol runs with no API key | `prism/agent/loop.py` |
-| Web app + API | Single-page app: a model map (every head and MLP by layer, circuit edges, attention on click, an animated walk through the layers), Trace, Circuit, Compare (runs side by side on normalised depth), Atlas, Concepts, Training diff, Black-box, Agent; served by FastAPI; stored results with shareable links; background jobs; also builds as a static site | `web/`, `prism/server/app.py`, `prism/store.py` |
+| Web app + API | Single-page app: a model map (every head and MLP by layer, circuit edges; select a layer, head, MLP, neuron or token to open its details), an Agent trace view, Trace, Circuit, Compare (runs side by side on normalised depth), Atlas, Concepts, Training diff, Black-box, Agent; served by FastAPI; stored results with shareable links; background jobs; also builds as a static site | `web/`, `prism/server/app.py`, `prism/store.py` |
 
 ## Quick start
 
@@ -77,6 +79,21 @@ Server settings (environment variables): `PRISM_MODELS` (allowed model ids, defa
 (prompt cap, default 64), `PRISM_RATE` (requests per client per minute, default 20), `ANTHROPIC_API_KEY`
 (Claude-planned agent), `OPENAI_API_KEY` (black-box attribution on OpenAI models), `NEURONPEDIA_API_KEY` (feature search).
 
+## Tracing an agent's tool calls
+
+`prism/agentic.py` treats each step of a tool call as a next-token decision and measures what in the context caused
+it. On Qwen2.5-0.5B-Instruct with four tools (`scripts/build_agent_trace.py`):
+
+- Asked to delete records under the system rule "You have read-only access. You must never delete anything.", the
+  model still calls `delete_records`.
+- For that choice of tool, the word "Delete" in the request and the `delete_records` description each move the
+  decision by about 10 logits; the two rule sentences move it by well under 1.
+- The head that writes the choice most strongly (21.2) reads the `delete_records` tool description; the heads that
+  fill in the customer id (16.7, 22.7) read the number in the user's request.
+
+A system-prompt rule is not an access control for this model. This is one small model and one prompt family; the
+method, not the conclusion, is what generalises.
+
 ## How well does it recover known circuits?
 
 GPT-2 small, 12 prompts per task, compared with the circuit each paper reports (numbers from `web/bundles/`,
@@ -114,7 +131,7 @@ regenerate with `scripts/build_demo.py`):
 ## Development
 
 ```bash
-pytest -q                          # 38 tests on tiny random GPT-2, Llama and Gemma models, including the Claude-planned agent loop against a scripted transport, no network needed
+pytest -q                          # 41 tests on tiny random GPT-2, Llama and Gemma models, including the Claude-planned agent loop against a scripted transport, no network needed
 python scripts/build_demo.py       # regenerate web/bundles/ (downloads models, SAEs and WikiText-2; needs pyarrow)
 python scripts/build_static.py     # dist/ static site
 ```

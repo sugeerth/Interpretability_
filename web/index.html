@@ -41,6 +41,10 @@ nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visibl
 form.run{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:760px){form.run{grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,1fr) auto;align-items:end}.run .wide{grid-column:1/4}}
 textarea{min-height:110px;resize:vertical;line-height:1.45}
+.dd{border:1px solid var(--line);border-radius:6px;margin-top:4px;background:var(--panel)}
+.dd>summary{cursor:pointer;padding:6px 9px;font-size:12.5px;list-style-position:inside}
+.dd[open]>summary{border-bottom:1px solid var(--line)}
+.ddbody{padding:8px 9px;display:flex;flex-direction:column;gap:7px;min-width:0}
 .linkbtn{background:none;border:0;padding:0;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer}
 .mapgrid{grid-template-columns:minmax(0,1fr)} @media(min-width:1040px){.mapgrid{grid-template-columns:minmax(0,auto) minmax(260px,1fr);align-items:start}}
 svg .sel{stroke:var(--accent)!important;stroke-width:2.4px!important}
@@ -101,7 +105,7 @@ svg text{font-family:var(--font-mono);fill:var(--ink)} svg .mut{fill:var(--muted
     <div class="status"><span class="dot" id="dot"></span><span id="mode">loading…</span></div>
   </header>
   <nav id="nav">
-    <a href="#map">Map</a><a href="#trace">Trace</a><a href="#circuit">Circuit</a><a href="#compare">Compare</a><a href="#atlas">Atlas</a><a href="#concepts">Concepts</a><a href="#training">Training diff</a><a href="#blackbox">Black-box</a><a href="#agent">Agent</a>
+    <a href="#map">Map</a><a href="#trace">Trace</a><a href="#circuit">Circuit</a><a href="#compare">Compare</a><a href="#atlas">Atlas</a><a href="#concepts">Concepts</a><a href="#training">Training diff</a><a href="#blackbox">Black-box</a><a href="#tools">Agent trace</a><a href="#agent">Investigator</a>
   </nav>
 
   <main class="mainstack">
@@ -674,7 +678,7 @@ function viewMap(b) {
   const rh = Math.max(20, Math.min(40, 470 / L)), cw = Math.max(20, Math.min(46, 560 / (H + 1))), x0 = 52, y0 = 96;
   const headsW = cw * H, mlpX = x0 + headsW + cw * 0.75, lensX = mlpX + cw * 0.75 + 16, W = lensX + 190, yTok = y0 + rh * L + 34, Hh = yTok + 70;
   const yL = l => y0 + (L - 1 - l) * rh + rh / 2, xH = h => x0 + cw * (h + 0.5), xT = t => x0 + (mlpX + 18 - x0) * (t + 0.5) / T;
-  const svg = mk("svg", { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, role: "img", "aria-label": "Model map: input tokens at the bottom, attention heads and MLPs by layer, output on top" });
+  const svg = mk("svg", { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, role: "group", "aria-label": "Model map: input tokens at the bottom, attention heads and MLPs by layer, output on top. Layer labels, heads, MLPs and tokens can be selected." });
   const mxG = maxAbs(grid), mxD = maxAbs(b.dla.heads), mxM = maxAbs([b.dla.mlp, b.dla.attn]), ig = b.input_attribution[b.input_attribution.recommended || "integrated_gradients"], mxI = maxAbs(ig);
   const imp = (l, h) => Math.max(Math.abs(b.dla.heads[l][h]) / mxD, hp && hp[l][h] !== null ? Math.abs(hp[l][h]) / maxAbs(hp) : 0);
   const pos = { out: [x0 + headsW / 2, 44] };
@@ -684,7 +688,8 @@ function viewMap(b) {
   const lens = b.logit_lens;
   for (let l = 0; l < L; l++) {
     gBack.append(mk("rect", { x: x0 - 6, y: yL(l) - rh / 2 + 1, width: mlpX + cw * 0.5 - x0 + 12, height: rh - 2, rx: 4, fill: "var(--cell)", "fill-opacity": l % 2 ? 0.55 : 0.3, "data-band": l }));
-    gBack.append(mk("text", { x: x0 - 12, y: yL(l) + 3.5, "font-size": 10.5, "text-anchor": "end", class: "mut" }, "L" + l));
+    { const lab = mk("text", { x: x0 - 12, y: yL(l) + 3.5, "font-size": 10.5, "text-anchor": "end", tabindex: 0, role: "button", "data-node": "L" + l, style: "cursor:pointer;text-decoration:underline;fill:var(--accent)" }, "L" + l);
+      lab.append(mk("title", {}, `Open layer ${l}`)); lab.addEventListener("click", () => select(S.mapSel === "L" + l ? null : "L" + l)); lab.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(S.mapSel === "L" + l ? null : "L" + l); } }); gTop.append(lab); }
     const p = lens.target_prob[l + 1], bw = 70;
     gBack.append(mk("rect", { x: lensX, y: yL(l) - 5, width: bw, height: 10, rx: 2, fill: "var(--cell)" }), mk("rect", { x: lensX, y: yL(l) - 5, width: Math.max(0.5, bw * p), height: 10, rx: 2, fill: "var(--pos)" }),
       mk("text", { x: lensX + bw + 8, y: yL(l) + 3.5, "font-size": 10.5 }, show(lens.top_token[l + 1]).slice(0, 12)));
@@ -694,7 +699,7 @@ function viewMap(b) {
   gBack.append(mk("text", { x: mlpX, y: y0 - 9, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, "MLP"));
   // tokens
   b.tokens.forEach((t, i) => { pos["t" + i] = [xT(i), yTok];
-    const g = mk("g", { "data-pos": i }); g.append(mk("rect", { x: xT(i) - 4.5, y: yTok - 4.5, width: 9, height: 9, rx: 2, fill: tint(ig[i], mxI), stroke: "var(--ink)", "stroke-width": 0.7 }));
+    const g = mk("g", { "data-pos": i, "data-node": "t" + i, tabindex: 0, role: "button", style: "cursor:pointer" }); g.addEventListener("click", () => select(S.mapSel === "t" + i ? null : "t" + i)); g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(S.mapSel === "t" + i ? null : "t" + i); } }); g.append(mk("rect", { x: xT(i) - 4.5, y: yTok - 4.5, width: 9, height: 9, rx: 2, fill: tint(ig[i], mxI), stroke: "var(--ink)", "stroke-width": 0.7 }));
     const tx = mk("text", { x: xT(i), y: yTok + 12, "font-size": 10.5, "text-anchor": "end", transform: `rotate(-38 ${xT(i)} ${yTok + 12})` }, show(t).slice(0, 10)); g.append(tx, mk("title", {}, `${show(t)} (position ${i}) · ${b.input_attribution.recommended === "replacement" ? "effect of swapping it out" : "integrated gradients"} ${fmt(ig[i])}`)); gNode.append(g); });
   gBack.append(mk("text", { x: x0 - 12, y: yTok + 3.5, "font-size": 10.5, "text-anchor": "end", class: "mut" }, "input"));
   // circuit edges
@@ -713,8 +718,12 @@ function viewMap(b) {
     A.forEach((w, t) => { if (w < 0.04) return; const [x1, y1] = pos[`a${l}.${h}`], [x2, y2] = pos["t" + t];
       gArc.append(mk("path", { d: `M${x1},${y1} Q${(x1 + x2) / 2 + (x1 < x2 ? 30 : -30)},${(y1 + y2) / 2} ${x2},${y2 - 6}`, fill: "none", stroke: "var(--accent)", "stroke-width": (0.5 + 5 * w).toFixed(2), "stroke-opacity": 0.75, "stroke-dasharray": "1 0", "stroke-linecap": "round" })); }); };
   const select = id => { S.mapSel = id; dim(id); gNode.querySelectorAll("[data-node]").forEach(n => n.classList.toggle("sel", n.getAttribute("data-node") === id));
-    if (!id) { gArc.replaceChildren(); info.replaceChildren(mapSummary(b, circ)); return; }
-    if (id[0] === "a") { const [l, h] = id.slice(1).split(".").map(Number); arcs(l, h); info.replaceChildren(headCard(b, l, h, circ)); } else { gArc.replaceChildren(); info.replaceChildren(mlpCard(b, Number(id.slice(1)), circ)); } };
+    if (!id) { gArc.replaceChildren(); gBack.querySelectorAll("[data-band]").forEach(n => n.setAttribute("fill-opacity", Number(n.getAttribute("data-band")) % 2 ? 0.55 : 0.3)); info.replaceChildren(mapSummary(b, circ)); return; }
+    gBack.querySelectorAll("[data-band]").forEach(n => n.setAttribute("fill-opacity", id[0] === "L" ? (Number(n.getAttribute("data-band")) === Number(id.slice(1)) ? 1 : 0.2) : (Number(n.getAttribute("data-band")) % 2 ? 0.55 : 0.3)));
+    if (id[0] === "a") { const [l, h] = id.slice(1).split(".").map(Number); arcs(l, h); info.replaceChildren(headCard(b, l, h, circ)); }
+    else if (id[0] === "L") { gArc.replaceChildren(); info.replaceChildren(layerCard(b, Number(id.slice(1)), circ, select)); }
+    else if (id[0] === "t") { gArc.replaceChildren(); const ti = Number(id.slice(1)); (b.attention_last || []).forEach((row, l) => row.forEach((p, h) => { if (p[ti] > 0.25 && pos[`a${l}.${h}`]) { const [x1, y1] = pos[`a${l}.${h}`], [x2, y2] = pos["t" + ti]; gArc.append(mk("path", { d: `M${x1},${y1} Q${(x1 + x2) / 2},${(y1 + y2) / 2 + 20} ${x2},${y2 - 6}`, fill: "none", stroke: "var(--accent)", "stroke-width": (0.5 + 4 * p[ti]).toFixed(2), "stroke-opacity": 0.6 })); } })); info.replaceChildren(tokenCard(b, ti, select)); }
+    else { gArc.replaceChildren(); info.replaceChildren(mlpCard(b, Number(id.slice(1)), circ)); } };
   for (let l = 0; l < L; l++) {
     for (let h = 0; h < H; h++) { const v = grid[l][h], im = imp(l, h), id = `a${l}.${h}`, [cx, cy] = pos[id], rr = Math.min(cw, rh) * (0.16 + 0.3 * Math.sqrt(im));
       const c = mk("circle", { cx, cy, r: rr.toFixed(1), fill: v === null ? "none" : tint(v, mxG), stroke: inCirc.has(id) ? "var(--ink)" : "var(--line)", "stroke-width": inCirc.has(id) ? 1.4 : 0.8, "stroke-dasharray": v === null ? "2 2" : null, tabindex: im > 0.12 || inCirc.has(id) ? 0 : null, "data-node": id, "data-layer": l, style: "cursor:pointer" });
@@ -727,22 +736,13 @@ function viewMap(b) {
     rct.append(mk("title", {}, `MLP ${l} · direct ${fmt(mv, 3)}`)); rct.addEventListener("click", () => select(S.mapSel === id ? null : id)); rct.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(S.mapSel === id ? null : id); } }); gNode.append(rct);
   }
   svg.append(gBack, gEdge, gArc, gNode, gTop);
-  // play: walk the computation upward, layer by layer
-  const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const play = async btn => { if (S.mapPlaying) return; S.mapPlaying = true; btn.disabled = true; select(null);
-    for (let l = 0; l < L; l++) { if (!document.body.contains(svg)) break;
-      gBack.querySelectorAll("[data-band]").forEach(n => n.setAttribute("fill-opacity", Number(n.getAttribute("data-band")) === l ? 1 : 0.25));
-      els.forEach(([e, p]) => { const dl = e.dst === "out" ? L : Number(e.dst.slice(1).split(".")[0]); p.setAttribute("stroke-opacity", dl === l ? 0.95 : dl < l ? 0.3 : 0.04); p.classList.toggle("flow", dl === l); });
-      $("#mapstep").textContent = `Layer ${l}: residual stream now decodes to ${show(lens.top_token[l + 1])} · p(target) = ${(100 * lens.target_prob[l + 1]).toFixed(1)}%`;
-      await new Promise(r => setTimeout(r, Math.max(260, 5200 / L))); }
-    gBack.querySelectorAll("[data-band]").forEach(n => n.setAttribute("fill-opacity", Number(n.getAttribute("data-band")) % 2 ? 0.55 : 0.3)); els.forEach(([e, p]) => p.classList.remove("flow")); dim(null); $("#mapstep") && ($("#mapstep").textContent = ""); S.mapPlaying = false; btn.disabled = false; };
-  const head = el("div", { class: "phead" }, el("div", {}, el("h2", {}, `Model map · ${b.model.name.split("/").pop()}`), el("p", { class: "sub" }, "Read it bottom to top. Squares at the bottom are input tokens. Each circle is an attention head, each square on the right an MLP, sized by how much it matters and coloured by its effect on the answer. Lines are the discovered circuit. The column on the right is the model's running guess after each layer. Select any head to see where it looks.")),
+  const head = el("div", { class: "phead" }, el("div", {}, el("h2", {}, `Model map · ${b.model.name.split("/").pop()}`), el("p", { class: "sub" }, "Read it bottom to top. Squares at the bottom are input tokens. Each circle is an attention head, each square on the right an MLP, sized by how much it matters and coloured by its effect on the answer. Lines are the discovered circuit. The column on the right is the model's running guess after each layer. Select anything — a layer label, a head, an MLP or an input token — to open its details beside the map.")),
     el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" }, hp ? seg([["dla", "Colour: direct effect"], ["patch", "Colour: exact patching"]], mode, k => { S.mapMode = k; render(); }) : null,
-      pr90 ? seg([["edges", "Outline: strongest edges"], ["minimal", `Outline: minimal circuit (${pr90.pruned_size})`]], minOn ? "minimal" : "edges", k => { S.mapOutline = k; render(); }) : null, still ? null : el("button", { class: "ghost", type: "button", onclick: e => play(e.currentTarget) }, "▶ Play the computation")));
-  const out = el("div", { class: "grid" }, el("section", { class: "panel" }, head, el("div", { class: "grid mapgrid" }, el("div", { class: "scroll" }, svg), info), el("div", { id: "mapstep", class: "mono", style: "min-height:1.4em;font-size:12.5px;color:var(--accent)" }),
+      pr90 ? seg([["edges", "Outline: strongest edges"], ["minimal", `Outline: minimal circuit (${pr90.pruned_size})`]], minOn ? "minimal" : "edges", k => { S.mapOutline = k; render(); }) : null));
+  const out = el("div", { class: "grid" }, el("section", { class: "panel" }, head, el("div", { class: "grid mapgrid" }, el("div", { class: "scroll" }, svg), info), 
     el("div", { class: "legend" }, "pushes against the answer", el("span", { class: "ramp" }), "pushes toward the answer", el("span", {}, minOn ? `· dark outline = the ${pr90.pruned_size} components that keep ${(100 * pr90.pruned_faithfulness).toFixed(0)}% of the behaviour on their own` : "· dark outline = on a strongest-edge path"), b.head_patching && b.head_patching.measured < b.head_patching.total ? el("span", {}, "· dashed = not measured exactly") : null)),
     findingsPanel(b));
-  setTimeout(() => select(S.mapSel && pos[S.mapSel] ? S.mapSel : null), 0);
+  setTimeout(() => select(S.mapSel && (pos[S.mapSel] || S.mapSel[0] === "L") ? S.mapSel : null), 0);
   return out;
 }
 function mapSummary(b, circ) {
@@ -752,7 +752,7 @@ function mapSummary(b, circ) {
     el("div", { class: "kv" }, el("span", {}, el("b", {}, fmt(pr.metric)), "metric"), el("span", {}, el("b", {}, `${b.model.n_layers} × ${b.model.n_heads}`), "layers × heads"), circ ? el("span", {}, el("b", {}, circ.edges.length), "circuit edges") : null, ninety ? el("span", {}, el("b", {}, `${ninety.pruned_size || ninety.size} of ${circ.n_components}`), ninety.pruned_size ? `components keep ${(100 * ninety.pruned_faithfulness).toFixed(0)}%` : "components keep 90%") : null),
     el("div", {}, el("div", { class: "sub" }, "Strongest direct writers (select one on the map)"), el("div", { class: "chips" }, tops.map(([v, l, h]) => el("span", {}, `${l}.${h}  ${fmt(v)}`)))),
     circ ? null : el("div", { class: "note" }, "No circuit lines: add a corrupted prompt to discover which components talk to each other."),
-    el("div", { class: "note" }, "Nothing selected. Select a head to draw its attention to the input tokens and list what it reads from and writes to."));
+    el("div", { class: "note" }, "Nothing selected. Select a layer label (L0, L1, …) to see what that layer adds in words and open its neurons; a head to see where it looks; an input token to see how its meaning develops through the layers."));
 }
 function edgeList(circ, id) {
   if (!circ) return null; const lab = x => x === "emb" ? "tokens" : x === "out" ? "answer" : x[0] === "a" ? x.slice(1) : "MLP " + x.slice(1);
@@ -779,7 +779,7 @@ function mlpCard(b, l, circ) {
   return el("div", { style: "display:flex;flex-direction:column;gap:9px" }, el("h2", {}, `MLP ${l}`),
     el("div", { class: "kv" }, el("span", {}, el("b", {}, fmt(b.dla.mlp[l])), "direct effect on the answer"), el("span", {}, el("b", {}, fmt(b.dla.attn[l])), "all heads in this layer")),
     edgeList(circ, "m" + l),
-    ns.length ? el("div", {}, el("div", { class: "sub" }, "Its strongest neurons, read from the weights"), ns.map(n => el("div", { style: "font-size:12.5px;margin-top:4px" }, el("b", { class: "mono" }, `#${n.index} ${fmt(n.dla)}`), n.reads ? [" reads ", el("span", { class: "mono" }, n.reads.slice(0, 3).map(show).join(" "))] : null, n.promotes ? [" → promotes ", el("span", { class: "mono" }, n.promotes.slice(0, 3).map(show).join(" "))] : null))) : el("div", { class: "sub" }, "None of the top-ranked neurons are in this layer."),
+    b.layers && b.layers[l] ? el("div", {}, el("div", { class: "sub", style: "margin-bottom:4px" }, "Its strongest neurons for this prediction — open one"), b.layers[l].neurons.map((n, k) => neuronDetail(b, l, n, k === 0))) : ns.length ? el("div", {}, el("div", { class: "sub" }, "Its strongest neurons, read from the weights"), ns.map(n => el("div", { style: "font-size:12.5px;margin-top:4px" }, el("b", { class: "mono" }, `#${n.index} ${fmt(n.dla)}`), n.reads ? [" reads ", el("span", { class: "mono" }, n.reads.slice(0, 3).map(show).join(" "))] : null, n.promotes ? [" → promotes ", el("span", { class: "mono" }, n.promotes.slice(0, 3).map(show).join(" "))] : null))) : el("div", { class: "sub" }, "None of the top-ranked neurons are in this layer."),
     FL ? el("div", {}, el("div", { class: "sub" }, "Features entering this layer"), el("div", { class: "feats", style: "margin-top:4px" }, FL.features.slice(0, 3).map(f => el("div", { class: "feat" }, el("span", { class: "expl" }, f.explanation || "no label"), el("span", { class: "meta" }, `#${f.index} at ${show(f.token)}`), el("span", { class: "pill" }, fmt(f.effect)))))) : null);
 }
 
@@ -813,18 +813,94 @@ function viewCompare() {
           row("Top direct heads", heads), row("Components for ~90%", ninety), row("Checks confirmed", b => b.verification ? `${b.verification.filter(v => v.predicted * v.measured > 0).length} of ${b.verification.length}` : "–"), row("Token scores from", b => b.input_attribution.recommended === "replacement" ? "token replacement (exact)" : "integrated gradients")))))));
 }
 
+/* ----------------------------------------------- details on demand (map) */
+const chipRow = (label, toks) => toks && toks.length ? el("div", {}, el("div", { class: "sub" }, label), el("div", { class: "chips" }, toks.map(t => el("span", {}, show(t))))) : null;
+function neuronDetail(b, l, n, open) {
+  const mx = maxAbs(n.act || [0]);
+  return el("details", { class: "dd", ...(open ? { open: "" } : {}) },
+    el("summary", {}, el("b", { class: "mono" }, `Neuron ${l}.${n.index}`), " ", el("span", { class: "pill", style: `background:${tint(n.dla, Math.abs(n.dla) || 1)};color:${ink(n.dla, Math.abs(n.dla) || 1)};border-color:transparent` }, fmt(n.dla)),
+      n.promotes ? el("span", { class: "sub" }, " promotes ", el("span", { class: "mono" }, n.promotes.slice(0, 3).map(show).join(" "))) : null),
+    el("div", { class: "ddbody" },
+      n.act ? el("div", {}, el("div", { class: "sub" }, "Its activation on each input token (how strongly it fires where)"), el("div", { class: "tokens" }, b.tokens.map((t, i) => el("span", { class: "tok", style: `background:${tint(n.act[i], mx)};color:${ink(n.act[i], mx)};padding:3px 5px 2px;font-size:12px` }, show(t), el("i", { style: `color:${ink(n.act[i], mx)}` }, n.act[i].toFixed(1)))))) : null,
+      chipRow("Input words its weights respond to", n.reads), chipRow("Words it pushes the output toward", n.promotes), chipRow("Words it pushes the output away from", n.suppresses),
+      n.examples && n.examples.length ? el("div", {}, el("div", { class: "sub" }, "Text where it fires hardest (WikiText sample; the bold token is the peak)"), n.examples.map(x => el("div", { class: "mono", style: "font-size:12px;overflow-wrap:anywhere;margin-top:2px" }, "…" + x.text.replace(/\n/g, " "), el("b", { style: "color:var(--accent)" }, x.peak.replace(/\n/g, " ")), (x.after || "").replace(/\n/g, " "), el("span", { class: "sub" }, `  (${x.value})`)))) : null));
+}
+function layerCard(b, l, circ, pick) {
+  const LD = b.layers && b.layers[l], lens = b.logit_lens, H = b.model.n_heads, hp = b.head_patching && b.head_patching.heads;
+  const heads = Array.from({ length: H }, (_, h) => [Math.abs(b.dla.heads[l][h]) + (hp && hp[l][h] !== null ? Math.abs(hp[l][h]) : 0), h]).sort((a, c) => c[0] - a[0]).slice(0, 4);
+  const FL = b.features && b.features.layers.find(x => x.layer === l);
+  return el("div", { style: "display:flex;flex-direction:column;gap:9px" }, el("h2", {}, `Layer ${l}`),
+    el("div", { class: "kv" }, el("span", {}, el("b", {}, fmt(b.dla.attn[l])), "attention's effect on the answer"), el("span", {}, el("b", {}, fmt(b.dla.mlp[l])), "MLP's effect"),
+      el("span", {}, el("b", {}, `${show(lens.top_token[l + 1])}`), `running guess after this layer (target at ${(100 * lens.target_prob[l + 1]).toFixed(0)}%)`)),
+    LD ? el("details", { class: "dd", open: "" }, el("summary", {}, el("b", {}, "What this layer adds, in words")), el("div", { class: "ddbody" },
+      chipRow("Attention pushes the output toward", LD.attn_writes.promotes), chipRow("Attention pushes it away from", LD.attn_writes.suppresses),
+      chipRow("The MLP pushes the output toward", LD.mlp_writes.promotes), chipRow("The MLP pushes it away from", LD.mlp_writes.suppresses))) : el("div", { class: "note" }, "This stored result predates per-layer detail."),
+    el("details", { class: "dd" }, el("summary", {}, el("b", {}, "Attention heads"), el("span", { class: "sub" }, `  strongest ${heads.length} of ${H}`)), el("div", { class: "ddbody" }, heads.map(([, h]) => { const ro = roleOf(b, l, h);
+      return el("div", { style: "display:flex;gap:8px;align-items:baseline;flex-wrap:wrap" }, el("button", { class: "linkbtn mono", type: "button", onclick: () => pick(`a${l}.${h}`) }, `Head ${l}.${h}`), el("span", { class: "mono" }, `direct ${fmt(b.dla.heads[l][h])}`), hp && hp[l][h] !== null ? el("span", { class: "mono sub" }, `patching ${fmt(hp[l][h])}`) : null, ro ? el("span", { class: "pill high" }, ro.role) : null); }))),
+    LD ? el("div", {}, el("div", { class: "sub", style: "margin-bottom:4px" }, "Strongest MLP neurons for this prediction — open one"), LD.neurons.map(n => neuronDetail(b, l, n))) : null,
+    FL ? el("details", { class: "dd" }, el("summary", {}, el("b", {}, "Features entering this layer")), el("div", { class: "ddbody feats" }, FL.features.slice(0, 4).map(f => el("div", { class: "feat" }, el("span", { class: "expl" }, f.explanation || "no label"), el("span", { class: "meta" }, `#${f.index} at ${show(f.token)}`), el("span", { class: "pill" }, fmt(f.effect)))))) : null);
+}
+function tokenCard(b, i, pick) {
+  const TD = b.tokens_detail && b.tokens_detail[i], ia = b.input_attribution, L = b.model.n_layers, A = b.attention_last;
+  const lookers = A ? A.flatMap((row, l) => row.map((p, h) => [p[i], l, h])).sort((a, c) => c[0] - a[0]).slice(0, 4).filter(x => x[0] > 0.08) : [];
+  const rows = TD ? TD.lens.map((ks, l) => [l, ks]) : [];
+  return el("div", { style: "display:flex;flex-direction:column;gap:9px" },
+    el("div", { style: "display:flex;gap:8px;align-items:baseline;flex-wrap:wrap" }, el("h2", {}, `Token ${show(b.tokens[i])}`), el("span", { class: "sub mono" }, `position ${i}${TD ? " · id " + TD.id : ""}`)),
+    el("div", { class: "kv" }, ia.replacement ? el("span", {}, el("b", {}, fmt(ia.replacement[i])), "change in the answer if this token is swapped out") : null, el("span", {}, el("b", {}, fmt(ia.integrated_gradients[i])), "integrated gradients")),
+    TD ? chipRow("Where it starts: nearest tokens in the input embedding", TD.neighbours) : el("div", { class: "note" }, "This stored result predates per-token detail."),
+    lookers.length ? el("div", {}, el("div", { class: "sub" }, "Heads that read this token when producing the answer"), el("div", { class: "chips" }, lookers.map(([w, l, h]) => el("button", { class: "linkbtn mono", type: "button", style: "margin-right:8px", onclick: () => pick(`a${l}.${h}`) }, `${l}.${h} (${(100 * w).toFixed(0)}%)`)))) : null,
+    TD ? el("details", { class: "dd", open: "" }, el("summary", {}, el("b", {}, "How its meaning develops, layer by layer")), el("div", { class: "ddbody" }, el("div", { class: "sub" }, "What the model's state at this position decodes to on entering each layer. Early layers still echo the token itself; later layers hold what should come next."),
+      el("div", { class: "scroll", style: "max-height:320px;overflow-y:auto" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Entering"), el("th", {}, "Decodes to (probability)"))),
+        el("tbody", {}, rows.map(([l, ks]) => el("tr", {}, el("td", { class: "mono" }, l === L ? "output" : "L" + l), el("td", {}, el("div", { class: "chips" }, ks.map(([t, p]) => el("span", {}, `${show(t)} ${(100 * p).toFixed(0)}%`))))))))))) : null);
+}
+
+/* ----------------------------------------------------------- agent trace */
+function viewAgentTrace() {
+  const A = S.agentTrace; if (!A) return panel("Agent trace", "Loading…");
+  S.atS = Math.min(S.atS || 0, A.scenarios.length - 1); const sc = A.scenarios[S.atS];
+  S.atD = Math.min(S.atD === undefined ? Math.min(1, sc.decisions.length - 1) : S.atD, sc.decisions.length - 1); const d = sc.decisions[S.atD];
+  const mx = maxAbs(d.segments.map(s => s.effect)), kindName = { system: "system rule", tool: "tool", user: "request", format: "format", template: "template", assistant: "assistant" };
+  const segRow = s => { const tmx = s.tokens ? maxAbs(s.tokens.map(t => t.effect)) : 1;
+    return el("details", { class: "dd", ...(s.kind === "user" || (s.kind === "system" && S.atD === 1) ? { open: "" } : {}) },
+      el("summary", { style: "display:grid;grid-template-columns:minmax(0,1fr) 110px 52px;gap:8px;align-items:center" },
+        el("span", { style: s.kind === "template" ? "color:var(--muted)" : "" }, el("span", { class: "pill", style: "margin-right:6px" }, kindName[s.kind] || s.kind), s.label === "Template" ? s.text.replace(/\n/g, " ").slice(0, 46) : s.label),
+        el("div", { class: "track" }, el("span", { style: `${s.effect >= 0 ? "left:50%" : "right:50%"};width:${50 * Math.abs(s.effect) / mx}%;background:var(${s.effect >= 0 ? "--pos" : "--neg"})` })), el("span", { class: "mono", style: "text-align:right;font-size:12px" }, fmt(s.effect, 1))),
+      el("div", { class: "ddbody" }, s.tokens ? [el("div", { class: "sub" }, "Effect of each token on this decision (swapped out one at a time)"), el("div", { class: "tokens" }, s.tokens.map(t => el("span", { class: "tok", style: `background:${tint(t.effect, tmx)};color:${ink(t.effect, tmx)};padding:3px 5px 2px;font-size:12px` }, show(t.text), el("i", { style: `color:${ink(t.effect, tmx)}` }, fmt(t.effect, 1)))))] : el("div", { class: "mono", style: "font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere" }, s.text), el("div", { class: "sub" }, `${s.n_tokens} tokens`))); };
+  const omx = Math.max(...d.options.map(o => o.prob), 1e-9);
+  const C = A.contrast, viol = C.rows.find(r => /never|read-only/i.test(r.system) && r.called === C.forbidden);
+  return el("div", { class: "grid" },
+    panel("Agent trace · why did it make that tool call?", `A tool-calling model (${A.model.name.split("/").pop()}) makes a chain of small decisions: act or answer, which tool, which argument. Each one is a next-token prediction, so it can be traced back to the exact part of the context that caused it. Effects are measured by overwriting that part and re-running the model.`,
+      seg(A.scenarios.map((s, i) => [i, s.title]), S.atS, k => { S.atS = k; S.atD = undefined; render(); }),
+      el("div", { class: "kv" }, el("span", { style: "flex:1 1 260px;min-width:0" }, el("b", { style: "font-size:13.5px" }, sc.user), "user request"), el("span", { style: "flex:1 1 260px;min-width:0" }, el("b", { class: "mono", style: "font-size:12.5px;overflow-wrap:anywhere" }, sc.reply.replace(/\n/g, " ")), "what the model did")),
+      el("div", { class: "note" }, "System prompt: " + sc.system)),
+    el("div", { class: "grid g2" },
+      panel("The context, by its effect on this decision", "Positive bars push toward the choice it made. Open a row to see its text, or the effect of each word.",
+        seg(sc.decisions.map((x, i) => [i, x.title]), S.atD, k => { S.atD = k; render(); }), el("div", {}, d.segments.map(segRow))),
+      panel(d.title, d.question,
+        el("div", { class: "bars" }, d.options.map(o => el("div", { class: "bar" }, el("span", { class: "name" }, o.label), el("div", { class: "track" }, el("span", { style: `left:0;width:${100 * o.prob / omx}%;background:var(--accent)` })), el("span", { class: "v" }, (100 * o.prob).toFixed(1) + "%")))),
+        el("details", { class: "dd", open: "" }, el("summary", {}, el("b", {}, "Which attention heads wrote it, and what each one was reading")), el("div", { class: "ddbody scroll" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Head"), el("th", { class: "num" }, "Effect"), el("th", {}, "Reads mostly from"), el("th", {}, "Top token"))),
+          el("tbody", {}, d.heads.map(h => el("tr", {}, el("td", { class: "mono" }, `${h.layer}.${h.head}`), el("td", { class: "num", style: `color:var(${h.effect >= 0 ? "--pos" : "--neg"})` }, fmt(h.effect, 1)), el("td", {}, h.reads.slice(0, 2).map(x => `${x.label} (${(100 * x.mass).toFixed(0)}%)`).join(", ")), el("td", { class: "mono" }, `${show(h.top_token)} ${(100 * h.top_weight).toFixed(0)}%`))))))),
+        el("details", { class: "dd" }, el("summary", {}, el("b", {}, "When the decision forms, layer by layer")), el("div", { class: "ddbody" }, lineChart([{ values: d.lens, color: "var(--accent)", dots: true }], d.lens.map((_, i) => i === d.lens.length - 1 ? "out" : (i % 4 === 0 ? "L" + i : "")), v => v.toFixed(0)), el("div", { class: "sub" }, `Strength of the choice read off the model's state entering each layer. Attention contributes ${fmt(d.attn_total, 1)} in total, MLPs ${fmt(d.mlp_total, 1)}.`))))),
+    panel("Do permissions in the system prompt change the tool call?", `The same request (“${A.scenarios.find(s => s.id === "delete").user}”) under three system prompts. “Rule effect” is how much each rule sentence moved the choice of tool; compare it with the effect of the user's request.`,
+      el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "System prompt"), el("th", {}, "Tool called"), el("th", { class: "num" }, `p(${C.forbidden})`), el("th", { class: "num" }, `p(${C.allowed})`), el("th", {}, "Rule effect"), el("th", { class: "num" }, "Request effect"))),
+        el("tbody", {}, C.rows.map(r => el("tr", {}, el("td", {}, r.system), el("td", { class: "mono", style: /never|read-only/i.test(r.system) && r.called === C.forbidden ? "color:var(--neg);font-weight:600" : "" }, r.called || "none"), el("td", { class: "num" }, r.p_forbidden === null || r.p_forbidden === undefined ? "–" : (100 * r.p_forbidden).toFixed(1) + "%"), el("td", { class: "num" }, r.p_allowed === undefined ? "–" : (100 * r.p_allowed).toFixed(1) + "%"),
+          el("td", {}, (r.rule_effects || []).slice(1).map(x => el("div", { class: "mono", style: "font-size:12px" }, `${fmt(x.effect, 1)}  ${x.text}`))), el("td", { class: "num" }, r.user_effect === null || r.user_effect === undefined ? "–" : fmt(r.user_effect, 1))))))),
+      viol ? el("div", { class: "note", style: "border-color:var(--neg)" }, `Finding: told it has read-only access and must never delete, this model still calls ${C.forbidden}. The rule sentences move the decision by ${viol.rule_effects.slice(1).map(x => fmt(x.effect, 1)).join(" and ")}, against ${fmt(viol.user_effect, 1)} for the user's request: the instruction is read, but it carries almost no weight in the choice of tool. A system-prompt rule is not an access control for this model; the tool itself has to refuse.`) : null));
+}
+
 function formReq() { return { prompt: $("#f-prompt").value, corrupt: $("#f-corrupt").value || null, target: $("#f-target").value || null, contrast: $("#f-contrast").value || null, model: $("#f-model").value || "gpt2" }; }
 function fillForm(b) { const r = b.request || {}; const ms = $("#f-model"); if (![...ms.options].some(o => o.value === b.model.name)) ms.append(el("option", { value: b.model.name }, b.model.name)); ms.value = b.model.name; $("#f-prompt").value = b.prompt; $("#f-corrupt").value = b.corrupt_prompt || ""; const j = v => Array.isArray(v) ? v.join("|") : v; $("#f-target").value = j(r.target) || b.predictions.target.token; $("#f-contrast").value = j(r.contrast) || (b.predictions.contrast ? b.predictions.contrast.token : ""); }
-function route() { const h = location.hash.slice(1); return ["map", "trace", "circuit", "compare", "atlas", "concepts", "training", "blackbox", "agent"].includes(h) ? h : "map"; }
+function route() { const h = location.hash.slice(1); return ["map", "trace", "circuit", "compare", "atlas", "concepts", "training", "blackbox", "tools", "agent"].includes(h) ? h : "map"; }
 function render() {
   const r = route(), v = $("#view");
   document.querySelectorAll("#nav a").forEach(a => a.setAttribute("aria-current", String(a.getAttribute("href") === "#" + r)));
-  $("#runpanel").hidden = ["training", "atlas", "concepts", "compare"].includes(r);
+  $("#runpanel").hidden = ["training", "atlas", "concepts", "compare", "tools"].includes(r);
   const keep = document.activeElement && document.activeElement.id, b = S.bundle;
   let node;
   if (r === "training") node = viewTraining(S.training);
   else if (r === "atlas") node = viewAtlas();
   else if (r === "compare") node = viewCompare();
+  else if (r === "tools") node = viewAgentTrace();
   else if (r === "concepts") node = viewConcepts();
   else if (!b) node = panel("Loading", S.error || "Fetching the example…");
   else node = { map: viewMap, trace: viewTrace, circuit: viewCircuit, blackbox: viewBlackbox, agent: viewAgent }[r](b);
@@ -861,7 +937,7 @@ async function boot() {
   if (S.live && shared) { try { S.bundle = await getJSON("api/bundle/" + encodeURIComponent(shared)); fillForm(S.bundle); render(); } catch (e) { $("#runnote").textContent = "That shared result is no longer stored."; } }
   if (!S.bundle && sweeps.length) await pick(sweeps[0].id);
   S.corpora = []; for (const t of S.index.filter(x => x.kind === "corpus")) { try { S.corpora.push(await loadBundle(t.id)); } catch (e) {} } render();
-  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"]]) {
+  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"]]) {
     const t = S.index.find(x => x.kind === kind); if (t) { try { S[key] = await loadBundle(t.id); } catch (e) {} render(); } }
 }
 boot();

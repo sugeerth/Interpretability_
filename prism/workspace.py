@@ -61,7 +61,7 @@ class Workspace:
 
     # ----------------------------------------------------------------- sweep
     def sweep(self, prompt: str, model: str = "gpt2", target: Optional[str] = None, contrast: Optional[str] = None,
-              corrupt: Optional[str] = None, sae_layers: Optional[list] = None, verify: bool = True, circuit: bool = True,
+              corrupt: Optional[str] = None, sae_layers: Optional[list] = None, verify: bool = True, circuit: bool = True, details: bool = True,
               progress=None) -> dict:
         """Run every white-box method on one prompt and return one bundle."""
         say = progress or (lambda *_: None)
@@ -91,6 +91,9 @@ class Workspace:
                 stage("attention_last", lambda: M.attention_last(m, task))
             except RuntimeError as e:
                 b["attention"] = dict(error=str(e))
+            if details:
+                stage("layers", lambda: M.layer_details(m, task))
+                stage("tokens_detail", lambda: M.token_details(m, task))
             if corrupt:
                 cids = m.encode(corrupt)
                 if cids.shape == task.ids.shape:

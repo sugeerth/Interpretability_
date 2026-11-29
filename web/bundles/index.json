@@ -63,5 +63,10 @@
   "id": "training",
   "title": "Training phases: teaching GPT-2 a false fact",
   "kind": "training"
+ },
+ {
+  "id": "agent-trace",
+  "title": "Agent trace: tool calls and permissions",
+  "kind": "agent_trace"
  }
 ]

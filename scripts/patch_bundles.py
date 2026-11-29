@@ -76,3 +76,37 @@ for f in sorted(root.glob("*.json")):
     b["findings"] = summarize(b)
     f.write_text(json.dumps(b, ensure_ascii=False, separators=(",", ":")))
     print("patched replacement", f.name, ia["recommended"])
+
+# ---- details on demand: per-layer words and neurons, per-token development, corpus examples for neurons
+by_model = {}
+for f in sorted(root.glob("*.json")):
+    b = json.loads(f.read_text())
+    if isinstance(b, dict) and b.get("kind") == "sweep" and ("layers" not in b or "examples" not in b["layers"][0]["neurons"][0]):
+        by_model.setdefault(b["model"]["name"], []).append(f)
+if by_model:
+    import pyarrow.parquet as pq
+    from huggingface_hub import hf_hub_download
+    corpus = [x["text"] for x in pq.read_table(hf_hub_download("Salesforce/wikitext", "wikitext-2-raw-v1/test-00000-of-00001.parquet",
+                                                                 repo_type="dataset")).to_pylist() if len(x["text"]) > 200][:160]
+for name, files in by_model.items():
+    m = ws.model(name)
+    loaded = []
+    for f in files:
+        b = json.loads(f.read_text())
+        req = b.get("request", {})
+        task = M.make_task(m, b["prompt"], req.get("target"), req.get("contrast"))
+        b["layers"] = M.layer_details(m, task)
+        b["tokens_detail"] = M.token_details(m, task)
+        loaded.append((f, b))
+    wanted = {}
+    for _, b in loaded:
+        for L in b["layers"]:
+            wanted.setdefault(L["layer"], set()).update(n["index"] for n in L["neurons"])
+    wanted = {l: sorted(v) for l, v in wanted.items()}
+    ex = M.neuron_examples(m, wanted, corpus)
+    for f, b in loaded:
+        for L in b["layers"]:
+            for n in L["neurons"]:
+                n["examples"] = ex.get((L["layer"], n["index"]), [])
+        f.write_text(json.dumps(b, ensure_ascii=False, separators=(",", ":")))
+        print("patched details", f.name, f.stat().st_size // 1024, "KB", flush=True)
