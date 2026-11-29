@@ -3,6 +3,30 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-11-29 — scheduled cycle
+
+| Finding | Source | Relevance to Prism | Action |
+|---|---|---|---|
+| Sequential Integrated Gradients interpolates one word at a time so the other words stay real, and argues the all-tokens path produces unnatural inputs. | [ACL Findings 2023](https://aclanthology.org/2023.findings-acl.477.pdf) | Prism's token scores failed their completeness check on Gemma 3 and Qwen. | Tested here (below); not adopted. |
+| Saturated stretches of the IG path contribute little; the unsaturated stretches carry the attribution. | [Miglani et al. 2020](https://arxiv.org/pdf/2010.12697) | Explains why more steps helped only slowly. | Background. |
+| Gradient attribution methods are under-tested on decoder-only models; a 2026 revision proposes Grad-ELLM. | [arXiv 2505.03201](https://arxiv.org/pdf/2505.03201v2.pdf) | Supports reporting an exact score next to gradient ones. | Noted; method not evaluated. |
+| Anthropic's alignment blog (Nov 2026, part 2) argues a model's own neurons can match or beat SAEs at detection and steering. | [alignment.anthropic.com](https://alignment.anthropic.com/) (search summary only; post not opened) | Bears on Prism's neuron profiles versus its SAE views. | Next-cycle candidate: compare neuron and SAE-feature ablation effects on the stored prompts. |
+
+**Experiment (indirect-object prompt).** Relative completeness error of integrated gradients:
+
+| Baseline | Gemma 3 1B | Qwen2.5-0.5B | GPT-2 small |
+|---|---|---|---|
+| Mean embedding, 128 steps | 39% | 40% | 0% |
+| Mean embedding, BOS kept, 128 steps | 68% | 40% | 0% |
+| One token at a time (sequential), 16 steps | 81% | 43% | 2% |
+| Corrupted prompt, 32 steps | 0% | 0% | 0% |
+
+Only the path between two real prompts integrates cleanly, and that path scores only the tokens that differ. The
+conclusion taken: on these models any path through an artificial input is unreliable, so Prism now also reports an
+exact score — the change in the metric when a token is swapped for neutral real words — and uses it by default
+whenever integrated gradients misses its check by more than 20%. No release notes for SAELens, TransformerLens,
+nnsight or circuit-tracer turned up for this window.
+
 ## 2026-11-26 — attribution then pruning
 
 Built from the hybrid idea logged on 2026-11-25 ([HAP, arXiv 2510.03282](https://arxiv.org/html/2510.03282v1)), at

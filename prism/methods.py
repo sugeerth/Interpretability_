@@ -187,9 +187,45 @@ def input_attribution(m: WhiteBoxModel, task: Task, steps: int = 48, max_steps: 
         if abs(err) <= 0.05 * abs(gap) or steps * 2 > max_steps:
             break
         steps *= 2
+    rel = abs(err) / (abs(gap) + 1e-9)
+    rep_ = token_replacement(m, task)
     return dict(grad_x_input=r(gxi), integrated_gradients=r(ig), metric=r(full), baseline_metric=r(base_metric),
                 baseline="mean token embedding", steps=steps, ig_completeness_error=r(err),
-                ig_relative_error=r(abs(err) / (abs(gap) + 1e-9), 3))
+                ig_relative_error=r(rel, 3), replacement=rep_["scores"], replacement_spread=rep_["spread"],
+                replacement_tokens=rep_["tokens"],
+                # which per-token score to trust: IG when it passes its own completeness check, otherwise the exact one
+                recommended="integrated_gradients" if rel <= 0.2 else "replacement")
+
+
+NEUTRAL = (" the", " and", " it", " of")
+
+
+def token_replacement(m: WhiteBoxModel, task: Task, replacements=NEUTRAL) -> dict:
+    """Exact per-token effect: metric(prompt) - metric(prompt with token i swapped for a neutral word),
+    averaged over several neutral words. No gradients and no artificial baseline: every input the
+    model sees is a real token sequence, so the score is exact on any architecture. ``spread`` is
+    the standard deviation across the neutral words (how much the answer depends on the stand-in).
+    The BOS position is left at 0."""
+    ids = task.ids
+    T = ids.shape[1]
+    bos = getattr(m.tok, "bos_token_id", None)
+    reps = list(dict.fromkeys(m.token_id(x) for x in replacements))
+    full = float(task.metric(m.forward(ids).logits))
+    cells = [(i, t) for i in range(T) if int(ids[0, i]) != bos for t in reps]
+    vals = torch.zeros(T, len(reps))
+    for start in range(0, len(cells), 32):
+        chunk = cells[start:start + 32]
+        batch = ids.repeat(len(chunk), 1)
+        for row, (i, t) in enumerate(chunk):
+            batch[row, i] = t
+        out = task.metric(m.forward(batch).logits)
+        for (i, t), v in zip(chunk, out):
+            vals[i, reps.index(t)] = full - float(v)
+    used = torch.tensor([[int(ids[0, i]) != t for t in reps] for i in range(T)], dtype=torch.float)   # a token swapped for itself tells nothing
+    n = used.sum(1).clamp_min(1)
+    mean = (vals * used).sum(1) / n
+    std = (((vals - mean[:, None]) ** 2 * used).sum(1) / n).sqrt()
+    return dict(scores=r(mean), spread=r(std), tokens=[m.tok.decode([t]) for t in reps])
 
 
 # ------------------------------------------------------- activation patching

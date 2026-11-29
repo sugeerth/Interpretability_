@@ -243,3 +243,20 @@ def test_pruning_and_ranking_choice(model):
         assert abs(f - x["pruned_faithfulness"]) < 1e-3
         prefix = faithfulness(model, t, cor, set(x["components"]))
         assert 0.9 <= f <= 1.1 or not (0.9 <= prefix <= 1.1)        # pruned set stays within 10% unless the prefix itself did not
+
+
+def test_token_replacement_is_exact(model):
+    t = M.make_task(model, "hello world", "a", "b")
+    rep = M.token_replacement(model, t, replacements=("x", "y"))
+    assert len(rep["scores"]) == t.ids.shape[1] and rep["scores"][0] == 0.0          # BOS untouched
+    full = float(t.metric(model.forward(t.ids).logits))
+    manual = []
+    for tok in ("x", "y"):
+        ids = t.ids.clone(); ids[0, 3] = model.token_id(tok)
+        manual.append(full - float(t.metric(model.forward(ids).logits)))
+    assert abs(rep["scores"][3] - sum(manual) / 2) < 1e-3
+    same = M.make_task(model, "hxllo", "a", "b")
+    only = M.token_replacement(model, same, replacements=("x",))
+    assert only["scores"][2] == 0.0                                                   # swapping a token for itself changes nothing
+    ia = M.input_attribution(model, t)
+    assert ia["recommended"] in ("integrated_gradients", "replacement") and len(ia["replacement"]) == t.ids.shape[1]

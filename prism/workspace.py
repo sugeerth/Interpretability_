@@ -165,13 +165,20 @@ def summarize(b: dict) -> list:
                         text=f"The target first becomes the top logit-lens prediction entering layer {first} "
                              f"(p={ll['target_prob'][first]:.2f}); before that the residual stream decodes to "
                              f"{ll['top_token'][max(0, first - 1)]!r}."))
-    ig = b["input_attribution"]["integrated_gradients"]
+    ia = b["input_attribution"]
+    which = ia.get("recommended", "integrated_gradients")
+    ig = ia[which]
     order = sorted(range(len(ig)), key=lambda i: -abs(ig[i]))[:3]
-    out.append(dict(title="Input tokens that matter", evidence="input_attribution",
-                    text="Integrated gradients: " + ", ".join(f"{toks[i]!r} ({ig[i]:+.2f})" for i in order) +
-                         f". Completeness error {b['input_attribution']['ig_completeness_error']:+.2f}" +
-                         (f" ({100 * b['input_attribution']['ig_relative_error']:.0f}% of the gap to the baseline: treat these token scores as rough; "
-                          "occlusion in the Black-box tab is the safer reading for this model)." if b["input_attribution"].get("ig_relative_error", 0) > 0.2 else ".")))
+    if which == "replacement":
+        out.append(dict(title="Input tokens that matter", evidence="input_attribution",
+                        text="Swapping each token for a neutral word and measuring the change (exact): " +
+                             ", ".join(f"{toks[i]!r} ({ig[i]:+.2f})" for i in order) +
+                             f". Integrated gradients is not used here: its completeness error is "
+                             f"{100 * ia['ig_relative_error']:.0f}% of the gap to its baseline on this model."))
+    else:
+        out.append(dict(title="Input tokens that matter", evidence="input_attribution",
+                        text="Integrated gradients: " + ", ".join(f"{toks[i]!r} ({ig[i]:+.2f})" for i in order) +
+                             f". Completeness error {ia['ig_completeness_error']:+.2f}."))
     d = b["dla"]
     H = [(v, l, h) for l, row in enumerate(d["heads"]) for h, v in enumerate(row)]
     pos, neg = sorted(H, reverse=True)[:3], sorted(H)[:2]

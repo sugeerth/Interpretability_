@@ -108,6 +108,11 @@ weak spot is largely closed; integrated gradients on Qwen is not.
 
 This starts Phase 1's first item. Still to do there: larger Gemma and Llama models, transcoders, a remote backend.
 
+## Phase 0.995 — Token scores that hold on every model (done, cycle of 2026-11-29)
+
+Exact token-replacement scores sit next to integrated gradients and take over wherever the gradient method fails
+its completeness check (Gemma 3, Qwen). This closes the last flagged weak spot in the per-token view.
+
 ## Phase 1 — Model coverage
 
 | Work | Why | Exit test |

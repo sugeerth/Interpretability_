@@ -61,3 +61,18 @@ for f in sorted(root.glob("*.json")):
         b["findings"] = summarize(b)
     f.write_text(json.dumps(b, ensure_ascii=False, separators=(",", ":")))
     print("patched pruning", f.name)
+
+# ---- exact token-replacement scores
+for f in sorted(root.glob("*.json")):
+    b = json.loads(f.read_text())
+    if not isinstance(b, dict) or b.get("kind") != "sweep" or "replacement" in b["input_attribution"]:
+        continue
+    req = b.get("request", {})
+    m = ws.model(b["model"]["name"])
+    task = M.make_task(m, b["prompt"], req.get("target"), req.get("contrast"))
+    ia, rep = b["input_attribution"], M.token_replacement(m, task)
+    ia.update(replacement=rep["scores"], replacement_spread=rep["spread"], replacement_tokens=rep["tokens"],
+              recommended="integrated_gradients" if ia.get("ig_relative_error", 0) <= 0.2 else "replacement")
+    b["findings"] = summarize(b)
+    f.write_text(json.dumps(b, ensure_ascii=False, separators=(",", ":")))
+    print("patched replacement", f.name, ia["recommended"])

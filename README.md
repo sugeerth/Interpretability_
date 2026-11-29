@@ -104,9 +104,9 @@ regenerate with `scripts/build_demo.py`):
   layer; positions where the SAE reconstructs poorly are masked.
 - **Graph edges are total effects** through the real model (gradient × activation), not direct effects in a
   replacement model as in transcoder-based circuit tracing.
-- **Integrated gradients is checked, not assumed.** The baseline is the mean token embedding and the step count
-  adapts; the remaining completeness error is reported. It is under 5% on GPT-2 and Pythia but still large on
-  Qwen (RMSNorm), where the sweep says so and points to occlusion instead.
+- **Token scores are checked, not assumed.** Integrated gradients reports its completeness error. It passes on
+  GPT-2 and Pythia and fails on Gemma 3 and Qwen, where no baseline tried fixes it; there the default is an exact
+  score instead: the change in the metric when the token is swapped for neutral words.
 - **Neuronpedia labels are auto-generated** and can be wrong for a given prompt.
 - **Black-box scores on Anthropic models** are answer frequencies over a handful of samples; differences
   below 1/n are noise.
@@ -114,7 +114,7 @@ regenerate with `scripts/build_demo.py`):
 ## Development
 
 ```bash
-pytest -q                          # 37 tests on tiny random GPT-2, Llama and Gemma models, including the Claude-planned agent loop against a scripted transport, no network needed
+pytest -q                          # 38 tests on tiny random GPT-2, Llama and Gemma models, including the Claude-planned agent loop against a scripted transport, no network needed
 python scripts/build_demo.py       # regenerate web/bundles/ (downloads models, SAEs and WikiText-2; needs pyarrow)
 python scripts/build_static.py     # dist/ static site
 ```
