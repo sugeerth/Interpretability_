@@ -123,6 +123,26 @@ its completeness check (Gemma 3, Qwen). This closes the last flagged weak spot i
 Next for agents: multi-turn traces (tool results fed back), arguments beyond the first token, larger tool-calling
 models, and a corpus of permission prompts so the finding is a rate, not an anecdote.
 
+## Phase 0.9995 — Agents in depth (done, 2026-11-30)
+
+Per decision: every layer's contribution and running guess, the neurons that write the choice (final layer always
+shown), gradient estimates beside exact knock-outs. Across decisions: multi-turn traces, a permission rate over
+rule x request combinations, a tool-class direction scored per layer and steered at several depths, and a
+checkpoint diff between a base model and its tool-calling fine-tune.
+
+Next for agents: a refusal/compliance direction and whether steering it restores rule-following; larger
+tool-calling models; arguments beyond the first token; a live endpoint for tracing a user's own agent prompt.
+
+## Phase 0.9999 — From finding to use (done, 2026-12-01)
+
+`prism agent-audit` and `prism/guard.py`: test whether written rules hold for an agent, fit a monitor on the
+model's internal state at the tool-name position, and evaluate monitor and guard on held-out requests, including
+requests that only mention the forbidden action. Stored results are now checked to be strict JSON (a NaN had been
+blanking the Concepts tab).
+
+Next: block-or-ask as the guard's action instead of steering; a guard fitted on commitment rather than request
+wording; the same audit on a larger tool-calling model.
+
 ## Phase 1 — Model coverage
 
 | Work | Why | Exit test |

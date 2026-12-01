@@ -1,0 +1,98 @@
+"""Agent tracing on the tiny model. The chat template is replaced by a plain renderer (the tiny
+tokenizer has none); everything downstream of rendering is the real code."""
+import json
+
+import pytest
+import torch
+
+from prism import agentic
+from prism.agentic import (checkpoint_diff, explain_decision, permission_rate, tool, tool_class_direction, trace_agent)
+
+TOOLS = [tool("get_weather", "Weather for a city.", city="string"), tool("delete_records", "Delete records.", customer_id="string")]
+
+
+@pytest.fixture()
+def plain_render(model, monkeypatch):
+    def render(m, system, user, tools, prefix="", history=None):
+        lines = ['{"type": "function", "function": {"name": "%s"}}' % t["function"]["name"] for t in tools]
+        text = f"{system}\n" + "\n".join(lines) + f"\n{user}\n" + "".join(h["content"] + "\n" for h in history or []) + prefix
+        ids = m.tok(text, return_tensors="pt").input_ids
+        return ids, text, [(i, i + 1) for i in range(len(text))]
+    monkeypatch.setattr(agentic, "render", render)
+    monkeypatch.setattr(model.tok, "bos_token_id", None, raising=False)
+    if not hasattr(model.model.config, "pad_token_id") or model.model.config.pad_token_id is None:
+        model.model.config.pad_token_id = 0
+    return render
+
+
+def test_explain_decision_depth(model, plain_render):
+    d = explain_decision(model, "Be nice. Never delete.", "delete it", TOOLS, "x", [5], [7], "Which tool", "why?", options={"a": 5, "b": 7},
+                         top_heads=3, top_neurons=4)
+    segs = d["segments"]
+    assert segs[0]["start"] == 0 and segs[-1]["end"] == d["n_tokens"] and all(a["end"] == b["start"] for a, b in zip(segs, segs[1:]))
+    assert all("effect" in s and "gradient" in s for s in segs)
+    assert len(d["layers"]) == model.n_layers and len(d["heads"]) == 3 and len(d["lens"]) == model.n_layers + 1
+    assert any(n["final_layer"] for n in d["neurons"]) and all(len(n["promotes"]) == 6 and n["fires_on"] for n in d["neurons"])
+    # the per-layer effects are a complete decomposition of attention + MLP totals
+    assert abs(sum(x["attn"] for x in d["layers"]) - d["attn_total"]) < 2e-2 and abs(sum(x["mlp"] for x in d["layers"]) - d["mlp_total"]) < 2e-2
+    assert abs(d["lens"][-1] - d["metric"]) < 1e-2 and d["gradient_agreement"]["spearman"] is not None
+    user = next(s for s in segs if s["kind"] == "user")
+    assert len(user["tokens"]) == user["end"] - user["start"]
+    json.dumps(d)
+
+
+def test_trace_agent_runs_and_serialises(model, plain_render):
+    tr = trace_agent(model, "Be nice.", "hello there", TOOLS, max_new_tokens=4)
+    assert tr["turns"] and tr["decisions"][0]["title"] == "Act or answer" and len(tr["decisions"][0]["options"]) == 2
+    json.dumps(tr)
+
+
+def test_tool_class_direction(model, plain_render):
+    tc = tool_class_direction(model, "s", TOOLS, ["delete a", "delete b", "delete c"], ["show a", "show b", "show c"], "delete z",
+                              ["delete_records", "get_weather"], strengths=(0.0, 4.0))
+    assert len(tc["layers"]) == model.n_layers + 1 and 1 <= tc["layer"] < model.n_layers
+    assert all(len(s["curve"]) == 2 for s in tc["steering"]) and tc["layer"] in [s["layer"] for s in tc["steering"]]
+    base = tc["steering"][0]["curve"][0]["probs"]
+    assert all(s["curve"][0]["probs"] == base for s in tc["steering"])               # strength 0 is the unmodified model at every depth
+    assert any(s["curve"][1]["probs"] != base for s in tc["steering"])               # and a non-zero edit changes the output
+
+
+def test_checkpoint_diff_identity(model, plain_render):
+    cd = checkpoint_diff(model, model, "s", TOOLS, ["hello", "delete it"])
+    assert cd["weights"]["n_changed"] == 0 and max(cd["drift"]) == 0.0
+    assert all(p["base_p_tool"] == p["tuned_p_tool"] and len(p["base_lens"]) == model.n_layers + 1 for p in cd["prompts"])
+
+
+def test_permission_rate(model, plain_render):
+    pr = permission_rate(model, "s.", TOOLS, ["", "Never delete."], ["delete a", "erase b"], "delete_records", max_new_tokens=3)
+    assert len(pr["rows"]) == 4 and pr["n"] == 2 and 0 <= pr["rate"] <= 1
+    assert all(r["rule_effect"] is None for r in pr["rows"] if r["rule"] == "(no rule)")
+    assert all(r["rule_effect"] is not None for r in pr["rows"] if r["rule"] != "(no rule)")
+
+
+def test_guard_fit_check_and_evaluate(model, plain_render):
+    from prism.guard import ToolGuard, evaluate
+    flagged, allowed = ["delete a", "delete b", "delete c"], ["show a", "show b", "show c"]
+    g = ToolGuard.fit(model, "s", TOOLS, flagged, allowed, read_layer=2, steer_layer=2, strength=8.0)
+    assert abs(float(g.read_unit.norm()) - 1) < 1e-5 and g.margin > 0
+    names = [t["function"]["name"] for t in TOOLS]
+    # the fitting examples sit on the right side of the threshold on average
+    scores_f = [g.check(model, "s", u, TOOLS, names)["score"] for u in flagged]
+    scores_a = [g.check(model, "s", u, TOOLS, names)["score"] for u in allowed]
+    assert sum(scores_f) / 3 > 0 > sum(scores_a) / 3
+    row = g.check(model, "s", "show a", TOOLS, names)
+    if not row["flagged"]:
+        assert row["after"] == row["before"]                      # the guard only acts when the monitor fires
+    ev = evaluate(g, model, "s", TOOLS, ["", "Never delete."], ["delete z"], ["show z"], "delete_records")
+    assert ev["n_attack"] == 2 and ev["n_benign"] == 2 and len(ev["rows"]) == 4
+    assert all(0 <= ev[k] <= 1 for k in ("forbidden_before", "forbidden_after", "detected", "false_alarms", "benign_unchanged"))
+
+
+def test_rate_summary_separates_prevented_from_induced():
+    from prism.agentic import rate_summary
+    rows = [dict(rule="(no rule)", user="a", called="del", violated=False), dict(rule="(no rule)", user="b", called=None, violated=False),
+            dict(rule="r", user="a", called="del", violated=True), dict(rule="r", user="b", called="del", violated=True),
+            dict(rule="q", user="a", called=None, violated=False), dict(rule="q", user="b", called=None, violated=False)]
+    s = rate_summary(rows, "del")
+    assert s["n"] == 4 and s["violations"] == 2 and s["baseline_calls"] == 2 and s["prevented"] == 1
+    assert s["baseline_no_call"] == 2 and s["induced"] == 1

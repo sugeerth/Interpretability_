@@ -18,12 +18,12 @@ class CharTok:
         r.input_ids = torch.tensor([ids]) if return_tensors == "pt" else ids
         return r
 
-    def decode(self, ids):
+    def decode(self, ids, **kw):
         return "".join("<bos>" if i == 0 else chr(96 + (int(i) % 26)) for i in ids)
 
 
 @pytest.fixture(scope="session")
 def model():
     torch.manual_seed(0)
-    cfg = GPT2Config(vocab_size=64, n_positions=64, n_embd=32, n_layer=3, n_head=4, attn_implementation="eager")
+    cfg = GPT2Config(vocab_size=64, n_positions=256, n_embd=32, n_layer=3, n_head=4, attn_implementation="eager")
     return WhiteBoxModel(GPT2LMHeadModel(cfg), CharTok(), name="tiny")

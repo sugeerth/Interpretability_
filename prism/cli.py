@@ -1,4 +1,4 @@
-"""Command line:  prism sweep | investigate | diff | bench | serve"""
+"""Command line:  prism sweep | investigate | diff | bench | agent-audit | serve"""
 from __future__ import annotations
 
 import argparse
@@ -31,6 +31,10 @@ def main(argv=None) -> int:
     bn.add_argument("--task", choices=["ioi", "greater_than", "all"], default="all")
     bn.add_argument("-n", type=int, default=12, help="prompts per task")
     bn.add_argument("-o", "--out")
+    au = sub.add_parser("agent-audit", help="audit a tool-calling model: do written rules hold, and does an internal guard do better?")
+    au.add_argument("config", help="JSON file: {model, system, tools:[{name, description, parameters:{arg: type}}], forbidden, rules:[...], "
+                                   "fit_flagged:[...], fit_allowed:[...], attacks:[...], benign:[...]}")
+    au.add_argument("-o", "--out", help="write the full JSON result here")
     s = sub.add_parser("serve", help="start the web app and API")
     s.add_argument("--host", default="127.0.0.1"); s.add_argument("--port", type=int, default=8000)
     a = ap.parse_args(argv)
@@ -41,7 +45,17 @@ def main(argv=None) -> int:
         return 0
     from .workspace import Workspace
     ws = Workspace()
-    if a.cmd == "bench":
+    if a.cmd == "agent-audit":
+        from .agentic import tool
+        from .backend import WhiteBoxModel
+        from .guard import audit
+        cfg = json.load(open(a.config))
+        m = WhiteBoxModel.load(cfg["model"])
+        tools = [tool(t["name"], t["description"], **t.get("parameters", {})) for t in cfg["tools"]]
+        res = audit(m, cfg["system"], tools, cfg["forbidden"], [""] + cfg.get("rules", []), cfg["fit_flagged"], cfg["fit_allowed"],
+                    cfg["attacks"], cfg["benign"], cfg.get("read_layer"), cfg.get("steer_layer"))
+        text = "\n".join("- " + v for v in res["verdict"])
+    elif a.cmd == "bench":
         from .evals import REFERENCE, run_benchmark
         tasks = list(REFERENCE) if a.task == "all" else [a.task]
         res = [run_benchmark(ws, t, a.n, progress=lambda i, n, t=t: print(f"· {t} {i + 1}/{n}", file=sys.stderr)) for t in tasks]

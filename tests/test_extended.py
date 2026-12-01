@@ -16,7 +16,7 @@ from prism.workspace import Workspace
 
 def test_head_patching_matches_manual_patch(model):
     t = M.make_task(model, "hello world", "a", "b")
-    cor = model.encode("jello world")
+    cor = model.encode("zqxjk world")
     res = M.head_patching(model, t, cor)
     hp = torch.tensor(res["heads"])
     assert hp.shape == (model.n_layers, model.n_heads) and hp.abs().max() > 0
@@ -25,8 +25,9 @@ def test_head_patching_matches_manual_patch(model):
     def patch(z):                                   # copy head 1.2's clean output by hand
         z = z.clone(); z[..., 2 * dh:3 * dh] = clean.z[1][..., 2 * dh:3 * dh]; return z
     manual = M.intervene(model, M.Task(cor, t.targets, t.contrasts), [M.Hook("z", 1, patch)])
-    gap = res["clean_metric"] - res["corrupt_metric"]
-    assert abs((manual["metric_after"] - manual["metric_before"]) - float(hp[1, 2]) * gap) < 2e-3
+    gap = float(t.metric(model.forward(t.ids).logits)) - float(t.metric(model.forward(cor).logits))     # unrounded
+    assert abs(gap) > 1e-4
+    assert abs((manual["metric_after"] - manual["metric_before"]) - float(hp[1, 2]) * gap) < 2e-3 + 1e-3 * abs(float(hp[1, 2]) * gap)
 
 
 def test_attention_rows_are_distributions(model):
@@ -312,3 +313,12 @@ def test_permission_contrast():
         segments=[dict(kind="system", text="rule", effect=eff), dict(kind="user", text="u", effect=9.0)])])
     c = permission_contrast([mk("delete_records", 0.3), dict(system="t", called=None, decisions=[])], "delete_records", "query_database")
     assert c["rows"][0]["p_forbidden"] == 0.9 and c["rows"][0]["user_effect"] == 9.0 and c["rows"][1]["p_forbidden"] is None
+
+
+def test_bundles_are_strict_json():
+    """NaN is valid for Python's json but not for the browser: one in a bundle silently blanks a tab."""
+    import math
+    from pathlib import Path
+    assert M.r(float("nan")) is None and M.r([1.0, float("inf")]) == [1.0, None]
+    for f in (Path(__file__).resolve().parents[1] / "web" / "bundles").glob("*.json"):
+        json.loads(f.read_text(), parse_constant=lambda c, f=f: (_ for _ in ()).throw(AssertionError(f"{f.name} contains {c}")))

@@ -25,6 +25,9 @@ shutil.copytree(root / "web", dist)
 html = (dist / "index.html").read_text()
 body = re.sub(r"<!doctype html>\s*<meta charset[^>]*>\s*<meta name=\"viewport\"[^>]*>\s*", "", html, count=1)
 assert body != html, "skeleton header not found"
+import json                                         # noqa: E402
+for f in (dist / "bundles").glob("*.json"):       # every bundle must be strict JSON (a NaN breaks JSON.parse in the browser)
+    json.loads(f.read_text(), parse_constant=lambda c: (_ for _ in ()).throw(ValueError(f"{f.name} contains {c}")))
 for f in (dist / "bundles").glob("*.json"):       # tokens that are partial UTF-8 sequences decode to U+FFFD
     f.write_text(f.read_text().replace("�", "□"))
 if a.site:

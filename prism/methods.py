@@ -9,6 +9,7 @@ interventions are directly comparable ("hand in hand") for the same prompt.
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -85,7 +86,7 @@ def r(x, nd=4):
     if isinstance(x, torch.Tensor):
         x = x.detach().float().cpu().tolist()
     if isinstance(x, float):
-        return round(x, nd)
+        return round(x, nd) if math.isfinite(x) else None        # NaN / inf are not valid JSON
     if isinstance(x, (list, tuple)):
         return [r(v, nd) for v in x]
     return x
