@@ -67,6 +67,22 @@ SAE features need a release registered in `prism/sae.py:REGISTRY`. Three ship re
 match Neuronpedia: **Gemma 3 1B** (Gemma Scope 2, JumpReLU), GPT-2 small and Pythia-70m. Gemma-style blocks, which
 normalise each sub-layer's output before adding it to the residual stream, are handled exactly.
 
+Architectures checked end to end (the per-component credits add up to the model's own output to four decimals):
+
+| Family | Example checked | Notes |
+|---|---|---|
+| GPT-2, Pythia (GPT-NeoX) | `gpt2`, `EleutherAI/pythia-70m` | SAE features available |
+| Gemma 3 | `unsloth/gemma-3-1b-pt` | post-norm blocks; Gemma Scope 2 features |
+| Llama 3.2 | `unsloth/Llama-3.2-1B` | |
+| Qwen2.5, Qwen3 | `Qwen/Qwen2.5-0.5B`, `Qwen/Qwen3-0.6B-Base` | |
+| Mixture-of-experts: Granite 3.0 MoE, Mixtral layout | `ibm-granite/granite-3.0-1b-a400m-base` (32 experts, 8 per token) | router and experts traced; Mixtral checked on a small random model only |
+
+On a mixture-of-experts model the sweep adds an `moe` section (`prism/moe.py`): which experts each token is sent to at
+every layer, each expert's exact share of the answer, and a check that removes the top experts and measures the change.
+Every expert unit is also an ordinary neuron (`expert e · unit j`), so neuron profiles and edits work unchanged.
+Known limit: automatic circuit discovery is weak on the newer models (the found circuit keeps 4–15% of the behaviour on
+Llama 3.2, Qwen3 and Granite, against about 90% on GPT-2); the per-component results above do not depend on it.
+
 ## Deploying it for everyone
 
 | Target | What users get | How |

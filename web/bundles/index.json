@@ -40,6 +40,26 @@
   "kind": "sweep"
  },
  {
+  "id": "qwen3-ioi",
+  "title": "Qwen3 0.6B \u00b7 indirect object",
+  "kind": "sweep"
+ },
+ {
+  "id": "llama32-ioi",
+  "title": "Llama 3.2 1B \u00b7 indirect object",
+  "kind": "sweep"
+ },
+ {
+  "id": "granite-moe-capital",
+  "title": "Granite 3.0 MoE (1B, 32 experts) \u00b7 Eiffel Tower \u2192 Paris",
+  "kind": "sweep"
+ },
+ {
+  "id": "granite-moe-ioi",
+  "title": "Granite 3.0 MoE (1B, 32 experts) \u00b7 indirect object",
+  "kind": "sweep"
+ },
+ {
   "id": "atlas",
   "title": "Head roles",
   "kind": "atlas"

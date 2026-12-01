@@ -207,3 +207,13 @@ be trusted, and a public gallery of investigations.
 Every four days a scheduled session surveys new interpretability tools and papers, records what it finds
 in `docs/RESEARCH_LOG.md`, and opens a pull request implementing the most valuable item that fits the
 current phase.
+
+## Phase 0.9999 — Mixture-of-experts, newer architectures, animation (done, 2026-12-01)
+
+- Mixture-of-experts blocks (Granite 3.0 MoE; Mixtral layout) hooked at the router and at every expert unit;
+  `prism/moe.py` gives routing per token, exact per-expert credit and expert-removal checks.
+- Granite's residual and logit scaling constants handled, so the decomposition is exact (10.4516 = 10.4516).
+- New stored examples: Granite 3.0 MoE 1B (two tasks), Llama 3.2 1B, Qwen3 0.6B. All exact.
+- Web: Play button that walks the map layer by layer, animated token-to-expert routing, replay of agent decisions.
+- Open: circuit discovery keeps only 4–15% of the behaviour on these models; Mixtral verified on random weights only.
+

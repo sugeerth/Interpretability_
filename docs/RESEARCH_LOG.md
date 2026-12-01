@@ -3,6 +3,20 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-01 (later) — mixture-of-experts and newer architectures (no new survey)
+
+| Model | Task | Components sum vs model output | Notes |
+|---|---|---|---|
+| Granite 3.0 MoE 1B (32 experts, top 8) | Eiffel Tower → Paris | 10.4516 vs 10.4516 | Top expert L22 E19 (+3.02). Removing an expert moved the answer the predicted way in 2 of 4 checks; the other chosen experts make up for it. Circuit keeps 4%. |
+| Granite 3.0 MoE 1B | indirect object | 3.1607 vs 3.1607 | Top expert L22 E15 (−2.74); 4 of 4 removal checks in the predicted direction. Circuit keeps 15%. |
+| Qwen3 0.6B | indirect object | 5.1669 vs 5.1669 | Integrated gradients usable here (error 0.07). Circuit keeps 4%. |
+| Llama 3.2 1B | indirect object | 5.2939 vs 5.2938 | Integrated gradients not usable (error 102%); token replacement used. Circuit keeps 6%. |
+
+Before the fix for Granite's scaling constants the component sum was 62.7 against a model output of 10.45; the earlier
+bundles from that run were discarded. Granite splits " Paris" and " Mary" into two tokens, so its examples score the
+first token (" Par") and use single-token names. Not done: Mixtral with real weights (too large for this machine),
+routing statistics over a corpus, DeepSeek/Qwen-MoE layouts.
+
 ## 2026-12-01 — scheduled cycle: agents
 
 | Finding | Source | Relevance to Prism | Action |

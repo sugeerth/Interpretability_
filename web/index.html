@@ -1076,7 +1076,7 @@ async function boot() {
   sel.addEventListener("change", () => pick(sel.value));
   if (!window.PRISM_STATIC) { try { S.health = await getJSON("api/health"); S.live = true; } catch (e) { S.live = false; } }
   $("#dot").classList.toggle("live", S.live);
-  $("#mode").textContent = S.live ? `live · ${S.health.models.join(", ")} on ${S.health.device}${S.health.llm_agent ? " · Claude agent on" : ""}` : "static demo · precomputed on Gemma 3 1B, GPT-2, Qwen and Pythia";
+  $("#mode").textContent = S.live ? `live · ${S.health.models.join(", ")} on ${S.health.device}${S.health.llm_agent ? " · Claude agent on" : ""}` : "static demo · precomputed on Gemma 3, Granite MoE, Llama 3.2, Qwen3, GPT-2 and Pythia";
   $("#f-run").disabled = !S.live;
   $("#runnote").textContent = S.live ? "Type any prompt and run it, or pick an example." : "Pick an example to explore real, precomputed results. Running your own prompts needs the server (see the README: one docker command).";
   if (S.live) S.health.models.forEach(mn => { if (![...$("#f-model").options].some(o => o.value === mn)) $("#f-model").append(el("option", { value: mn }, mn)); });
