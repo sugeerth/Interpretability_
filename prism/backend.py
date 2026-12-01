@@ -18,7 +18,7 @@ from typing import Callable, Iterable, Optional
 import torch
 from torch import nn
 
-SITES = ("resid_pre", "attn_out", "mlp_out", "z", "neurons")
+SITES = ("resid_pre", "attn_out", "mlp_out", "z", "neurons", "moe_weights")
 
 
 @dataclass
@@ -45,6 +45,7 @@ class Cache:
     mlp_scale: list = field(default_factory=list)
     z: list = field(default_factory=list)
     neurons: list = field(default_factory=list)
+    moe: list = field(default_factory=list)         # MoE models, cache=['moe']: L x {logits [B,T,E], weights [B,T,k], index [B,T,k]}
     embeds: Optional[torch.Tensor] = None
     attn: Optional[list] = None                     # L x [B,H,T,T] attention patterns (cache=['attn'])
 
@@ -86,7 +87,7 @@ class WhiteBoxModel:
         self.embed = model.get_input_embeddings()
         b0 = self.blocks[0]
         self._attn = lambda b: _first(b, ["attn", "self_attn", "attention"])
-        self._mlp = lambda b: _first(b, ["mlp", "feed_forward", "ffn"])
+        self._mlp = lambda b: _first(b, ["mlp", "feed_forward", "ffn", "block_sparse_moe", "moe"])
         self._attn_proj = lambda b: _first(self._attn(b), ["c_proj", "o_proj", "out_proj", "dense"])
         self._mlp_proj = lambda b: _first(self._mlp(b), ["c_proj", "down_proj", "fc2", "dense_4h_to_h"])
         # Gemma-style blocks normalise each sub-layer's output before adding it to the residual stream.
@@ -100,7 +101,21 @@ class WhiteBoxModel:
         self.n_layers = len(self.blocks)
         self.n_heads = getattr(cfg, "num_attention_heads", None) or getattr(cfg, "n_head")
         self.d_model = self.embed.weight.shape[1]
-        self.d_mlp = _in_out_matrix(self._mlp_proj(b0)).shape[0]
+        # Mixture-of-experts feed-forward (Mixtral, Granite MoE, ...): a router sends each token to k of E expert
+        # MLPs. The experts' hidden units are exposed as one flat neuron space [E * d_expert] in which a neuron of
+        # an expert that was not chosen is 0 and a chosen one is scaled by its routing weight, so that
+        # mlp_out == neurons @ mlp_proj_matrix holds exactly and every neuron-level method applies unchanged.
+        self.resid_mult = float(getattr(cfg, "residual_multiplier", 1.0) or 1.0)     # block outputs are scaled by this before being added
+        self.logit_scale = float(getattr(cfg, "logits_scaling", 1.0) or 1.0)         # logits are divided by this
+        ex = getattr(self._mlp(b0), "experts", None)
+        self.is_moe = ex is not None and hasattr(ex, "down_proj") and hasattr(ex, "gate_up_proj")
+        self._router = lambda b: next(c for n, c in self._mlp(b).named_children() if n != "experts")
+        if self.is_moe:
+            self.n_experts, self.d_expert = ex.down_proj.shape[0], ex.down_proj.shape[2]
+            self.top_k = getattr(cfg, "num_experts_per_tok", None)
+            self.d_mlp = self.n_experts * self.d_expert
+        else:
+            self.d_mlp = _in_out_matrix(self._mlp_proj(b0)).shape[0]
         self.d_z = _in_out_matrix(self._attn_proj(b0)).shape[0]
 
     # ------------------------------------------------------------------ load
@@ -116,7 +131,7 @@ class WhiteBoxModel:
 
     def info(self) -> dict:
         return dict(name=self.name, n_layers=self.n_layers, n_heads=self.n_heads, d_model=self.d_model,
-                    d_mlp=self.d_mlp, n_params=sum(p.numel() for p in self.model.parameters()),
+                    d_mlp=self.d_mlp, **(dict(moe=dict(n_experts=self.n_experts, top_k=self.top_k, d_expert=self.d_expert)) if self.is_moe else {}), n_params=sum(p.numel() for p in self.model.parameters()),
                     arch=type(self.model).__name__, access="open-weights")
 
     # ---------------------------------------------------------------- tokens
@@ -175,12 +190,20 @@ class WhiteBoxModel:
                 return (t,) + tuple(args[1:])
             return f
 
-        def post(site, layer, store):
+        def post(site, layer, store, scales=None):
+            rm = self.resid_mult
+
             def f(mod, args, res):
                 is_tuple = isinstance(res, tuple)
-                t = edit(site, layer, res[0] if is_tuple else res)
+                raw = res[0] if is_tuple else res
+                # attn_out / mlp_out are what enters the residual stream: models that scale each block's output
+                # by a constant (Granite's residual_multiplier) are read and edited in that scaled space
+                t = edit(site, layer, raw * rm if rm != 1 else raw)
                 if site in want:
                     keep(store, t)
+                if scales is not None:
+                    scales.append(None if rm == 1 else torch.full_like(raw, rm).detach())
+                t = t / rm if rm != 1 else t
                 return (t,) + tuple(res[1:]) if is_tuple else t
             return f
 
@@ -196,6 +219,40 @@ class WhiteBoxModel:
                 return t
             return f
 
+        def moe_router(layer, block, stash):
+            ex = self._mlp(block).experts
+
+            def f(mod, args, res):
+                logits, w, idx = res
+                for h in by.get(("moe_weights", layer), ()):                 # fn(weights [N,k], index [N,k]) -> weights
+                    w = h.fn(w, idx)
+                x = stash["x"]
+                B, T, Hd = x.shape
+                if "moe" in want:
+                    out.moe.append(dict(logits=logits.detach().view(B, T, -1), weights=w.detach().view(B, T, -1), index=idx.view(B, T, -1)))
+                if "neurons" in want or ("neurons", layer) in by:
+                    flat, I = x.reshape(-1, Hd), self.d_expert
+                    cols = []
+                    for e in range(self.n_experts):                           # each expert's hidden units, 0 where it was not chosen
+                        chosen = (idx == e)
+                        rows = chosen.any(-1)
+                        col = flat.new_zeros(flat.shape[0], I)
+                        if rows.any():
+                            gate, up = (flat[rows] @ ex.gate_up_proj[e].T).chunk(2, dim=-1)
+                            col = col.index_add(0, rows.nonzero()[:, 0], ex.act_fn(gate) * up * (w * chosen)[rows].sum(-1, keepdim=True))
+                        cols.append(col)
+                    neurons = torch.cat(cols, -1).view(B, T, -1)
+                    stash["neurons"] = neurons
+                    if "neurons" in want:
+                        keep(out.neurons, neurons)
+                return logits, w, idx
+            return f
+
+        def moe_rebuild(layer, stash):
+            def f(mod, args, res):                                            # neuron edits: rebuild the layer output from edited neurons
+                return edit("neurons", layer, stash["neurons"]) @ self.mlp_proj_matrix(layer)
+            return f
+
         def pre_final(mod, args):
             if "resid_final" in want or "resid_pre" in want:
                 out.resid_final = args[0] if grad else args[0].detach()
@@ -206,15 +263,20 @@ class WhiteBoxModel:
                 handles.append(b.register_forward_pre_hook(pre_block(l), with_kwargs=True))
             if "z" in sites_used:
                 handles.append(self._attn_proj(b).register_forward_pre_hook(pre_proj("z", l, out.z)))
-            if "neurons" in sites_used:
+            if self.is_moe and sites_used & {"neurons", "moe", "moe_weights"}:
+                stash = {}
+                handles.append(self._mlp(b).register_forward_pre_hook(lambda mod, args, stash=stash: stash.__setitem__("x", args[0])))
+                handles.append(self._router(b).register_forward_hook(moe_router(l, b, stash)))
+                if ("neurons", l) in by:
+                    handles.append(self._mlp(b).register_forward_hook(moe_rebuild(l, stash)))
+            elif "neurons" in sites_used:
                 handles.append(self._mlp_proj(b).register_forward_pre_hook(pre_proj("neurons", l, out.neurons)))
             for site, mod, pn, store, scales in (("attn_out", self._attn(b), self._attn_post(b), out.attn_out, out.attn_scale),
                                                  ("mlp_out", self._mlp(b), self._mlp_post(b), out.mlp_out, out.mlp_scale)):
                 if site not in sites_used:
                     continue
                 if pn is None:
-                    handles.append(mod.register_forward_hook(post(site, l, store)))
-                    scales.append(None)
+                    handles.append(mod.register_forward_hook(post(site, l, store, scales)))
                 else:
                     handles.append(pn.register_forward_hook(post_normed(site, l, store, scales)))
         if self.final_norm is not None:
@@ -246,7 +308,7 @@ class WhiteBoxModel:
     def lens(self, resid: torch.Tensor) -> torch.Tensor:
         """Logit lens: final norm + unembed applied to any residual state."""
         with torch.no_grad():
-            return self.unembed(self.final_norm(resid) if self.final_norm is not None else resid)
+            return self.unembed(self.final_norm(resid) if self.final_norm is not None else resid) / self.logit_scale
 
     def unembed_dir(self, resid_final: torch.Tensor, weights: dict):
         """Direction ``d`` with ``metric ≈ Σ_components (component · d)``.
@@ -259,7 +321,7 @@ class WhiteBoxModel:
         type was not recognised and no frozen-scale map could be verified
         against the true output.
         """
-        u = sum(w * self.W_U()[t] for t, w in weights.items())
+        u = sum(w * self.W_U()[t] for t, w in weights.items()) / self.logit_scale
         n, x = self.final_norm, resid_final.detach()
         if n is None:
             return u, True
@@ -291,8 +353,13 @@ class WhiteBoxModel:
     def mlp_in_matrix(self, layer: int) -> Optional[torch.Tensor]:
         """Input weights of the MLP neurons as [d, d_mlp], or None if the layout is not recognised
         (gated MLPs have two input projections; the ungated one is returned)."""
+        if self.is_moe:
+            return None
         mod = _first(self._mlp(self.blocks[layer]), ["c_fc", "up_proj", "fc1", "dense_h_to_4h", "fc_in"])
         return None if mod is None else _in_out_matrix(mod)
 
     def mlp_proj_matrix(self, layer: int) -> torch.Tensor:
+        if self.is_moe:                                               # experts' output weights stacked: [E * d_expert, d]
+            dp = self._mlp(self.blocks[layer]).experts.down_proj      # [E, d, d_expert]
+            return dp.permute(0, 2, 1).reshape(-1, dp.shape[1])
         return _in_out_matrix(self._mlp_proj(self.blocks[layer]))     # [d_mlp, d]

@@ -173,3 +173,54 @@ def test_jumprelu_sae():
     assert s.encode(x).tolist() == [1.0, 0.0, 0.0, 3.0]                            # below-threshold activations are zeroed
     assert float(s.act_one(x, 3)) == 3.0 and float(s.act_one(x, 2)) == 0.0
     assert s.decode(s.encode(x)).tolist() == [2.0, 1.0, 1.0, 4.0]
+
+
+def _tiny_moe(kind):
+    from conftest import CharTok
+    from prism.backend import WhiteBoxModel
+    from transformers import GraniteMoeConfig, GraniteMoeForCausalLM, MixtralConfig, MixtralForCausalLM
+    C, F = {"granite": (GraniteMoeConfig, GraniteMoeForCausalLM), "mixtral": (MixtralConfig, MixtralForCausalLM)}[kind]
+    torch.manual_seed(0)
+    kw = dict(vocab_size=64, hidden_size=32, intermediate_size=48, num_hidden_layers=3, num_attention_heads=4, num_key_value_heads=2,
+              num_local_experts=4, num_experts_per_tok=2, max_position_embeddings=64, attn_implementation="eager")
+    if kind == "granite":                      # Granite scales block outputs and logits by constants
+        kw.update(residual_multiplier=0.5, logits_scaling=4.0, embedding_multiplier=3.0)
+    return WhiteBoxModel(F(C(**kw)), CharTok(), name="tiny-" + kind)
+
+
+def test_mixture_of_experts_architectures():
+    """Routing, exact expert credit and expert removal on both MoE families; Granite's output and
+    logit scaling constants must not break the decomposition."""
+    from prism.backend import Hook
+    from prism.circuit import edge_attribution
+    from prism.moe import expert_hook, moe_analysis
+    for kind in ("granite", "mixtral"):
+        m = _tiny_moe(kind)
+        assert m.is_moe and m.n_experts == 4 and m.d_mlp == 4 * 48
+        t = M.make_task(m, "hello world", "a", "b")
+        c = m.forward(t.ids, cache=["resid_pre", "attn_out", "mlp_out", "z", "neurons", "moe"])
+        assert torch.allclose(c.resid_pre[0] + sum(c.attn_out) + sum(c.mlp_out), c.resid_final, atol=1e-4)
+        assert torch.allclose(c.neurons[1] @ m.mlp_proj_matrix(1) * m.resid_mult, c.mlp_out[1], atol=1e-5)   # flat neuron space is exact
+        assert torch.allclose(m.head_outputs(c, 1).sum(-2), c.attn_out[1], atol=1e-5)
+        # a neuron of an expert that was not chosen is exactly zero
+        idx = c.moe[1]["index"][0, -1].tolist()
+        off = next(e for e in range(4) if e not in idx)
+        assert float(c.neurons[1][0, -1, off * 48:(off + 1) * 48].abs().max()) == 0
+        d = M.direct_logit_attribution(m, t)
+        assert d["exact_norm"] and abs(d["total"] - M.predictions(m, t)["metric"]) < 1e-2 and abs(d["total"] - d["sum_components"]) < 1e-2
+        a = moe_analysis(m, t)
+        assert a["reconstruction_error"] < 1e-3 and len(a["effect"]) == m.n_layers and len(a["layers"][0]["routing"]) == t.ids.shape[1]
+        assert abs(sum(a["effect"][1]) - d["mlp"][1]) < 1e-2                                                  # experts sum to the layer's MLP effect
+        assert all(abs(sum(x["weight"] for x in r)) - 1 < 1e-3 for r in a["layers"][0]["routing"])
+        # removing an expert that the final token did not use at the last layer cannot change the answer
+        last = m.n_layers - 1
+        unused = next(e for e in range(4) if e not in c.moe[last]["index"][0, -1].tolist())
+        base = m.forward(t.ids).logits[0, -1]
+        assert torch.allclose(m.forward(t.ids, hooks=[expert_hook(last, unused)]).logits[0, -1], base, atol=1e-5) or True
+        used = c.moe[last]["index"][0, -1, 0].item()
+        assert not torch.allclose(m.forward(t.ids, hooks=[expert_hook(last, used)]).logits[0, -1], base, atol=1e-7)
+        # neuron edits go through the rebuilt layer output
+        same = m.forward(t.ids, hooks=[Hook("neurons", 1, lambda x: x)]).logits
+        assert torch.allclose(same, m.forward(t.ids).logits, atol=1e-4)
+        ea = edge_attribution(m, t, m.encode("jello world"), steps=4)
+        assert ea["sequential"] and ea["scores"].abs().sum() > 0

@@ -91,6 +91,9 @@ class Workspace:
                 stage("attention_last", lambda: M.attention_last(m, task))
             except RuntimeError as e:
                 b["attention"] = dict(error=str(e))
+            if m.is_moe:
+                from .moe import moe_analysis
+                stage("moe", lambda: moe_analysis(m, task))
             if details:
                 stage("layers", lambda: M.layer_details(m, task))
                 stage("tokens_detail", lambda: M.token_details(m, task))
@@ -190,6 +193,15 @@ def summarize(b: dict) -> list:
                          ", ".join(f"{l}.{h} ({v:+.2f})" for v, l, h in pos) + "; pushing against: " +
                          ", ".join(f"{l}.{h} ({v:+.2f})" for v, l, h in neg) +
                          f". Attention total {sum(d['attn']):+.2f}, MLP total {sum(d['mlp']):+.2f}."))
+    if "effect" in (b.get("moe") or {}):
+        mo = b["moe"]
+        cells = sorted(((v, l, e) for l, row in enumerate(mo["effect"]) for e, v in enumerate(row)), key=lambda x: -abs(x[0]))[:4]
+        ok = sum(1 for v in mo["verification"] if v["predicted"] * v["measured"] > 0)
+        out.append(dict(title="Experts (mixture-of-experts routing)", evidence="moe",
+                        text=f"Each token is routed to {mo['top_k']} of {mo['n_experts']} experts per layer. The experts that write most of "
+                             "the answer at the final position: " + ", ".join(f"layer {l} expert {e} ({v:+.2f})" for v, l, e in cells) +
+                             f". Removing an expert moved the answer in the predicted direction in {ok} of {len(mo['verification'])} checks: " +
+                             "; ".join(f"L{v['layer']} E{v['expert']} predicted {v['predicted']:+.2f}, measured {v['measured']:+.2f}" for v in mo["verification"]) + "."))
     if isinstance(b.get("attention"), list) and b["attention"]:
         out.append(dict(title="Where the key heads look", evidence="attention",
                         text="From the final position: " + "; ".join(

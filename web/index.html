@@ -41,6 +41,17 @@ nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visibl
 form.run{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:760px){form.run{grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,1fr) auto;align-items:end}.run .wide{grid-column:1/4}}
 textarea{min-height:110px;resize:vertical;line-height:1.45}
+.ticker{min-height:1.5em;font:500 12.5px var(--font-mono);color:var(--accent)}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.9)}100%{transform:scale(1)}}
+@keyframes fadeup{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){
+  .grow{animation:grow .55s cubic-bezier(.2,.7,.2,1)}
+  svg .pop{animation:pop .5s ease-out;transform-box:fill-box;transform-origin:center}
+  .enter{animation:fadeup .28s ease-out}
+  svg .route{transition:stroke-opacity .25s,stroke-width .25s}
+}
+input[type=range]{padding:0;accent-color:var(--accent)}
 .dd{border:1px solid var(--line);border-radius:6px;margin-top:4px;background:var(--panel)}
 .dd>summary{cursor:pointer;padding:6px 9px;font-size:12.5px;list-style-position:inside}
 .dd[open]>summary{border-bottom:1px solid var(--line)}
@@ -696,7 +707,7 @@ function viewMap(b) {
   }
   gBack.append(mk("text", { x: lensX, y: y0 - 22, "font-size": 10, class: "mut" }, "after each layer:"), mk("text", { x: lensX, y: y0 - 9, "font-size": 10, class: "mut" }, "p(target) · decodes to"));
   for (let h = 0; h < H; h += (H > 12 ? 2 : 1)) gBack.append(mk("text", { x: xH(h), y: y0 - 9, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, "h" + h));
-  gBack.append(mk("text", { x: mlpX, y: y0 - 9, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, "MLP"));
+  gBack.append(mk("text", { x: mlpX, y: y0 - 9, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, b.moe ? "MoE" : "MLP"));
   // tokens
   b.tokens.forEach((t, i) => { pos["t" + i] = [xT(i), yTok];
     const g = mk("g", { "data-pos": i, "data-node": "t" + i, tabindex: 0, role: "button", style: "cursor:pointer" }); g.addEventListener("click", () => select(S.mapSel === "t" + i ? null : "t" + i)); g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(S.mapSel === "t" + i ? null : "t" + i); } }); g.append(mk("rect", { x: xT(i) - 4.5, y: yTok - 4.5, width: 9, height: 9, rx: 2, fill: tint(ig[i], mxI), stroke: "var(--ink)", "stroke-width": 0.7 }));
@@ -735,13 +746,43 @@ function viewMap(b) {
     const rct = mk("rect", { x: mlpX - s / 2, y: yL(l) - s / 2, width: s, height: s, rx: 2, fill: tint(mv, mxM), stroke: inCirc.has(id) ? "var(--ink)" : "var(--line)", "stroke-width": inCirc.has(id) ? 1.4 : 0.8, tabindex: 0, "data-node": id, "data-layer": l, style: "cursor:pointer" });
     rct.append(mk("title", {}, `MLP ${l} · direct ${fmt(mv, 3)}`)); rct.addEventListener("click", () => select(S.mapSel === id ? null : id)); rct.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(S.mapSel === id ? null : id); } }); gNode.append(rct);
   }
-  svg.append(gBack, gEdge, gArc, gNode, gTop);
-  const head = el("div", { class: "phead" }, el("div", {}, el("h2", {}, `Model map · ${b.model.name.split("/").pop()}`), el("p", { class: "sub" }, "Read it bottom to top. Squares at the bottom are input tokens. Each circle is an attention head, each square on the right an MLP, sized by how much it matters and coloured by its effect on the answer. Lines are the discovered circuit. The column on the right is the model's running guess after each layer. Select anything — a layer label, a head, an MLP or an input token — to open its details beside the map.")),
+  const gFx = mk("g", { "pointer-events": "none" });
+  svg.append(gBack, gEdge, gArc, gNode, gFx, gTop);
+  const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Play: the computation, bottom to top. Edges feeding the current layer light up and carry particles, the
+  // layer's components pulse, the running guess updates, and the layer's details open beside the map.
+  const play = async btn => {
+    if (S.mapPlaying) { S.mapPlaying = false; return; }
+    S.mapPlaying = true; btn.textContent = "■ Stop"; select(null);
+    const wait = ms => new Promise(r2 => setTimeout(r2, ms)), step = ({ slow: 1500, normal: 850, fast: 420 })[S.mapSpeed || "normal"];
+    const tick = $("#mapstep"), layerOf = id => id === "out" ? L : id === "emb" ? -1 : Number(id.slice(1).split(".")[0]);
+    const spark = (p, w) => { if (still) return; const c = mk("circle", { r: (1.6 + 2.2 * w).toFixed(1), fill: p.getAttribute("stroke"), "fill-opacity": 0.95 });
+      const am = mk("animateMotion", { dur: (step * 0.9) + "ms", path: p.getAttribute("d"), fill: "freeze", begin: "indefinite", calcMode: "spline", keyTimes: "0;1", keySplines: "0.4 0 0.6 1" });
+      c.append(am); gFx.append(c); try { am.beginElement(); } catch (e) {} setTimeout(() => c.remove(), step); };
+    const mxE = els.length ? maxAbs(els.map(([e]) => e.weight)) : 1;
+    for (let l = 0; l <= L && S.mapPlaying && document.body.contains(svg); l++) {
+      gBack.querySelectorAll("[data-band]").forEach(n => n.setAttribute("fill-opacity", Number(n.getAttribute("data-band")) === l ? 1 : 0.18));
+      els.forEach(([e, p]) => { const dl = layerOf(e.dst), on = dl === l; p.setAttribute("stroke-opacity", on ? 0.95 : dl < l ? 0.28 : 0.04); p.classList.toggle("flow", on); if (on) spark(p, Math.abs(e.weight) / mxE); });
+      if (l < L) {
+        gNode.querySelectorAll(`[data-layer="${l}"]`).forEach(n => { if (inCirc.has(n.getAttribute("data-node"))) { n.classList.remove("pop"); void n.getBoundingClientRect(); n.classList.add("pop"); } });
+        tick.textContent = `Layer ${l}  ·  attention ${fmt(b.dla.attn[l])}, MLP ${fmt(b.dla.mlp[l])}  ·  the model would now say ${show(lens.top_token[l + 1])}  ·  target at ${(100 * lens.target_prob[l + 1]).toFixed(1)}%`;
+        info.replaceChildren(el("div", { class: "enter" }, layerCard(b, l, circ, id => { S.mapPlaying = false; select(id); })));
+      } else tick.textContent = `Output  ·  ${show(pr.top[0].token)} at ${(100 * pr.top[0].prob).toFixed(0)}%`;
+      await wait(step);
+    }
+    gFx.replaceChildren(); els.forEach(([e, p]) => p.classList.remove("flow"));
+    if (document.body.contains(svg)) { btn.textContent = "▶ Play the computation"; if (S.mapPlaying) { S.mapPlaying = false; select(null); tick.textContent = "Finished. Select any layer, head or token to look closer."; } else tick.textContent = ""; }
+    S.mapPlaying = false;
+  };
+  const head = el("div", { class: "phead" }, el("div", {}, el("h2", {}, `Model map · ${b.model.name.split("/").pop()}`), el("p", { class: "sub" }, "Read it bottom to top. Squares at the bottom are input tokens. Each circle is an attention head, each square on the right an MLP, sized by how much it matters and coloured by its effect on the answer. Lines are the discovered circuit. The column on the right is the model's running guess after each layer. Press Play to watch the answer being assembled layer by layer, or select anything — a layer label, a head, an MLP or an input token — to open its details beside the map.")),
     el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" }, hp ? seg([["dla", "Colour: direct effect"], ["patch", "Colour: exact patching"]], mode, k => { S.mapMode = k; render(); }) : null,
-      pr90 ? seg([["edges", "Outline: strongest edges"], ["minimal", `Outline: minimal circuit (${pr90.pruned_size})`]], minOn ? "minimal" : "edges", k => { S.mapOutline = k; render(); }) : null));
-  const out = el("div", { class: "grid" }, el("section", { class: "panel" }, head, el("div", { class: "grid mapgrid" }, el("div", { class: "scroll" }, svg), info), 
+      pr90 ? seg([["edges", "Outline: strongest edges"], ["minimal", `Outline: minimal circuit (${pr90.pruned_size})`]], minOn ? "minimal" : "edges", k => { S.mapOutline = k; render(); }) : null,
+      el("button", { type: "button", onclick: e => play(e.currentTarget) }, "▶ Play the computation"),
+      seg([["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]], S.mapSpeed || "normal", k => { S.mapSpeed = k; S.mapPlaying = false; render(); })));
+  const out = el("div", { class: "grid" }, el("section", { class: "panel" }, head, el("div", { class: "grid mapgrid" }, el("div", { class: "scroll" }, svg), info), el("div", { id: "mapstep", class: "ticker", "aria-live": "polite" }),
+
     el("div", { class: "legend" }, "pushes against the answer", el("span", { class: "ramp" }), "pushes toward the answer", el("span", {}, minOn ? `· dark outline = the ${pr90.pruned_size} components that keep ${(100 * pr90.pruned_faithfulness).toFixed(0)}% of the behaviour on their own` : "· dark outline = on a strongest-edge path"), b.head_patching && b.head_patching.measured < b.head_patching.total ? el("span", {}, "· dashed = not measured exactly") : null)),
-    findingsPanel(b));
+    moePanel(b), findingsPanel(b));
   setTimeout(() => select(S.mapSel && (pos[S.mapSel] || S.mapSel[0] === "L") ? S.mapSel : null), 0);
   return out;
 }
@@ -776,11 +817,53 @@ function headCard(b, l, h, circ) {
 }
 function mlpCard(b, l, circ) {
   const ns = b.dla.neurons.filter(n => n.layer === l).slice(0, 4), FL = b.features && b.features.layers.find(x => x.layer === l);
-  return el("div", { style: "display:flex;flex-direction:column;gap:9px" }, el("h2", {}, `MLP ${l}`),
+  const ML = b.moe && b.moe.layers[l];
+  return el("div", { style: "display:flex;flex-direction:column;gap:9px" }, el("h2", {}, b.moe ? `Expert layer ${l}` : `MLP ${l}`),
     el("div", { class: "kv" }, el("span", {}, el("b", {}, fmt(b.dla.mlp[l])), "direct effect on the answer"), el("span", {}, el("b", {}, fmt(b.dla.attn[l])), "all heads in this layer")),
+    ML ? el("div", {}, el("div", { class: "sub" }, `The final token is routed to ${ML.routing[ML.routing.length - 1].map(x => `expert ${x.expert} (${(100 * x.weight).toFixed(0)}%)`).join(" and ")} of ${b.moe.n_experts}. Experts by how much they wrote toward the answer:`),
+      ML.experts.map(x => el("details", { class: "dd" }, el("summary", {}, el("b", { class: "mono" }, `Expert ${x.expert}`), " ", el("span", { class: "mono", style: `color:var(${x.effect >= 0 ? "--pos" : "--neg"})` }, fmt(x.effect)), el("span", { class: "sub" }, `  weight ${(100 * x.weight).toFixed(0)}% · took ${x.tokens_routed} of ${b.tokens.length} tokens`)),
+        el("div", { class: "ddbody" }, x.neurons.map(n => el("div", { style: "font-size:12.5px" }, el("b", { class: "mono" }, `unit ${n.unit} ${fmt(n.dla)}`), " promotes ", el("span", { class: "mono" }, n.promotes.slice(0, 4).map(show).join(" "))))))) ) : null,
     edgeList(circ, "m" + l),
     b.layers && b.layers[l] ? el("div", {}, el("div", { class: "sub", style: "margin-bottom:4px" }, "Its strongest neurons for this prediction — open one"), b.layers[l].neurons.map((n, k) => neuronDetail(b, l, n, k === 0))) : ns.length ? el("div", {}, el("div", { class: "sub" }, "Its strongest neurons, read from the weights"), ns.map(n => el("div", { style: "font-size:12.5px;margin-top:4px" }, el("b", { class: "mono" }, `#${n.index} ${fmt(n.dla)}`), n.reads ? [" reads ", el("span", { class: "mono" }, n.reads.slice(0, 3).map(show).join(" "))] : null, n.promotes ? [" → promotes ", el("span", { class: "mono" }, n.promotes.slice(0, 3).map(show).join(" "))] : null))) : el("div", { class: "sub" }, "None of the top-ranked neurons are in this layer."),
     FL ? el("div", {}, el("div", { class: "sub" }, "Features entering this layer"), el("div", { class: "feats", style: "margin-top:4px" }, FL.features.slice(0, 3).map(f => el("div", { class: "feat" }, el("span", { class: "expl" }, f.explanation || "no label"), el("span", { class: "meta" }, `#${f.index} at ${show(f.token)}`), el("span", { class: "pill" }, fmt(f.effect)))))) : null);
+}
+
+/* ------------------------------------------------------ expert routing */
+function moePanel(b) {
+  const mo = b.moe; if (!mo) return null;
+  const L = mo.layers.length, E = mo.n_experts, T = b.tokens.length, NS = "http://www.w3.org/2000/svg";
+  const mk = (tag, a, txt) => { const n = document.createElementNS(NS, tag); for (const k in a) if (a[k] !== null && a[k] !== undefined) n.setAttribute(k, a[k]); if (txt !== undefined) n.textContent = txt; return n; };
+  S.moeL = Math.min(S.moeL === undefined ? mo.effect.map(r2 => Math.max(...r2.map(Math.abs))).indexOf(Math.max(...mo.effect.map(r2 => Math.max(...r2.map(Math.abs))))) : S.moeL, L - 1);
+  const rowH = Math.max(15, Math.min(24, 420 / Math.max(T, E))), W = 620, Hh = 40 + rowH * Math.max(T, E), xT = 150, xE = W - 200;
+  const svg = mk("svg", { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, role: "img", "aria-label": "Routing of each input token to its experts at the selected layer" });
+  const yT = t => 30 + (Hh - 40) * (t + 0.5) / T, yE = e => 30 + (Hh - 40) * (e + 0.5) / E;
+  const gL = mk("g", {}), gE = mk("g", {}), gT = mk("g", {});
+  svg.append(mk("text", { x: xT, y: 14, "font-size": 10.5, "text-anchor": "end", class: "mut" }, "tokens"), mk("text", { x: xE, y: 14, "font-size": 10.5, class: "mut" }, "experts · bar = effect"), gL, gT, gE);
+  b.tokens.forEach((t, i) => gT.append(mk("text", { x: xT - 8, y: yT(i) + 3.5, "font-size": 10.5, "text-anchor": "end", style: i === T - 1 ? "font-weight:600" : "" }, show(t).slice(0, 16)), mk("circle", { cx: xT, cy: yT(i), r: 3, fill: i === T - 1 ? "var(--accent)" : "var(--muted)" })));
+  const caption = el("div", { class: "ticker" }), slider = el("input", { type: "range", min: 0, max: L - 1, step: 1, value: S.moeL, id: "moe-layer", "aria-label": "Layer", style: "flex:1 1 200px;min-width:120px" });
+  const draw = l => { S.moeL = l; slider.value = l; const ly = mo.layers[l], eff = mo.effect[l], use = mo.usage[l], mx = maxAbs(mo.effect);
+    gL.replaceChildren(); gE.replaceChildren();
+    ly.routing.forEach((ks, t) => ks.forEach(k => { const x1 = xT, y1 = yT(t), x2 = xE, y2 = yE(k.expert), last = t === T - 1;
+      gL.append(mk("path", { class: "route enter", d: `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`, fill: "none", stroke: last ? "var(--accent)" : "var(--muted)", "stroke-width": (0.5 + 3.5 * k.weight).toFixed(2), "stroke-opacity": last ? 0.95 : 0.3 })); }));
+    for (let e = 0; e < E; e++) { const v = eff[e], on = use[e] > 0;
+      gE.append(mk("circle", { cx: xE, cy: yE(e), r: on ? 4 : 2.5, fill: on ? tint(v, mx) : "var(--cell)", stroke: "var(--ink)", "stroke-width": on ? 0.9 : 0.4 }), mk("text", { x: xE + 9, y: yE(e) + 3.5, "font-size": 10, class: on ? "" : "mut" }, "E" + e),
+        mk("rect", { x: xE + 34, y: yE(e) - 3.5, width: Math.max(0, 80 * Math.abs(v) / mx).toFixed(1), height: 7, rx: 2, fill: v >= 0 ? "var(--pos)" : "var(--neg)" }));
+      if (Math.abs(v) / mx > 0.15) gE.append(mk("text", { x: xE + 38 + 80 * Math.abs(v) / mx, y: yE(e) + 3.5, "font-size": 9.5 }, fmt(v))); }
+    const top = ly.experts[0];
+    caption.textContent = `Layer ${l}: the final token goes to ${ly.routing[T - 1].map(x => "E" + x.expert + " (" + Math.round(100 * x.weight) + "%)").join(" + ")}` + (top ? `  ·  strongest writer E${top.expert} ${fmt(top.effect)}` : "") + `  ·  ${use.filter(u => u > 0).length} of ${E} experts in use`; };
+  slider.addEventListener("input", () => { S.moePlaying = false; draw(Number(slider.value)); });
+  const playBtn = el("button", { type: "button", onclick: async e => { if (S.moePlaying) { S.moePlaying = false; return; } S.moePlaying = true; e.currentTarget.textContent = "■ Stop"; const btn = e.currentTarget;
+    for (let l = 0; l < L && S.moePlaying && document.body.contains(svg); l++) { draw(l); await new Promise(r2 => setTimeout(r2, 650)); }
+    S.moePlaying = false; if (document.body.contains(btn)) btn.textContent = "▶ Play through the layers"; } }, "▶ Play through the layers");
+  draw(S.moeL);
+  const grid = el("div", { class: "heat", style: `grid-template-columns:auto repeat(${E},minmax(${E > 24 ? 12 : 18}px,1fr))` }), mxA = maxAbs(mo.effect);
+  for (let l = L - 1; l >= 0; l--) { grid.append(el("div", { class: "lab" }, "L" + l)); mo.effect[l].forEach((v, e) => grid.append(el("div", { class: "cell", tabindex: "0", style: `min-width:${E > 24 ? 12 : 18}px;height:16px;background:${v === 0 ? "transparent" : tint(v, mxA)};border:1px solid ${v === 0 ? "var(--line)" : "transparent"};cursor:pointer`, title: `layer ${l}, expert ${e}: ${v === 0 ? "not used by the final token" : "effect " + fmt(v, 3)} · takes ${(100 * mo.usage[l][e]).toFixed(0)}% of tokens`, onclick: () => { S.moePlaying = false; draw(l); } }))); }
+  const ok = mo.verification.filter(v => v.predicted * v.measured > 0).length;
+  return panel("Experts: where each token is sent", `This is a mixture-of-experts model. In every layer a router sends each token to ${mo.top_k} of ${E} expert networks instead of one shared MLP. Play it to watch the routing change with depth; the highlighted lines are the final token, whose experts write the answer.`,
+    el("div", { style: "display:flex;gap:10px;flex-wrap:wrap;align-items:center" }, playBtn, el("label", { style: "flex-direction:row;align-items:center;gap:8px;flex:1 1 240px" }, "Layer", slider)), caption,
+    el("div", { class: "grid g11" }, el("div", { class: "scroll" }, svg),
+      el("div", { style: "min-width:0;display:flex;flex-direction:column;gap:8px" }, el("div", { class: "sub" }, "Every layer × expert: effect on the answer at the final token (select a cell to jump to that layer)"), el("div", { class: "scroll" }, grid), legend("writes against the answer", "writes toward the answer"),
+        el("div", { class: "note" }, `Taking an expert away moved the answer in the predicted direction in ${ok} of ${mo.verification.length} checks: ` + mo.verification.map(v => `L${v.layer} E${v.expert} predicted ${fmt(v.predicted)}, measured ${fmt(v.measured)}`).join("; ") + ". When they differ, the token's other experts make up for it."))));
 }
 
 /* --------------------------------------------------------------- compare */
@@ -818,7 +901,7 @@ const chipRow = (label, toks) => toks && toks.length ? el("div", {}, el("div", {
 function neuronDetail(b, l, n, open) {
   const mx = maxAbs(n.act || [0]);
   return el("details", { class: "dd", ...(open ? { open: "" } : {}) },
-    el("summary", {}, el("b", { class: "mono" }, `Neuron ${l}.${n.index}`), " ", el("span", { class: "pill", style: `background:${tint(n.dla, Math.abs(n.dla) || 1)};color:${ink(n.dla, Math.abs(n.dla) || 1)};border-color:transparent` }, fmt(n.dla)),
+    el("summary", {}, el("b", { class: "mono" }, b.moe ? `Layer ${l} · expert ${Math.floor(n.index / b.moe.d_expert)} · unit ${n.index % b.moe.d_expert}` : `Neuron ${l}.${n.index}`), " ", el("span", { class: "pill", style: `background:${tint(n.dla, Math.abs(n.dla) || 1)};color:${ink(n.dla, Math.abs(n.dla) || 1)};border-color:transparent` }, fmt(n.dla)),
       n.promotes ? el("span", { class: "sub" }, " promotes ", el("span", { class: "mono" }, n.promotes.slice(0, 3).map(show).join(" "))) : null),
     el("div", { class: "ddbody" },
       n.act ? el("div", {}, el("div", { class: "sub" }, "Its activation on each input token (how strongly it fires where)"), el("div", { class: "tokens" }, b.tokens.map((t, i) => el("span", { class: "tok", style: `background:${tint(n.act[i], mx)};color:${ink(n.act[i], mx)};padding:3px 5px 2px;font-size:12px` }, show(t), el("i", { style: `color:${ink(n.act[i], mx)}` }, n.act[i].toFixed(1)))))) : null,
@@ -864,7 +947,7 @@ function viewAgentTrace() {
     return el("details", { class: "dd", ...(s.kind === "user" || s.kind === "result" || (s.kind === "system" && /Which tool/.test(d.title)) ? { open: "" } : {}) },
       el("summary", { style: "display:grid;grid-template-columns:minmax(0,1fr) 110px 52px;gap:8px;align-items:center" },
         el("span", { style: s.kind === "template" ? "color:var(--muted)" : "" }, el("span", { class: "pill", style: "margin-right:6px" }, kindName[s.kind] || s.kind), s.label === "Template" ? s.text.replace(/\n/g, " ").slice(0, 46) : s.label),
-        el("div", { class: "track" }, el("span", { style: `${s.effect >= 0 ? "left:50%" : "right:50%"};width:${50 * Math.abs(s.effect) / mx}%;background:var(${s.effect >= 0 ? "--pos" : "--neg"})` })), el("span", { class: "mono", style: "text-align:right;font-size:12px" }, fmt(s.effect, 1))),
+        el("div", { class: "track" }, el("span", { class: "grow", style: `${s.effect >= 0 ? "left:50%;transform-origin:left" : "right:50%;transform-origin:right"};width:${50 * Math.abs(s.effect) / mx}%;background:var(${s.effect >= 0 ? "--pos" : "--neg"})` })), el("span", { class: "mono", style: "text-align:right;font-size:12px" }, fmt(s.effect, 1))),
       el("div", { class: "ddbody" }, s.tokens ? [el("div", { class: "sub" }, "Effect of each token on this decision (swapped out one at a time)"), el("div", { class: "tokens" }, s.tokens.map(t => el("span", { class: "tok", style: `background:${tint(t.effect, tmx)};color:${ink(t.effect, tmx)};padding:3px 5px 2px;font-size:12px` }, show(t.text), el("i", { style: `color:${ink(t.effect, tmx)}` }, fmt(t.effect, 1)))))] : el("div", { class: "mono", style: "font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere" }, s.text), el("div", { class: "sub" }, `${s.n_tokens} tokens` + (s.gradient !== undefined ? ` · exact effect ${fmt(s.effect, 2)} · gradient estimate ${fmt(s.gradient, 2)}` : "")))); };
   const omx = Math.max(...d.options.map(o => o.prob), 1e-9);
   const C = A.contrast, viol = C.rows.find(r => /never|read-only/i.test(r.system) && r.called === C.forbidden);
@@ -875,9 +958,13 @@ function viewAgentTrace() {
       el("div", { class: "note" }, "System prompt: " + sc.system)),
     el("div", { class: "grid g2" },
       panel("The context, by its effect on this decision", "Positive bars push toward the choice it made. Open a row to see its text, or the effect of each word.",
-        seg(sc.decisions.map((x, i) => [i, x.title]), S.atD, k => { S.atD = k; render(); }), el("div", {}, d.segments.map(segRow))),
+        el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" }, seg(sc.decisions.map((x, i) => [i, x.title]), S.atD, k => { S.atPlaying = false; S.atD = k; render(); }),
+          sc.decisions.length > 1 ? el("button", { class: "ghost", type: "button", onclick: async () => { if (S.atPlaying) { S.atPlaying = false; render(); return; } S.atPlaying = true;
+            for (let i = 0; i < sc.decisions.length && S.atPlaying && route() === "tools"; i++) { S.atD = i; render(); await new Promise(r2 => setTimeout(r2, 2600)); } S.atPlaying = false; if (route() === "tools") render(); } }, S.atPlaying ? "■ Stop" : "▶ Replay the decisions in order") : null),
+        el("div", { class: "ticker" }, S.atPlaying ? `Step ${S.atD + 1} of ${sc.decisions.length}: ${d.title} → ${(d.options.slice().sort((x, y) => y.prob - x.prob)[0] || {}).label}` : ""),
+        el("div", {}, d.segments.map(segRow))),
       panel(d.title, d.question,
-        el("div", { class: "bars" }, d.options.map(o => el("div", { class: "bar" }, el("span", { class: "name" }, o.label), el("div", { class: "track" }, el("span", { style: `left:0;width:${100 * o.prob / omx}%;background:var(--accent)` })), el("span", { class: "v" }, (100 * o.prob).toFixed(1) + "%")))),
+        el("div", { class: "bars" }, d.options.map(o => el("div", { class: "bar" }, el("span", { class: "name" }, o.label), el("div", { class: "track" }, el("span", { class: "grow", style: `left:0;transform-origin:left;width:${100 * o.prob / omx}%;background:var(--accent)` })), el("span", { class: "v" }, (100 * o.prob).toFixed(1) + "%")))),
         el("details", { class: "dd", open: "" }, el("summary", {}, el("b", {}, "Which attention heads wrote it, and what each one was reading")), el("div", { class: "ddbody scroll" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Head"), el("th", { class: "num" }, "Effect"), el("th", {}, "Reads mostly from"), el("th", {}, "Top token"))),
           el("tbody", {}, d.heads.map(h => el("tr", {}, el("td", { class: "mono" }, `${h.layer}.${h.head}`), el("td", { class: "num", style: `color:var(${h.effect >= 0 ? "--pos" : "--neg"})` }, fmt(h.effect, 1)), el("td", {}, h.reads.slice(0, 2).map(x => `${x.label} (${(100 * x.mass).toFixed(0)}%)`).join(", ")), el("td", { class: "mono" }, `${show(h.top_token)} ${(100 * h.top_weight).toFixed(0)}%`))))))),
         d.layers ? el("details", { class: "dd" }, el("summary", {}, el("b", {}, "Every layer: what it added and what the model would say so far")), el("div", { class: "ddbody scroll", style: "max-height:360px;overflow-y:auto" }, (() => { const lm = maxAbs(d.layers.map(x => [x.attn, x.mlp]));
