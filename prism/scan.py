@@ -98,6 +98,7 @@ def fleet(models: list, out_dir: str, tools: bool = True, sweep: bool = False, s
             ws = Workspace(max_models=1)
             t0 = time.time()
             rep = dict(model=name)
+            m = None
             try:
                 m = ws.model(name)
                 rep["self_check"] = check_model(name, model=m)
@@ -112,7 +113,7 @@ def fleet(models: list, out_dir: str, tools: bool = True, sweep: bool = False, s
                 rep["error"] = f"{type(e).__name__}: {str(e)[:200]}"
             rep["seconds"] = round(time.time() - t0, 1)
             f.write_text(json.dumps(rep))
-            del ws
+            m = ws = None                         # never hold two models at once
             gc.collect()
         rows.append(fleet_row(rep))
         say(rows[-1])

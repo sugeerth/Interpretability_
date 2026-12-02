@@ -149,5 +149,10 @@
   "id": "reader",
   "title": "Activation reader",
   "kind": "reader"
+ },
+ {
+  "id": "fleet",
+  "title": "Fleet: all probed models",
+  "kind": "fleet"
  }
 ]
