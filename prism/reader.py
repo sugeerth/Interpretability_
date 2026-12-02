@@ -159,7 +159,7 @@ def _ridge_probe(x, y, train, test, n_classes, lam: float = 10.0) -> float:
     return float(((xv @ W).argmax(-1) == y[test]).float().mean())
 
 
-def study(m: WhiteBoxModel, data: list | None = None, seed: int = 0, progress=None, got: dict | None = None) -> dict:
+def study(m: WhiteBoxModel, data: list | None = None, seed: int = 0, progress=None, got: dict | None = None, epochs: int = 200) -> dict:
     data = data or build_dataset(seed)
     got = got or collect(m, data, progress)
     X, S = got["states"], got["scores"]
@@ -180,7 +180,7 @@ def study(m: WhiteBoxModel, data: list | None = None, seed: int = 0, progress=No
     sub = lambda kind: [i for i in test if data[i]["kind"] == kind]
     # the reader sees only the first three quarters of the model, so it speaks before the model has committed
     early = slice(0, max(2, int(0.75 * (Lp - 1)) + 1))
-    reader, control = train_reader(Xn, y_now, y_next, y_wrong, train, early, seed=seed), train_reader(Xn, y_now, y_next, y_wrong, train, early, seed=seed, shuffle=True)
+    reader, control = train_reader(Xn, y_now, y_next, y_wrong, train, early, epochs, seed), train_reader(Xn, y_now, y_next, y_wrong, train, early, epochs, seed, shuffle=True)
     with torch.no_grad():
         a, n, w = reader(Xn[:, early])
         ca, cn, _ = control(Xn[:, early])
@@ -246,7 +246,7 @@ def universal_features(got: dict, bins: int = BINS) -> torch.Tensor:
     return torch.nn.functional.interpolate(f.transpose(1, 2), size=bins, mode="linear", align_corners=True).transpose(1, 2)
 
 
-def cross_model(runs: list, data: list, seed: int = 0, early_bins: int = 9) -> dict:
+def cross_model(runs: list, data: list, seed: int = 0, early_bins: int = 9, epochs: int = 120) -> dict:
     """Leave one model out: train a single reader on the universal features of the other models, test it on a model
     it has never seen. ``runs`` is a list of ``dict(name=..., got=collect(...))``."""
     ti = {n: i for i, n in enumerate(NAMES)}
@@ -264,8 +264,8 @@ def cross_model(runs: list, data: list, seed: int = 0, early_bins: int = 9) -> d
         yn, yx, yw = y_now.repeat(len(runs)), y_next.repeat(len(runs)), torch.cat([wrong[j] for j in others] + [wrong[k]])
         train = list(range(N * len(others)))
         test = torch.arange(N * len(others), N * len(runs))
-        net = train_reader(X, yn, yx, yw, train, slice(None), epochs=120, seed=seed)
-        ctl = train_reader(X, yn, yx, yw, train, slice(None), epochs=120, seed=seed, shuffle=True)
+        net = train_reader(X, yn, yx, yw, train, slice(None), epochs=epochs, seed=seed)
+        ctl = train_reader(X, yn, yx, yw, train, slice(None), epochs=epochs, seed=seed, shuffle=True)
         with torch.no_grad():
             a, n, w = net(X[test]); ca, cn, cw = ctl(X[test])
         acc = lambda pred, y, ix=None: r(float((pred == y).float().mean() if ix is None else (pred[ix] == y[ix]).float().mean()), 3)

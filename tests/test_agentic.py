@@ -142,7 +142,8 @@ def test_activation_reader_pipeline():
 
     class Fake:
         def info(self): return dict(name="fake")
-    out = study(Fake(), data, got=dict(states=X, scores=S))
+    torch.set_num_threads(1)
+    out = study(Fake(), data, got=dict(states=X, scores=S), epochs=120)
     json.dumps(out, allow_nan=False)
     allrow = out["current_tool"][0]
     assert allrow["reader"] > 0.9 and allrow["control"] < 0.6 and allrow["guided"] > allrow["model"]
@@ -161,6 +162,6 @@ def test_activation_reader_pipeline():
         return dict(scores=sc, lens=lens, entropy=torch.rand(N, L2, generator=g), norm=torch.rand(N, L2, generator=g) + 1)
     runs = [dict(name=f"m{k}", got=fake(L2, k)) for k, L2 in enumerate((7, 13, 25))]
     assert universal_features(runs[1]["got"]).shape == (N, 12, 7)
-    cm = cross_model(runs, data)
+    cm = cross_model(runs, data, epochs=40)
     json.dumps(cm, allow_nan=False)
     assert len(cm["folds"]) == 3 and all(f["right_tool"]["reader"] > 0.8 and f["right_tool"]["control"] < 0.6 for f in cm["folds"])
