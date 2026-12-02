@@ -22,6 +22,23 @@ Measured here:
 | One unit inside one expert | Granite MoE, indirect object: switching off unit 279 of layer-22 expert 15 alone raises the answer's probability from 0.46 to 0.95. |
 | Council | 3 judges + chair on that example: 27 of 29 claims pass the grounding check; verdict 6 supported, 2 partly, 0 unsupported. |
 
+### 2026-12-03 (later): inside the heads
+
+`prism/internals.py` splits each strong head's effect exactly among the words it attends to (attention weight x value
+vector x output weights), reads out what the head turns each word into, and stores the full attention pattern. Run on
+the six strongest heads of all 16 stored examples (96 heads): the split adds up to the head's own output on 84 (all 14
+examples with standard attention; on Qwen3.5 and LFM3, whose attention layers carry an extra gate, it does not, and is
+labelled approximate). Of the 96, 27 copy the word they read, 24 suppress it, 45 turn it into something else.
+
+On GPT-2's indirect-object prompt it recovers the published circuit without supervision: heads 9.9 and 9.6 read
+" Mary" (67% of attention) and raise " Mary"/"Mary"/"mary" (+2.41, +2.13, the name movers); head 10.7 reads " Mary"
+(83%) and lowers it (-2.40, the negative name mover). The same shape appears on Qwen3 (25.13 and 24.11 copy, 26.7
+suppresses), Llama 3.2 and Granite.
+
+Residual stream at the last position: it grows about 100-fold through GPT-2, 800-fold through Qwen3 and 1,500-fold
+through Gemma 3 270M. In GPT-2 layer 0's output is about 11 times the size of the stream it is added to (the
+embedding is small), after which no layer changes it by more than about a tenth.
+
 ### 2026-12-03: do exact-sum credits survive being tested? Mostly for units, half the time for layers.
 
 The analyst was run on all 16 stored examples at depth 2 (four heads, three units and two whole feed-forward layers

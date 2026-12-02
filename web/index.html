@@ -583,7 +583,7 @@ function headsInsidePanel(b) {
 }
 function geometryPanel(b) {
   const g = (b.internals || {}).residual; if (!g) return null;
-  const L = g.update_ratio.length, mini = (ys, title, fmtv, color, note, zero) => { const W = 300, H = 130, Lp = 36, B = 22, T = 8, lo = zero ? Math.min(0, ...ys) : Math.min(...ys), hi = Math.max(...ys), X = i => Lp + (W - Lp - 8) * i / Math.max(1, ys.length - 1), Y = v => T + (H - T - B) * (hi - v) / ((hi - lo) || 1), svg = fit(sv("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": title }));
+  const L = g.update_ratio.length, mini = (ys, title, fmtv, color, note, zero) => { const W = 300, H = 130, Lp = 48, B = 22, T = 8, lo = zero ? Math.min(0, ...ys) : Math.min(...ys), hi = Math.max(...ys), X = i => Lp + (W - Lp - 8) * i / Math.max(1, ys.length - 1), Y = v => T + (H - T - B) * (hi - v) / ((hi - lo) || 1), svg = fit(sv("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": title }));
     [lo, hi].forEach(v => svg.append(sv("line", { x1: Lp, x2: W - 8, y1: Y(v), y2: Y(v), stroke: "var(--line)", "stroke-width": 0.6 }), sv("text", { x: Lp - 5, y: Y(v) + 3, "font-size": 9.5, "text-anchor": "end", class: "mut" }, fmtv(v))));
     svg.append(sv("polyline", { class: "enter", points: ys.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" "), fill: "none", stroke: color, "stroke-width": 2 }));
     ys.forEach((v, i) => svg.append(tipOn(sv("circle", { cx: X(i).toFixed(1), cy: Y(v).toFixed(1), r: 3, fill: color, stroke: "var(--panel)", "stroke-width": 1 }), `${i === ys.length - 1 && ys.length === L + 1 ? "before the output" : "layer " + i}: ${fmtv(v)}`)));

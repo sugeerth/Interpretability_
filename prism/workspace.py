@@ -215,7 +215,7 @@ def summarize(b: dict) -> list:
                         text="; ".join(f"head {h['layer']}.{h['head']} ({h['effect']:+.2f}) gets {100 * h['top_source_share']:.0f}% of its effect from {h['sources'][0]['token']!r} and {h['behaviour']}"
                                        + (f" (it becomes {h['sources'][0]['turns_into'][0]!r})" if h["behaviour"].startswith("copies") else f" (pushes down {h['sources'][0]['pushes_down'][0]!r})" if h["behaviour"].startswith("suppresses") else "")
                                        for h in hi[:4]) +
-                             f". The split of each head's effect by source word is exact. The residual stream grows {g['growth']:.0f}-fold from first layer to last and "
+                             (". The split of each head's effect by source word is exact." if all(h["exact"] for h in hi) else ". On this model's attention variant the split by source word does not add up exactly, so these shares are approximate.") + f" The residual stream grows {g['growth']:.0f}-fold from first layer to last and "
                              f"points more than halfway toward its final direction from layer {g['settles_at']}."))
     if "methods" in (b.get("attribution") or {}):
         at = b["attribution"]
