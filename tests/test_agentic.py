@@ -121,3 +121,46 @@ def test_tool_map_and_chains_on_any_model(model):
     ch = tool_chains(model)
     assert ch["n_steps"] == 6 and all("earlier_results" in s["lean"] for x in ch["chains"] for s in x["steps"] if s["step"] > 1)
     json.dumps(dict(tm, multi_step=ch, across=compare_models([tm, tm])), allow_nan=False)
+
+
+def test_activation_reader_pipeline():
+    """Dataset, split by wording, reader training, control, probes and guidance all run and stay consistent."""
+    import json
+    from prism.reader import NAMES, Reader, build_dataset, study
+    data = build_dataset(per_template=1, pairs_per_form=1)
+    assert {e["kind"] for e in data} == {"single", "step1", "step2"} and all(e["now"] in NAMES for e in data)
+    assert all((e["next"] is not None) == (e["kind"] == "step1") for e in data)
+    # synthetic activations in which the right tool is linearly present at layer 2 and the plan at layer 3
+    torch.manual_seed(0)
+    N, L, d = len(data), 6, 16
+    X = torch.randn(N, L, d) * 0.3
+    for i, e in enumerate(data):
+        X[i, 2, NAMES.index(e["now"])] += 3
+        if e["next"]:
+            X[i, 3, 4 + NAMES.index(e["next"])] += 3
+    S = torch.randn(N, len(NAMES))                # a "model" that chooses at random
+
+    class Fake:
+        def info(self): return dict(name="fake")
+    out = study(Fake(), data, got=dict(states=X, scores=S))
+    json.dumps(out, allow_nan=False)
+    allrow = out["current_tool"][0]
+    assert allrow["reader"] > 0.9 and allrow["control"] < 0.6 and allrow["guided"] > allrow["model"]
+    assert out["next_tool"]["reader"] >= 0.7 and out["next_tool"]["control"] < 0.7
+    assert max(out["probe_now_by_layer"]) == out["probe_now_by_layer"][2]
+    assert Reader(d, L, 4)(X[:2])[0].shape == (2, 4)
+    # one reader across "models" of different width and depth, on model-independent features
+    from prism.reader import cross_model, universal_features
+    def fake(L2, seed):
+        g = torch.Generator().manual_seed(seed)
+        lens = torch.randn(N, L2, 4, generator=g) * 0.3
+        for i, e in enumerate(data):
+            lens[i, L2 // 2:, NAMES.index(e["now"])] += 3            # the right tool becomes readable half-way up
+        sc = lens[:, -1].clone()
+        sc[::5] = torch.randn(len(sc[::5]), 4, generator=g) * 3      # every fifth final choice is scrambled: errors to catch
+        return dict(scores=sc, lens=lens, entropy=torch.rand(N, L2, generator=g), norm=torch.rand(N, L2, generator=g) + 1)
+    runs = [dict(name=f"m{k}", got=fake(L2, k)) for k, L2 in enumerate((7, 13, 25))]
+    assert universal_features(runs[1]["got"]).shape == (N, 12, 7)
+    cm = cross_model(runs, data)
+    json.dumps(cm, allow_nan=False)
+    assert len(cm["folds"]) == 3 and all(f["right_tool"]["reader"] > 0.8 and f["right_tool"]["control"] < 0.6 for f in cm["folds"])

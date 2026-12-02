@@ -138,6 +138,33 @@ def health():
                 sae_layers={m: ws.sae_layers(m) for m in ALLOWED})
 
 
+@app.get("/api/health/{model:path}")
+def health_route(model: str, request: Request):
+    """Per-layer health telemetry for a model (see prism/health.py)."""
+    limit(request)
+    check(model)
+    from ..health import health_scan
+    return cached(["health", model], lambda: health_scan(ws.model(model)))
+
+
+@app.get("/api/toolmap/{model:path}")
+def toolmap_route(model: str, request: Request):
+    """Every tool call as an equation, single and multi-step, with a diagnosis of wrong calls (see prism/toolmap.py)."""
+    limit(request)
+    check(model)
+    from ..toolmap import tool_chains, tool_map
+    return cached(["toolmap", model], lambda: dict(tool_map(ws.model(model)), multi_step=tool_chains(ws.model(model))))
+
+
+@app.post("/api/scan")
+def scan_route(req: SweepReq, request: Request):
+    """The whole examination of one model in one call (see prism/scan.py)."""
+    limit(request)
+    check(req.model, req.prompt, req.corrupt)
+    from ..scan import scan
+    return cached(["scan", req.model_dump()], lambda: scan(req.model, req.prompt, req.target or None, req.contrast or None, req.corrupt or None, ws=ws, say=lambda *_: None))
+
+
 @app.post("/api/council")
 def council_route(req: SweepReq, request: Request):
     """Three LLM judges and a chair explain the sweep from its measurements (needs an API key)."""

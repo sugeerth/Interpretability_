@@ -67,6 +67,23 @@ SAE features need a release registered in `prism/sae.py:REGISTRY`. Three ship re
 match Neuronpedia: **Gemma 3 1B** (Gemma Scope 2, JumpReLU), GPT-2 small and Pythia-70m. Gemma-style blocks, which
 normalise each sub-layer's output before adding it to the residual stream, are handled exactly.
 
+### The stack, bottom to top
+
+Each level is one module with a Python function, a CLI command and an API route; every level can be used alone.
+
+| Level | Question it answers | Module | CLI / API |
+|---|---|---|---|
+| Tokens | Which input words matter, by five methods graded against measurements | `attribution.py` | `prism sweep` · `/api/sweep` |
+| Neurons | What one unit promotes, and what happens to the prediction without it | `methods.py`, `attribution.py` | `/api/intervene` |
+| Components | What each head, layer and expert writes; the exact sum | `methods.py`, `moe.py` | `prism sweep` |
+| Circuits | Who talks to whom; how small a faithful subgraph is | `circuit.py` | `prism bench` |
+| Whole model | Does everything add up? What is idle, overloaded, critical? | `compat.py`, `health.py` | `prism check`, `prism health` · `/api/check`, `/api/health` |
+| Decisions | Why this tool; if wrong, which parts and what repairs it | `toolmap.py`, `agentic.py`, `guard.py` | `/api/toolmap`, `prism agent-audit` |
+| Multi-step | What the next call rests on; is the plan there before it is used | `toolmap.py`, `reader.py` | `/api/toolmap` |
+| Learned reader | A small transformer that reads activations and answers; guides tool choice | `reader.py` | `scripts/build_reader.py` |
+| Explanation | Three LLM judges and a chair over the measurements, mechanically checked | `judge.py` | `/api/council` |
+| Everything | One command per model | `scan.py` | `prism scan` · `/api/scan` |
+
 ### Any open model, the newest included
 
 Prism reads a model by its structure, so switching model is one argument. Before trusting any chart on a new

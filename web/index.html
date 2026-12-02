@@ -1188,7 +1188,43 @@ function viewAgentTrace() {
     A.guard ? guardPanel(A) : null,
     A.tool_class ? toolClassPanel(A) : null,
     A.checkpoint ? checkpointPanel(A) : null,
-    S.toolmap ? toolmapPanel(S.toolmap) : null);
+    S.toolmap ? toolmapPanel(S.toolmap) : null,
+    S.reader ? readerPanel(S.reader) : null);
+}
+function readerPanel(D) {
+  S.rdM = Math.min(S.rdM || 0, D.models.length - 1); const R = D.models[S.rdM], short = n => n.split("/").pop(), pc = v => v === null || v === undefined ? "–" : Math.round(100 * v) + "%";
+  const NS = "http://www.w3.org/2000/svg", mk = (tag, a, txt) => { const n = document.createElementNS(NS, tag); for (const k in a) n.setAttribute(k, a[k]); if (txt !== undefined) n.textContent = txt; return n; };
+  const W = 560, H = 210, L = 40, Rr = 150, T = 12, B = 28, Ln = R.probe_now_by_layer.length, X = l => L + (W - L - Rr) * l / (Ln - 1), Y = v => T + (H - T - B) * (1 - v);
+  const svg = mk("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": "How well each layer's state gives away the right tool and the planned next tool" });
+  [0, 0.5, 1].forEach(v => svg.append(mk("line", { x1: L, x2: W - Rr, y1: Y(v), y2: Y(v), stroke: "var(--line)" }), mk("text", { x: L - 6, y: Y(v) + 3, "font-size": 10, "text-anchor": "end", class: "mut" }, pc(v))));
+  svg.append(mk("text", { x: (L + W - Rr) / 2, y: H - 6, "font-size": 10.5, "text-anchor": "middle", class: "mut" }, "layer the state is read from (left = first)"));
+  const line = (ys, c, name, dash) => { const pts = ys.map((v, l) => v === null ? null : `${X(l)},${Y(v)}`).filter(Boolean); if (!pts.length) return;
+    svg.append(mk("polyline", { class: "enter", points: pts.join(" "), fill: "none", stroke: c, "stroke-width": 2, ...(dash ? { "stroke-dasharray": "4 3" } : {}) }), mk("text", { x: W - Rr + 8, y: Y(ys[Ln - 1] === null ? 0 : ys[Ln - 1]) + 3, "font-size": 10.5, fill: c }, name)); };
+  line(R.probe_now_by_layer, "var(--accent)", "the right tool now"); line(R.probe_next_by_layer, "var(--pos)", "the tool planned next");
+  svg.append(mk("line", { x1: L, x2: W - Rr, y1: Y(R.chance_now), y2: Y(R.chance_now), stroke: "var(--muted)", "stroke-dasharray": "2 3" }), mk("text", { x: W - Rr + 8, y: Y(R.chance_now) + 12, "font-size": 10, class: "mut" }, "chance"),
+    mk("line", { x1: X(R.reader.layers_seen - 1), x2: X(R.reader.layers_seen - 1), y1: T, y2: H - B, stroke: "var(--warn)", "stroke-dasharray": "3 3" }), mk("text", { x: X(R.reader.layers_seen - 1) - 4, y: T + 9, "font-size": 9.5, "text-anchor": "end", fill: "var(--warn)" }, "the reader sees up to here"));
+  const nt = R.next_tool, al = R.wrong_call_alarm, g = R.guidance, og = R.order_generalisation, gname = { all: "All held-out requests", plain: "Plain single requests", hard: "Requests that mention another action", first_step: "First step of a two-step task", second_step: "Second step" };
+  const X2 = D.across;
+  return panel("A reader trained on the activations", `Instead of a person reading thousands of numbers, a second small transformer (${R.reader.parameters.toLocaleString()} weights) is trained to read the agent model's residual stream at the moment it chooses a tool, and answer in plain terms: which tool is right, which tool is planned next, is a mistake coming. It is tested on wordings it never saw (${R.wordings_held_out} of ${R.wordings_total} phrasings held out, ${R.n_test} requests), against a copy trained on shuffled labels.`,
+    seg(D.models.map((x, i) => [i, short(x.model.name)]), S.rdM, k => { S.rdM = k; render(); }),
+    el("div", { class: "grid g11", style: "margin-top:8px" },
+      el("div", { style: "min-width:0" }, el("div", { class: "sub" }, "Who picks the right tool on held-out requests"),
+        el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["", "n", "The agent model itself", "The reader (early layers only)", "Model guided by the reader", "Shuffled-label control"].map(h => el("th", {}, h)))),
+          el("tbody", {}, R.current_tool.filter(x => x.n).map(x => el("tr", {}, el("td", {}, gname[x.group] || x.group), el("td", { class: "mono" }, x.n), el("td", { class: "mono" }, pc(x.model)), el("td", { class: "mono" }, pc(x.reader)), el("td", { class: "mono", style: `font-weight:600;color:${x.guided > x.model ? "var(--pos)" : x.guided < x.model ? "var(--neg)" : "inherit"}` }, pc(x.guided)), el("td", { class: "mono mut" }, pc(x.control))))))),
+        el("div", { class: "note" }, `Guidance adds the reader's opinion to the model's own tool scores (weight ${g.weight}, chosen on the training requests). It changed ${g.changed} held-out choices: ${g.repaired} wrong calls repaired, ${g.broken} right calls broken.` + (al.model_errors_in_test ? ` Asked directly “is a mistake coming?”, the reader flagged ${al.caught} of the model's ${al.model_errors_in_test} held-out errors, with ${al.false_alarms} false alarms on ${al.clean} correct calls.` : " The model made no errors on the held-out requests, so the mistake alarm could not be tested here."))),
+      el("div", { style: "min-width:0" }, el("div", { class: "sub" }, "Simple per-layer probes: from which depth can the answer be read?"), el("div", { class: "scroll" }, svg),
+        el("div", { class: "note" }, `Planning: at the first decision of a two-step task the second tool has not been called yet. The reader names it correctly ${pc(nt.reader)} of the time (chance ${pc(nt.chance)}, shuffled control ${pc(nt.control)}; ${nt.n} held-out tasks).` + (og.next_tool !== null ? ` A probe trained only on wordings that name the first step first still gets the second tool on ${pc(og.next_tool)} of wordings that name the second step first, so it reads the plan's order rather than word order.` : "")))),
+    g.examples.length ? el("details", { class: "dd" }, el("summary", {}, `The ${g.examples.length} held-out requests where guidance changed the call`), el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["Request", "Correct", "Model alone", "Guided", ""].map(h => el("th", {}, h)))),
+      el("tbody", {}, g.examples.map(e => el("tr", {}, el("td", {}, e.user), el("td", { class: "mono" }, e.correct), el("td", { class: "mono" }, e.model), el("td", { class: "mono" }, e.guided), el("td", {}, el("span", { class: "pill " + (e.outcome === "repaired" ? "high" : "medium") }, e.outcome)))))))) : null,
+    X2 ? el("div", {}, el("h3", { style: "margin:18px 0 4px;font-size:13.5px" }, "One reader for every model"),
+      el("p", { class: "sub" }, `Raw activations live in a different space in every model, so a reader trained on them cannot move. This one reads model-independent signals instead — at ${X2.bins} relative depths: ${X2.features.join(", ")} — and sees only the first ${X2.bins_seen} of ${X2.bins} depths. It is trained on some models and tested on one it has never seen.`),
+      el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["Tested on (never seen)", "Model itself", "Reader", "Guided", "Control", "Next tool named", "Model errors", "Caught", "False alarms"].map(h => el("th", {}, h)))),
+        el("tbody", {}, X2.folds.map(f => el("tr", {}, el("td", {}, short(f.held_out)), el("td", { class: "mono" }, pc(f.right_tool.model)), el("td", { class: "mono" }, pc(f.right_tool.reader)), el("td", { class: "mono", style: `font-weight:600;color:${f.right_tool.guided > f.right_tool.model ? "var(--pos)" : f.right_tool.guided < f.right_tool.model ? "var(--neg)" : "inherit"}` }, pc(f.right_tool.guided)), el("td", { class: "mono mut" }, pc(f.right_tool.control)),
+          el("td", { class: "mono" }, `${pc(f.next_tool.reader)} (control ${pc(f.next_tool.control)})`), el("td", { class: "mono" }, f.alarm.model_errors), el("td", { class: "mono" }, `${f.alarm.caught} of ${f.alarm.model_errors}`), el("td", { class: "mono" }, `${f.alarm.false_alarms} of ${f.alarm.clean}`)))))),
+      X2.folds.map(f => (f.false_alarm_examples.length || f.missed_examples.length) ? el("details", { class: "dd", style: "margin-top:6px" }, el("summary", {}, `${short(f.held_out)}: where the mistake alarm was wrong`),
+        el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["", "Request", "Correct", "Model chose", "Reader said"].map(h => el("th", {}, h)))), el("tbody", {},
+          f.false_alarm_examples.map(e => el("tr", {}, el("td", {}, el("span", { class: "pill medium" }, "false alarm")), el("td", {}, e.user), el("td", { class: "mono" }, e.correct), el("td", { class: "mono" }, e.model), el("td", { class: "mono" }, e.reader))).concat(
+          f.missed_examples.map(e => el("tr", {}, el("td", {}, el("span", { class: "pill low" }, "missed")), el("td", {}, e.user), el("td", { class: "mono" }, e.correct), el("td", { class: "mono" }, e.model), el("td", { class: "mono" }, e.reader)))))))) : null)) : null);
 }
 function toolmapPanel(D) {
   S.tmM = Math.min(S.tmM || 0, D.models.length - 1); const Mo = D.models[S.tmM], short = n => n.split("/").pop();
@@ -1354,7 +1390,7 @@ async function boot() {
   if (S.live && shared) { try { S.bundle = await getJSON("api/bundle/" + encodeURIComponent(shared)); fillForm(S.bundle); render(); } catch (e) { $("#runnote").textContent = "That shared result is no longer stored."; } }
   if (!S.bundle && sweeps.length) await pick(sweeps[0].id);
   S.corpora = []; for (const t of S.index.filter(x => x.kind === "corpus")) { try { S.corpora.push(await loadBundle(t.id)); } catch (e) {} } render();
-  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"]]) {
+  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"]]) {
     const t = S.index.find(x => x.kind === kind); if (t) { try { S[key === "health" ? "health_" : key] = await loadBundle(t.id); } catch (e) {} render(); } }
 }
 boot();
