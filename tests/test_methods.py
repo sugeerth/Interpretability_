@@ -351,3 +351,15 @@ def test_head_internals_split_is_exact(model):
             assert len(h["attention"]) == t.ids.shape[1] and abs(sum(h["attention"][-1]) - 1) < 0.15
         g = out["residual"]
         assert len(g["norm"]) == m.n_layers + 1 and abs(g["toward_final"][-1] - 1) < 1e-3 and len(g["update_ratio"]) == m.n_layers
+
+
+def test_motif_study_runs_and_is_consistent(model):
+    import json
+    from prism.study import ROLES, _boot, motif_study, prompts_for
+    assert len(prompts_for(model, 6)) == 6
+    s = motif_study(model, n_prompts=6)
+    json.dumps(s, allow_nan=False)
+    assert s["n_observations"] == 36 and abs(sum(v["n"] for v in s["roles"].values()) - 36) == 0 and s["exact_share"] == 1.0
+    assert all(0 <= o["role"] < len(ROLES) for o in s["observations"])
+    lo, hi = _boot([0.0, 1.0, 1.0, 1.0])
+    assert 0 <= lo <= 0.75 <= hi <= 1
