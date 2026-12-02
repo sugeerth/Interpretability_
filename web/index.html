@@ -1018,7 +1018,10 @@ function roleOf(b, l, h) {
 function viewMap(b) {
   const L = b.model.n_layers, H = b.model.n_heads, T = b.tokens.length, NS = "http://www.w3.org/2000/svg";
   const mk = (tag, a, txt) => { const n = document.createElementNS(NS, tag); for (const k in a) if (a[k] !== null && a[k] !== undefined) n.setAttribute(k, a[k]); if (txt !== undefined) n.textContent = txt; return n; };
-  const hp = b.head_patching && b.head_patching.heads, mode = (S.mapMode === "patch" && hp) ? "patch" : "dla", grid = mode === "patch" ? hp : b.dla.heads;
+  const hp = b.head_patching && b.head_patching.heads, AL = b.attention_last, isAttL = l => !b.model.layer_types || b.model.layer_types[l] === "attention";
+  const focusGrid = AL ? AL.map((row, l) => row.map(a => { if (!isAttL(l) || !a.some(x => x > 0)) return null; const e = -a.reduce((t, x) => t + (x > 0 ? x * Math.log(x) : 0), 0) / Math.log(Math.max(2, a.length)); return 1 - e; })) : null;
+  const mode = (S.mapMode === "patch" && hp) ? "patch" : (S.mapMode === "focus" && focusGrid) ? "focus" : S.mapMode === "tested" ? "tested" : "dla";
+  let grid = mode === "patch" ? hp : mode === "focus" ? focusGrid : b.dla.heads;
   const circ = b.circuit && b.circuit.edges ? b.circuit : null;
   const pr90 = circ && (circ.faithfulness.minimal || []).find(x => x.threshold === 0.9 && x.pruned_components), minOn = S.mapOutline === "minimal" && pr90;
   const inCirc = new Set(minOn ? pr90.pruned_components : circ ? circ.nodes.map(n => n.id) : []);
@@ -1026,7 +1029,7 @@ function viewMap(b) {
   const headsW = cw * H, mlpX = x0 + headsW + cw * 0.75, lensX = mlpX + cw * 0.75 + 16, relOn = !!(b.attribution && b.attribution.flow), W = lensX + 190 + (relOn ? 110 : 0), yTok = y0 + rh * L + 34, Hh = yTok + 70;
   const yL = l => y0 + (L - 1 - l) * rh + rh / 2, xH = h => x0 + cw * (h + 0.5), xT = t => x0 + (mlpX + 18 - x0) * (t + 0.5) / T;
   const svg = mk("svg", { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, role: "group", "aria-label": "Model map: input tokens at the bottom, attention heads and MLPs by layer, output on top. Layer labels, heads, MLPs and tokens can be selected." });
-  const mxG = maxAbs(grid), mxD = maxAbs(b.dla.heads), mxM = maxAbs([b.dla.mlp, b.dla.attn]), ig = b.input_attribution[b.input_attribution.recommended || "integrated_gradients"], mxI = maxAbs(ig);
+  const mxD = maxAbs(b.dla.heads), mxM = maxAbs([b.dla.mlp, b.dla.attn]), ig = b.input_attribution[b.input_attribution.recommended || "integrated_gradients"], mxI = maxAbs(ig);
   const imp = (l, h) => Math.max(Math.abs(b.dla.heads[l][h]) / mxD, hp && hp[l][h] !== null ? Math.abs(hp[l][h]) / maxAbs(hp) : 0);
   const pos = { out: [x0 + headsW / 2, 44] };
   for (let l = 0; l < L; l++) { for (let h = 0; h < H; h++) pos[`a${l}.${h}`] = [xH(h), yL(l)]; pos["m" + l] = [mlpX, yL(l)]; }
@@ -1038,11 +1041,19 @@ function viewMap(b) {
     { const lab = mk("text", { x: x0 - 12, y: yL(l) + 3.5, "font-size": 10.5, "text-anchor": "end", tabindex: 0, role: "button", "data-node": "L" + l, style: "cursor:pointer;text-decoration:underline;fill:var(--accent)" }, "L" + l);
       lab.append(mk("title", {}, `Open layer ${l}`)); lab.addEventListener("click", () => select(S.mapSel === "L" + l ? null : "L" + l)); lab.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(S.mapSel === "L" + l ? null : "L" + l); } }); gTop.append(lab); }
     const p = lens.target_prob[l + 1], bw = 70;
+    { const fr = S.fleet && S.fleet.models.find(x => x.model === b.model.name); if (fr && (fr.critical_layers.includes(l) || fr.redundant_layers.includes(l))) { const crit = fr.critical_layers.includes(l), t = mk("text", { x: x0 - 40, y: yL(l) + 3.5, "font-size": 10, "text-anchor": "end", style: `fill:${crit ? "var(--neg)" : "var(--muted)"}` }, crit ? "▲" : "○"); t.append(mk("title", {}, crit ? `Layer ${l} is a single point of failure for this model: switching it off wrecks the output (health probe)` : `Layer ${l} is nearly redundant on ordinary text (health probe)`)); gBack.append(t); } }
     gBack.append(mk("rect", { x: lensX, y: yL(l) - 5, width: bw, height: 10, rx: 2, fill: "var(--cell)" }), mk("rect", { x: lensX, y: yL(l) - 5, width: Math.max(0.5, bw * p), height: 10, rx: 2, fill: "var(--pos)" }),
       mk("text", { x: lensX + bw + 8, y: yL(l) + 3.5, "font-size": 10.5 }, show(lens.top_token[l + 1]).slice(0, 12)));
-    if (relOn) { const pk = b.attribution.flow.peak[l], last = pk.pos === T - 1; const tx = mk("text", { x: lensX + 190, y: yL(l) + 3.5, "font-size": 10.5, style: last ? "font-weight:600" : "", "data-pos": pk.pos }, show(pk.token).slice(0, 10) + (last ? " ◂" : "")); tx.append(mk("title", {}, `Entering layer ${l}, ${Math.round(100 * pk.share)}% of the answer's relevance sits on “${show(pk.token)}” (position ${pk.pos})`)); gBack.append(tx); }
   }
-  if (relOn) gBack.append(mk("text", { x: lensX + 190, y: y0 - 22, "font-size": 10, class: "mut" }, "the answer's"), mk("text", { x: lensX + 190, y: y0 - 9, "font-size": 10, class: "mut" }, "relevance sits on"));
+  const gRel = mk("g", {}); gBack.append(gRel);
+  const relLane = ti => { gRel.replaceChildren(); if (!relOn) return; const F = b.attribution.flow, X = lensX + 190;
+    if (ti === null || ti === undefined) { gRel.append(mk("text", { x: X, y: y0 - 22, "font-size": 10, class: "mut" }, "the answer's"), mk("text", { x: X, y: y0 - 9, "font-size": 10, class: "mut" }, "relevance sits on"));
+      for (let l = 0; l < L; l++) { const pk = F.peak[l], last = pk.pos === T - 1, tx = mk("text", { x: X, y: yL(l) + 3.5, "font-size": 10.5, style: last ? "font-weight:600" : "", "data-pos": pk.pos }, show(pk.token).slice(0, 10) + (last ? " ◂" : "")); tx.append(mk("title", {}, `Entering layer ${l}, ${Math.round(100 * pk.share)}% of the answer's relevance sits on “${show(pk.token)}” (position ${pk.pos})`)); gRel.append(tx); } return; }
+    const col = F.relevance.grid.map(row => row[ti]), mx = maxAbs(F.relevance.grid);
+    gRel.append(mk("text", { x: X, y: y0 - 22, "font-size": 10, class: "mut" }, "relevance carried by"), mk("text", { x: X, y: y0 - 9, "font-size": 10, style: "font-weight:600" }, "“" + show(b.tokens[ti]).slice(0, 9) + "” per layer"));
+    for (let l = 0; l < L; l++) { const v = col[l], w = Math.max(1, 46 * Math.abs(v) / mx), r = mk("rect", { class: "enter", x: v >= 0 ? X + 48 : X + 48 - w, y: yL(l) - 4, width: w.toFixed(1), height: 8, rx: 2, fill: v >= 0 ? "var(--pos)" : "var(--neg)" }); r.append(mk("title", {}, `Entering layer ${l}, “${show(b.tokens[ti])}” carries ${fmt(v, 2)} of the answer`)); gRel.append(r); }
+    gRel.append(mk("line", { x1: X + 48, x2: X + 48, y1: yL(L - 1) - 8, y2: yL(0) + 8, stroke: "var(--muted)", "stroke-width": 0.6 })); };
+  relLane(null);
   gBack.append(mk("text", { x: lensX, y: y0 - 22, "font-size": 10, class: "mut" }, "after each layer:"), mk("text", { x: lensX, y: y0 - 9, "font-size": 10, class: "mut" }, "p(target) · decodes to"));
   for (let h = 0; h < H; h += (H > 12 ? 2 : 1)) gBack.append(mk("text", { x: xH(h), y: y0 - 9, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, "h" + h));
   gBack.append(mk("text", { x: mlpX, y: y0 - 9, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, b.moe ? "MoE" : "MLP"));
@@ -1060,6 +1071,17 @@ function viewMap(b) {
   // output
   const pr = b.predictions; gTop.append(mk("rect", { x: pos.out[0] - 60, y: 30, width: 120, height: 26, rx: 13, fill: "var(--accent)" }), mk("text", { id: "mapout", x: pos.out[0], y: 47, "font-size": 12, "text-anchor": "middle", style: "fill:var(--accent-ink);font-weight:500" }, `${show(pr.top[0].token)}  ${(100 * pr.top[0].prob).toFixed(0)}%`),
     mk("text", { x: pos.out[0] + 70, y: 47, "font-size": 10.5, class: "mut" }, pr.top.slice(1, 4).map(t => `${show(t.token)} ${(100 * t.prob).toFixed(0)}%`).join("   ")), mk("text", { x: x0 - 12, y: 47, "font-size": 10.5, "text-anchor": "end", class: "mut" }, "output"));
+  // parts that were tested by switching them off: a badge with the verdict
+  const tested = {}, verdictOf = (p, m) => p * m <= 0 ? "refuted" : Math.abs(m) >= 0.5 * Math.abs(p) ? "confirmed" : "weaker than predicted";
+  (b.verification || []).forEach(v => { if (v.kind === "head") tested[`a${v.layer}.${v.index}`] = { verdict: verdictOf(v.predicted, v.measured), predicted: v.predicted, measured: v.measured, what: `head ${v.layer}.${v.index}` }; });
+  ((b.analyst || {}).trace || []).forEach(sp => { if (sp.tool !== "switch_off" || !sp.result) return; const a = sp.args, id = a.kind === "head" ? `a${a.layer}.${a.index}` : "m" + a.layer; if (a.kind !== "head" && tested[id] && Math.abs(tested[id].predicted) > Math.abs(sp.result.predicted)) return; tested[id] = { verdict: sp.result.verdict, predicted: sp.result.predicted, measured: sp.result.measured, what: a.label, pb: sp.result.p_before, pa: sp.result.p_after, why: sp.why }; });
+  const mark = { confirmed: ["✓", "var(--good)"], "weaker than predicted": ["~", "var(--warn)"], refuted: ["✕", "var(--neg)"] };
+  Object.entries(tested).forEach(([id, t]) => { const q = pos[id]; if (!q) return; const [ch, col] = mark[t.verdict], g = mk("g", { "pointer-events": "none" });
+    g.append(mk("circle", { cx: q[0] + 9, cy: q[1] - 9, r: 6.5, fill: "var(--panel)", stroke: col, "stroke-width": 1.3 }), mk("text", { x: q[0] + 9, y: q[1] - 5.6, "font-size": 9.5, "text-anchor": "middle", style: `fill:${col};font-weight:700` }, ch)); gTop.append(g); });
+  if (mode === "tested") grid = b.dla.heads.map((row, l) => row.map((_, h) => tested[`a${l}.${h}`] ? tested[`a${l}.${h}`].measured * -1 : null));   // what the part contributed, as measured by removing it
+  const mxG = maxAbs(grid), minShow = S.mapMin || 0;
+  const fleetRow = S.fleet && S.fleet.models.find(x => x.model === b.model.name), sibs = S.index.filter(x => x.kind === "sweep" && x.model === b.model.name && S.cache[x.id] && S.cache[x.id] !== b).map(x => S.cache[x.id]);
+  const alsoStrong = (l, h) => sibs.some(g => g.dla.heads[l] && Math.abs(g.dla.heads[l][h]) >= 0.2 * maxAbs(g.dla.heads));
   // nodes
   const info = el("div", { id: "mapinfo", style: "display:flex;flex-direction:column;gap:8px;min-width:0" });
   const dim = id => { els.forEach(([e, p]) => p.setAttribute("stroke-opacity", !id ? 0.42 : (e.src === id || e.dst === id) ? 0.95 : 0.05)); };
@@ -1067,13 +1089,13 @@ function viewMap(b) {
     A.forEach((w, t) => { if (w < 0.04) return; const [x1, y1] = pos[`a${l}.${h}`], [x2, y2] = pos["t" + t];
       gArc.append(mk("path", { d: `M${x1},${y1} Q${(x1 + x2) / 2 + (x1 < x2 ? 30 : -30)},${(y1 + y2) / 2} ${x2},${y2 - 6}`, fill: "none", stroke: "var(--accent)", "stroke-width": (0.5 + 5 * w).toFixed(2), "stroke-opacity": 0.75, "stroke-dasharray": "1 0", "stroke-linecap": "round" })); }); };
   const select = id => { S.mapSel = id; dim(id); gNode.querySelectorAll("[data-node]").forEach(n => n.classList.toggle("sel", n.getAttribute("data-node") === id));
-    if (!id) { gArc.replaceChildren(); gBack.querySelectorAll("[data-band]").forEach(n => n.setAttribute("fill-opacity", Number(n.getAttribute("data-band")) % 2 ? 0.55 : 0.3)); info.replaceChildren(mapSummary(b, circ)); return; }
+    if (!id) { relLane(null); gArc.replaceChildren(); gBack.querySelectorAll("[data-band]").forEach(n => n.setAttribute("fill-opacity", Number(n.getAttribute("data-band")) % 2 ? 0.55 : 0.3)); info.replaceChildren(mapSummary(b, circ)); return; }
     gBack.querySelectorAll("[data-band]").forEach(n => n.setAttribute("fill-opacity", id[0] === "L" ? (Number(n.getAttribute("data-band")) === Number(id.slice(1)) ? 1 : 0.2) : (Number(n.getAttribute("data-band")) % 2 ? 0.55 : 0.3)));
     if (id[0] === "a") { const [l, h] = id.slice(1).split(".").map(Number); arcs(l, h); info.replaceChildren(headCard(b, l, h, circ)); }
     else if (id[0] === "L") { gArc.replaceChildren(); info.replaceChildren(layerCard(b, Number(id.slice(1)), circ, select)); }
     else if (id[0] === "t") { gArc.replaceChildren(); const ti = Number(id.slice(1)); (b.attention_last || []).forEach((row, l) => row.forEach((p, h) => { if (p[ti] > 0.25 && pos[`a${l}.${h}`]) { const [x1, y1] = pos[`a${l}.${h}`], [x2, y2] = pos["t" + ti]; gArc.append(mk("path", { d: `M${x1},${y1} Q${(x1 + x2) / 2},${(y1 + y2) / 2 + 20} ${x2},${y2 - 6}`, fill: "none", stroke: "var(--accent)", "stroke-width": (0.5 + 4 * p[ti]).toFixed(2), "stroke-opacity": 0.6 })); } })); info.replaceChildren(tokenCard(b, ti, select)); }
     else { gArc.replaceChildren(); info.replaceChildren(mlpCard(b, Number(id.slice(1)), circ)); }
-    restore(); if (tested[id]) info.prepend(testNote(id)); };
+    restore(); relLane(id && id[0] === "t" ? Number(id.slice(1)) : null); if (tested[id]) info.prepend(testNote(id)); };
   const outLabel = `${show(pr.top[0].token)}  ${(100 * pr.top[0].prob).toFixed(0)}%`;
   const restore = () => { gNode.querySelectorAll("[data-off]").forEach(n => { n.removeAttribute("data-off"); n.style.opacity = ""; n.removeAttribute("stroke-dasharray"); }); const o = svg.querySelector("#mapout"); if (o) o.textContent = outLabel; };
   const testNote = id => { const t = tested[id], col = { confirmed: "var(--good)", "weaker than predicted": "var(--warn)", refuted: "var(--neg)" }[t.verdict];
@@ -1082,25 +1104,23 @@ function viewMap(b) {
         n.setAttribute("data-off", "1"); n.style.opacity = "0.25"; n.setAttribute("stroke-dasharray", "3 2"); o.textContent = `${show((pr.target || pr.top[0]).token)}  ${Math.round(100 * t.pb)}% → ${Math.round(100 * t.pa)}%`; o.classList.remove("pop"); void o.getBoundingClientRect(); o.classList.add("pop"); e.currentTarget.textContent = "↺ Put it back"; } }, "▶ Show what removing it does");
     return el("div", { class: "note enter", style: `border-color:${col}` }, el("b", {}, `Tested: ${t.verdict}. `), `Switching ${t.what.replace(/^The /, "the ")} off was predicted to change the answer's score by ${fmt(t.predicted)}; it changed by ${fmt(t.measured)}.` + (t.pa !== undefined ? ` The answer's probability went from ${Math.round(100 * t.pb)}% to ${Math.round(100 * t.pa)}%.` : ""), replay ? el("div", {}, replay) : null); };
   for (let l = 0; l < L; l++) {
-    for (let h = 0; h < H; h++) { const v = grid[l][h], im = imp(l, h), id = `a${l}.${h}`, [cx, cy] = pos[id], rr = Math.min(cw, rh) * (0.16 + 0.3 * Math.sqrt(im));
-      const c = mk("circle", { cx, cy, r: rr.toFixed(1), fill: v === null ? "none" : tint(v, mxG), stroke: inCirc.has(id) ? "var(--ink)" : "var(--line)", "stroke-width": inCirc.has(id) ? 1.4 : 0.8, "stroke-dasharray": v === null ? "2 2" : null, tabindex: im > 0.12 || inCirc.has(id) ? 0 : null, "data-node": id, "data-layer": l, style: "cursor:pointer" });
-      c.append(mk("title", {}, `head ${l}.${h} · direct ${fmt(b.dla.heads[l][h], 3)}` + (hp && hp[l][h] !== null ? ` · patching ${fmt(hp[l][h], 3)}` : "")));
+    for (let h = 0; h < H; h++) { const v = grid[l][h], im = imp(l, h), id = `a${l}.${h}`, [cx, cy] = pos[id], faint = (im < minShow || mode === "tested") && !tested[id], rr = faint ? 1.6 : Math.min(cw, rh) * (0.16 + 0.3 * Math.sqrt(im));
+      const c = mk("circle", { cx, cy, r: rr.toFixed(1), fill: faint ? "var(--line)" : v === null ? "none" : tint(v, mxG), stroke: faint ? "none" : inCirc.has(id) ? "var(--ink)" : "var(--line)", "stroke-width": inCirc.has(id) ? 1.4 : 0.8, "stroke-dasharray": v === null && !faint ? "2 2" : null, tabindex: (im > 0.12 || inCirc.has(id)) && !faint ? 0 : null, "data-node": id, "data-layer": l, style: "cursor:pointer" });
+      if (S.mapRings && !faint && alsoStrong(l, h)) gBack.append(mk("circle", { cx, cy, r: (rr + 3.2).toFixed(1), fill: "none", stroke: "var(--accent)", "stroke-width": 1.4, "pointer-events": "none" }));
+      c.append(mk("title", {}, `head ${l}.${h} · credited ${fmt(b.dla.heads[l][h], 3)}` + (hp && hp[l][h] !== null ? ` · patching ${fmt(hp[l][h], 3)}` : "") + (tested[id] ? ` · measured by removal ${fmt(-tested[id].measured, 3)}` : "") + (focusGrid && focusGrid[l][h] !== null ? ` · focus ${Math.round(100 * focusGrid[l][h])}%` : "")));
       c.addEventListener("click", () => select(S.mapSel === id ? null : id)); c.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(S.mapSel === id ? null : id); } });
       gNode.append(c);
-      if (im > 0.45) gTop.append(mk("text", { x: cx, y: cy + 3.2, "font-size": 9, "text-anchor": "middle", style: `pointer-events:none;fill:${ink(v || 0, mxG)}` }, h)); }
+      if (im > 0.45 && mode !== "focus" && !(mode === "tested" && v === null)) gTop.append(mk("text", { x: cx, y: cy + 3.2, "font-size": 9, "text-anchor": "middle", style: `pointer-events:none;fill:${ink(v || 0, mxG)}` }, h)); }
     const mv = b.dla.mlp[l], id = "m" + l, s = Math.min(cw, rh) * (0.34 + 0.4 * Math.sqrt(Math.abs(mv) / mxM));
-    const rct = mk("rect", { x: mlpX - s / 2, y: yL(l) - s / 2, width: s, height: s, rx: 2, fill: tint(mv, mxM), stroke: inCirc.has(id) ? "var(--ink)" : "var(--line)", "stroke-width": inCirc.has(id) ? 1.4 : 0.8, tabindex: 0, "data-node": id, "data-layer": l, style: "cursor:pointer" });
+    const mt = tested[id], mFill = mode === "tested" ? (mt ? tint(-mt.measured, Math.max(mxM, Math.abs(mt.measured))) : "none") : mode === "focus" ? "var(--cell)" : tint(mv, mxM);
+    const rct = mk("rect", { x: mlpX - s / 2, y: yL(l) - s / 2, width: s, height: s, rx: 2, fill: mFill, stroke: inCirc.has(id) ? "var(--ink)" : "var(--line)", "stroke-width": inCirc.has(id) ? 1.4 : 0.8, tabindex: 0, "data-node": id, "data-layer": l, style: "cursor:pointer" });
     rct.append(mk("title", {}, `MLP ${l} · direct ${fmt(mv, 3)}`)); rct.addEventListener("click", () => select(S.mapSel === id ? null : id)); rct.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(S.mapSel === id ? null : id); } }); gNode.append(rct);
   }
-  // parts that were tested by switching them off: a badge with the verdict
-  const tested = {}, verdictOf = (p, m) => p * m <= 0 ? "refuted" : Math.abs(m) >= 0.5 * Math.abs(p) ? "confirmed" : "weaker than predicted";
-  (b.verification || []).forEach(v => { if (v.kind === "head") tested[`a${v.layer}.${v.index}`] = { verdict: verdictOf(v.predicted, v.measured), predicted: v.predicted, measured: v.measured, what: `head ${v.layer}.${v.index}` }; });
-  ((b.analyst || {}).trace || []).forEach(sp => { if (sp.tool !== "switch_off" || !sp.result) return; const a = sp.args, id = a.kind === "head" ? `a${a.layer}.${a.index}` : "m" + a.layer; if (a.kind !== "head" && tested[id] && Math.abs(tested[id].predicted) > Math.abs(sp.result.predicted)) return; tested[id] = { verdict: sp.result.verdict, predicted: sp.result.predicted, measured: sp.result.measured, what: a.label, pb: sp.result.p_before, pa: sp.result.p_after, why: sp.why }; });
-  const mark = { confirmed: ["✓", "var(--good)"], "weaker than predicted": ["~", "var(--warn)"], refuted: ["✕", "var(--neg)"] };
-  Object.entries(tested).forEach(([id, t]) => { const q = pos[id]; if (!q) return; const [ch, col] = mark[t.verdict], g = mk("g", { "pointer-events": "none" });
-    g.append(mk("circle", { cx: q[0] + 9, cy: q[1] - 9, r: 6.5, fill: "var(--panel)", stroke: col, "stroke-width": 1.3 }), mk("text", { x: q[0] + 9, y: q[1] - 5.6, "font-size": 9.5, "text-anchor": "middle", style: `fill:${col};font-weight:700` }, ch)); gTop.append(g); });
   const gFx = mk("g", { "pointer-events": "none" });
   svg.append(gBack, gEdge, gArc, gNode, gFx, gTop);
+  svg.addEventListener("keydown", e => { const id = S.mapSel; if (!id || id[0] !== "a" || !["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return; e.preventDefault();
+    let [l, h] = id.slice(1).split(".").map(Number); if (e.key === "ArrowUp") l = Math.min(L - 1, l + 1); if (e.key === "ArrowDown") l = Math.max(0, l - 1); if (e.key === "ArrowLeft") h = Math.max(0, h - 1); if (e.key === "ArrowRight") h = Math.min(H - 1, h + 1);
+    select(`a${l}.${h}`); const n = gNode.querySelector(`[data-node="a${l}.${h}"]`); if (n) { n.setAttribute("tabindex", "0"); n.focus(); } });
   const still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Play: the computation, bottom to top. Edges feeding the current layer light up and carry particles, the
   // layer's components pulse, the running guess updates, and the layer's details open beside the map.
@@ -1147,14 +1167,18 @@ function viewMap(b) {
     const ms = $("#mapstep"); ms.style.fontFamily = "inherit"; ms.style.color = "var(--ink)"; ms.textContent = stp.text; };
   const autoStory = async from => { S.storyAuto = true; for (let k = from; k < story.length && S.storyAuto && document.body.contains(svg); k++) { showStory(k); await new Promise(r2 => setTimeout(r2, 5200)); } S.storyAuto = false; if (document.body.contains(svg) && S.story !== undefined) showStory(S.story); };
   const head = el("div", { class: "phead" }, el("div", {}, el("h2", {}, `Model map · ${b.model.name.split("/").pop()}`), el("p", { class: "sub" }, "Read it bottom to top. Squares at the bottom are input tokens. Each circle is an attention head, each square on the right an MLP, sized by how much it matters and coloured by its effect on the answer. Lines are the discovered circuit. The column on the right is the model's running guess after each layer. Press Play to watch the answer being assembled layer by layer, or select anything — a layer label, a head, an MLP or an input token — to open its details beside the map.")),
-    el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" }, hp ? seg([["dla", "Colour: direct effect"], ["patch", "Colour: exact patching"]], mode, k => { S.mapMode = k; render(); }) : null,
+    el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" }, el("label", { style: "flex-direction:row;align-items:center;gap:6px" }, "Lens", el("select", { id: "map-lens", onchange: e => { S.mapMode = e.target.value; render(); } },
+        [["dla", "What each part writes (credited)"]].concat(hp ? [["patch", "What restoring it recovers (exact patching)"]] : [], Object.keys(tested).length ? [["tested", "What removing it changes (measured)"]] : [], focusGrid ? [["focus", "How focused its attention is"]] : []).map(([k, t]) => el("option", { value: k, ...(k === mode ? { selected: "" } : {}) }, t)))),
+      el("label", { style: "flex-direction:row;align-items:center;gap:6px" }, "Hide weak parts", el("input", { type: "range", id: "map-min", min: 0, max: 0.6, step: 0.05, value: minShow, style: "width:90px", onchange: e => { S.mapMin = Number(e.target.value); render(); } })),
+      S.index.filter(x => x.kind === "sweep" && x.model === b.model.name).length > 1 ? el("button", { type: "button", class: "ghost", "aria-pressed": String(!!S.mapRings), onclick: async e => { if (!S.mapRings) { e.currentTarget.disabled = true; for (const x of S.index.filter(y => y.kind === "sweep" && y.model === b.model.name)) { try { await loadBundle(x.id); } catch (err) {} } } S.mapRings = !S.mapRings; render(); } }, S.mapRings ? "Rings on: also strong in this model's other tasks" : "Ring heads shared with other tasks") : null,
       pr90 ? seg([["edges", "Outline: strongest edges"], ["minimal", `Outline: minimal circuit (${pr90.pruned_size})`]], minOn ? "minimal" : "edges", k => { S.mapOutline = k; render(); }) : null,
       el("button", { type: "button", onclick: () => { S.mapPlaying = false; showStory(0); } }, "▶ Tell the story"),
       el("button", { type: "button", class: "ghost", onclick: e => play(e.currentTarget) }, "▶ Play the computation"),
       seg([["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]], S.mapSpeed || "normal", k => { S.mapSpeed = k; S.mapPlaying = false; render(); })));
   const out = el("div", { class: "grid" }, el("section", { class: "panel" }, head, el("div", { class: "grid mapgrid" }, el("div", { class: "scroll" }, svg), info), el("div", { id: "mapstep", class: "ticker", "aria-live": "polite", style: "font-size:13.5px;line-height:1.5" }), storyBar,
 
-    el("div", { class: "legend" }, "pushes against the answer", el("span", { class: "ramp" }), "pushes toward the answer", Object.keys(tested).length ? el("span", {}, (() => { const v = Object.values(tested), c = k => v.filter(x => x.verdict === k).length; return `· ${v.length} parts tested by switching them off: ✓ ${c("confirmed")} confirmed, ~ ${c("weaker than predicted")} weaker, ✕ ${c("refuted")} refuted (select a badge)`; })()) : null, el("span", {}, minOn ? `· dark outline = the ${pr90.pruned_size} components that keep ${(100 * pr90.pruned_faithfulness).toFixed(0)}% of the behaviour on their own` : "· dark outline = on a strongest-edge path"), b.head_patching && b.head_patching.measured < b.head_patching.total ? el("span", {}, "· dashed = not measured exactly") : null)),
+    el("div", { class: "legend" }, mode === "focus" ? "attention spread over many words" : mode === "tested" ? "removing it helps the answer (it worked against)" : "pushes against the answer", el("span", { class: "ramp" }), mode === "focus" ? "locked onto one word (colour only; right half of the scale)" : mode === "tested" ? "removing it hurts the answer (it supported) · small dots = not tested" : "pushes toward the answer",
+      fleetRow ? el("span", {}, "· ▲ critical layer, ○ nearly redundant layer (health probe)") : null, Object.keys(tested).length ? el("span", {}, (() => { const v = Object.values(tested), c = k => v.filter(x => x.verdict === k).length; return `· ${v.length} parts tested by switching them off: ✓ ${c("confirmed")} confirmed, ~ ${c("weaker than predicted")} weaker, ✕ ${c("refuted")} refuted (select a badge)`; })()) : null, el("span", {}, minOn ? `· dark outline = the ${pr90.pruned_size} components that keep ${(100 * pr90.pruned_faithfulness).toFixed(0)}% of the behaviour on their own` : "· dark outline = on a strongest-edge path"), b.head_patching && b.head_patching.measured < b.head_patching.total ? el("span", {}, "· dashed = not measured exactly") : null)),
     taskOverlap(b), mapGallery(b), moePanel(b), findingsPanel(b));
   setTimeout(() => select(S.mapSel && (pos[S.mapSel] || S.mapSel[0] === "L") ? S.mapSel : null), 0);
   return out;
