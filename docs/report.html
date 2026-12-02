@@ -76,11 +76,11 @@ footer { border-top: 1px solid var(--rule); padding-top: 12px; color: var(--mute
       <h2 style="margin-top:10px">What it found</h2>
       <ol>
         <li><b>The books balance.</b> Heads, units and layers sum to the model's output on <span class="num">18 of 23</span> small models, and the layout is read correctly for <span class="num">15 of 21</span> large ones (Kimi K3 text backbone, GLM-5.3, DeepSeek-V3.2, MiniMax M3, gpt-oss, Qwen3.8), checked from the config with random weights.</li>
-        <li><b>Most cheap attribution is unreliable; one is not.</b> Across 15 examples on 10 models, relevance propagation recovers <span class="num">97%</span> of the exact method's score. Integrated gradients: <span class="num">59%</span>. Gradient × input: <span class="num bad">47%</span>, below random order (49%).</li>
+        <li><b>Most cheap attribution is unreliable; one is not.</b> Across 16 examples on 11 models, relevance propagation recovers <span class="num">95%</span> of the exact method's score. Integrated gradients: <span class="num">60%</span>. Gradient × input: <span class="num bad">45%</span>, below random order (49%).</li>
         <li><b>Early layers are the single point of failure.</b> In <span class="num">15 of 18</span> models, switching off layer 0 wrecks the output; Phi-1.5 has <span class="num">15 of 24</span> layers that are nearly redundant on the probe.</li>
         <li><b>Vendor family is a weak guide to internals.</b> Same-family models are barely more alike than strangers (<span class="num">0.14</span> vs <span class="num">−0.05</span>). The closest pair is the two hybrids, Qwen3.5 and LFM3 (<span class="num">0.81</span>), from different vendors.</li>
         <li><b>Tool calls are exact sums, and errors are often local.</b> Seven chat models pick the right tool on 11–12 of 12 single requests. Of 9 wrong calls, <span class="num">5</span> are repaired by switching off one part.</li>
-        <li><b>A learned reader improves the agent.</b> Adding its opinion to the model's own scores lifts held-out tool accuracy <span class="num">77→89%</span>, <span class="num">75→84%</span>, <span class="num">62→82%</span> on three models, mostly on second steps.</li>
+        <li><b>A learned reader improves the agent.</b> Adding its opinion to the model's own scores lifts held-out tool accuracy on all seven agent models tried, by <span class="num">5 to 21</span> points (for example Qwen3.5 <span class="num">75→90%</span>, SmolLM2 <span class="num">62→83%</span>), mostly on second steps.</li>
         <li><b>Supervised tuning fixes what RL does not.</b> On the mixture-of-experts agent, rank-4 LoRA (445k trainable numbers) takes held-out accuracy <span class="num">72.5→92.5%</span> and second steps <span class="num">38→100%</span>. Reinforcement from the same start reaches <span class="num bad">77.5%</span> and over-calls one tool (false positives <span class="num bad">2→7</span>). In both, the router adapters move most, in layers 18–22, and about <span class="num">7%</span> of chosen experts change. Side effects of the supervised run are small: loss on ordinary text rises by <span class="num">0.015</span>, and wrong calls made with over 90% confidence drop from <span class="num">9 to 0</span>.</li>
         <li><b>An agent can test explanations, not just state them.</b> The analyst turns each credited part into a switch-it-off test. On Qwen3.5 and Granite, <span class="num">15 of 20</span> claims were confirmed, 3 were weaker than the exact sum predicted, and <span class="num bad">2 were refuted</span>: parts credited as helping that hurt when removed.</li>
         <li><b>LLM judges can be held to the evidence.</b> On the Granite example, <span class="num">27 of 29</span> council claims pass the mechanical check that every cited fact exists and every quoted number appears in it.</li>
@@ -90,8 +90,8 @@ footer { border-top: 1px solid var(--rule); padding-top: 12px; color: var(--mute
     <section>
       <h2>What does not work yet</h2>
       <ul class="bad">
-        <li><b>One reader for every model.</b> Trained on two models and tested on a third, it is worse than that model's own choice in all three folds.</li>
-        <li><b>Reading a plan.</b> The reader names the next tool at <span class="num">53–67%</span> (chance 33%), but falls to chance when word order is reversed: it reads wording, not a plan.</li>
+        <li><b>One reader for every model.</b> Trained on six models and tested on a seventh, it never clearly beats that model's own choice (it ties on 3 of 7 and is worse on 4). Going from two training models to six did not fix it.</li>
+        <li><b>Reading a plan.</b> The reader names the next tool above chance, but on five of seven models that falls to chance when word order is reversed: it reads wording, not a plan. On the two newest (Qwen3.5, LFM3) it holds up (<span class="num">65%</span>, <span class="num">52%</span> against 33%), which is the first sign of an order-independent plan and needs a larger test.</li>
         <li><b>Real large models.</b> Layout checks use random weights. GPU loading is written and not run; nothing here measures Kimi or GLM themselves.</li>
         <li><b>Image generation.</b> Diffusion models are not supported; nothing here applies to them yet.</li>
         <li><b>Small circuits.</b> Keeping 90% of a behaviour takes <span class="num">8–22%</span> of a model's parts on every model tried, so there is no compact wiring diagram to show.</li>
@@ -122,7 +122,7 @@ footer { border-top: 1px solid var(--rule); padding-top: 12px; color: var(--mute
 
   <footer>
     <span>Live demo: <a href="https://sugeerth.github.io/prism/">sugeerth.github.io/prism</a></span>
-    <span>Code: <a href="https://github.com/sugeerth/Interpretability_/pull/1">draft pull request</a>, 63 tests</span>
+    <span>Code: <a href="https://github.com/sugeerth/Interpretability_/pull/1">draft pull request</a>, 64 tests</span>
     <span>Every number above was measured in this project; none is quoted from a paper.</span>
   </footer>
 </div>

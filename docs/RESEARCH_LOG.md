@@ -22,6 +22,19 @@ Measured here:
 | One unit inside one expert | Granite MoE, indirect object: switching off unit 279 of layer-22 expert 15 alone raises the answer's probability from 0.46 to 0.95. |
 | Council | 3 judges + chair on that example: 27 of 29 claims pass the grounding check; verdict 6 supported, 2 partly, 0 unsupported. |
 
+### 2026-12-02 (night): does more data fix the cross-model reader? No.
+
+The reader study was widened from three agent models to seven (adding Qwen3-0.6B, Granite 3.0 MoE instruct,
+Qwen3.5-0.8B and LFM3-1.7B). Per model, guidance still helps everywhere: held-out tool accuracy 77 to 87%, 75 to 84%,
+62 to 83%, 74 to 87%, 70 to 81%, 75 to 90%, 91 to 96%. The single reader on model-independent signals, now trained on
+six models and tested on the seventh, still does not transfer: its own accuracy is 43/69/36/74/51/75/72% against the
+unseen model's 69/69/63/73/66/75/92%, and guided accuracy is within one point of the model's or below it in every
+fold. More training models were not the missing ingredient; the shared signals (what the residual stream reads out to
+at each depth) carry little beyond what the model's final choice already says.
+
+Also: LFM3-1.7B (Oct 2026 hybrid) now has a stored sweep (pieces sum to 5.5404 against 5.5402); the MCP server ran
+end to end on Granite 3.1 MoE, where the same expert as in Granite 3.0 (layer 22, expert 15) opposes the answer.
+
 ### 2026-12-02 (later): a learned reader of activations, tool calls across models, large layouts
 
 Method references: [LatentQA](https://arxiv.org/abs/2412.08686) and [Activation Oracles](https://arxiv.org/abs/2512.15674) train a decoder model to answer questions about activations. The reader here is a far smaller version of that idea (a 2-layer transformer with fixed questions).

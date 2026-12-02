@@ -94,6 +94,12 @@
   "model": "unsloth/gemma-3-270m"
  },
  {
+  "id": "m-lfm3-17b-base",
+  "title": "LFM3 1.7B (Oct 2026, hybrid) \u00b7 indirect object",
+  "kind": "sweep",
+  "model": "LiquidAI/LFM3-1.7B-Base"
+ },
+ {
   "id": "atlas",
   "title": "Head roles",
   "kind": "atlas"
