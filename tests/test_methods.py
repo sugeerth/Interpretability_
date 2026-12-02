@@ -326,3 +326,11 @@ def test_layouts_of_large_model_families_without_weights():
         m = toy_model(cfg, cls)
         res = check_model(m.name, prompt="the layout check prompt", model=m)
         assert res["ok"], report(res)
+
+
+def test_sequence_attribution(model):
+    from prism.attribution import sequence_attribution
+    a = sequence_attribution(model, "hello world", "abc")
+    assert len(a["answer_tokens"]) == 3 and len(a["grid"]) == 3 and len(a["grid"][0]) == len(a["prompt_tokens"])
+    assert abs(sum(a["log_prob"]) - a["total_log_prob"]) < 1e-3 and 0 <= a["first_token_share"] <= 1
+    assert all(abs(sum(row[j] for row in a["grid"]) - a["total"][j]) < 1e-2 for j in range(len(a["total"])))

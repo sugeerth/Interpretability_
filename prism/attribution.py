@@ -119,7 +119,23 @@ def attribution_suite(m: WhiteBoxModel, task: Task, ia: dict | None = None, max_
                                      share=r(float(grid[l].abs().max() / (grid[l].abs().sum() or 1.0)), 3)) for l in range(grid.shape[0])]))
 
 
-def neuron_to_prediction(m: WhiteBoxModel, task: Task, neurons: list, top_tokens: int = 6) -> list:
+def activation_scale(m: WhiteBoxModel, neurons: list, texts: list | None = None) -> list:
+    """How large is each neuron's activation usually? Mean and spread of the activation over every token of a small
+    mixed corpus. A raw activation of 24 means nothing on its own; 18 times the neuron's usual size does."""
+    from .moe import CORPUS
+    acts = {(n["layer"], n["index"]): [] for n in neurons}
+    for t in texts or CORPUS:
+        c = m.forward(m.encode(t), cache=["neurons"])
+        for (l, i) in acts:
+            acts[(l, i)].append(c.neurons[l][0, :, i].float().cpu())
+    out = []
+    for n in neurons:
+        v = torch.cat(acts[(n["layer"], n["index"])])
+        out.append(dict(mean=float(v.mean()), spread=float(v.std()), usual_size=float(v.abs().mean()), share_active=float((v.abs() > 0.1 * v.abs().max().clamp_min(1e-9)).float().mean())))
+    return out
+
+
+def neuron_to_prediction(m: WhiteBoxModel, task: Task, neurons: list, top_tokens: int = 6, scale: bool = True) -> list:
     """Follow single neurons all the way to the prediction.
 
     For each ``{layer, index}``: its activation at the final position, the push its output weights give
@@ -136,7 +152,8 @@ def neuron_to_prediction(m: WhiteBoxModel, task: Task, neurons: list, top_tokens
         if t not in cand:
             cand.append(t)
     out = []
-    for n in neurons:
+    scales = activation_scale(m, neurons) if scale else [None] * len(neurons)
+    for n, sc in zip(neurons, scales):
         l, i = n["layer"], n["index"]
         act = float(c.neurons[l][0, -1, i])
         w = m.mlp_proj_matrix(l)[i] * (c.mlp_scale[l][0, -1] if c.mlp_scale and c.mlp_scale[l] is not None else 1.0) * m.resid_mult
@@ -151,10 +168,46 @@ def neuron_to_prediction(m: WhiteBoxModel, task: Task, neurons: list, top_tokens
         lg = m.forward(task.ids, hooks=[Hook("neurons", l, off)]).logits
         p1 = lg[0, -1].softmax(-1)
         metric0, metric1 = float(task.metric(c.logits)), float(task.metric(lg))
-        out.append(dict(layer=l, index=i, activation=r(act), **({"expert": i // m.d_expert, "unit": i % m.d_expert} if m.is_moe else {}),
+        rel = {} if sc is None else dict(usual_size=r(sc["usual_size"], 3), times_usual=r(abs(act) / (sc["usual_size"] or 1e-9), 1),
+                                         z=r((act - sc["mean"]) / (sc["spread"] or 1e-9), 1), share_of_tokens_active=r(sc["share_active"], 3))
+        out.append(dict(layer=l, index=i, activation=r(act), **rel, **({"expert": i // m.d_expert, "unit": i % m.d_expert} if m.is_moe else {}),
                         tokens=[dict(token=m.tok.decode([t]), is_target=t in task.targets, is_contrast=t in task.contrasts,
                                      direct_push=r(dp - mean_push, 3), p_before=r(float(p0[t]), 4), p_without=r(float(p1[t]), 4)) for t, dp in zip(cand, direct)],
                         metric_before=r(metric0), metric_without=r(metric1), measured_effect=r(metric0 - metric1),
                         direct_effect=n.get("dla"), top_before=m.tok.decode([int(p0.argmax())]), top_without=m.tok.decode([int(p1.argmax())])))
     return out
+
+
+def sequence_attribution(m: WhiteBoxModel, prompt: str, answer: str, replacements=NEUTRAL) -> dict:
+    """Attribute a whole multi-token answer, not just its first token (the limitation of next-token methods that
+    multi-token attribution work addresses, e.g. Pan et al., ICML 2026). The answer is teacher-forced; each prompt
+    token is swapped for neutral words and the change in the log-probability of *every* answer token is measured.
+    Returns the matrix [answer token][prompt token] and the totals per prompt token."""
+    p_ids = m.encode(prompt)
+    a_ids = m.tok(answer, return_tensors="pt", add_special_tokens=False).input_ids.to(m.device)
+    ids = torch.cat([p_ids, a_ids], 1)
+    T, A = p_ids.shape[1], a_ids.shape[1]
+    bos = getattr(m.tok, "bos_token_id", None)
+    reps = list(dict.fromkeys(m.token_id(x) for x in replacements))
+
+    def logps(batch):                              # [B, A] log-probability of each answer token given everything before it
+        lp = m.forward(batch).logits[:, T - 1:T - 1 + A].float().log_softmax(-1)
+        return lp.gather(-1, a_ids.expand(len(batch), -1)[..., None])[..., 0]
+    full = logps(ids)[0]
+    grid = torch.zeros(A, T)
+    cells = [(i, t) for i in range(T) if int(p_ids[0, i]) != bos for t in reps if int(p_ids[0, i]) != t]
+    count = torch.zeros(T)
+    for start in range(0, len(cells), 24):
+        chunk = cells[start:start + 24]
+        batch = ids.repeat(len(chunk), 1)
+        for row, (i, t) in enumerate(chunk):
+            batch[row, i] = t
+        out = logps(batch)
+        for (i, t), v in zip(chunk, out):
+            grid[:, i] += full.cpu() - v.cpu()
+            count[i] += 1
+    grid = grid / count.clamp_min(1)
+    return dict(prompt_tokens=m.str_tokens(p_ids), answer_tokens=m.str_tokens(a_ids), log_prob=r(full), total_log_prob=r(float(full.sum())),
+                probability=r(float(full.sum().exp()), 4), grid=r(grid, 3), total=r(grid.sum(0), 3),
+                first_token_share=r(float(grid[0].abs().sum() / (grid.abs().sum() or 1.0)), 3))
 

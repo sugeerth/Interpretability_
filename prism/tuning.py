@@ -110,7 +110,11 @@ def evaluate(m: WhiteBoxModel, data: list, ids: list, first: list, routes: bool 
         ix = [i for i, e in enumerate(data) if e["kind"] == g]
         if ix:
             groups[g] = r(float((pred[ix] == y[ix]).float().mean()), 3)
-    return dict(accuracy=r(float((pred == y).float().mean()), 3), hit_at_1=r(float((rank < 1).float().mean()), 3), hit_at_2=r(float((rank < 2).float().mean()), 3),
+    P = S.softmax(-1)
+    conf, ok = P.max(-1).values, pred == y
+    return dict(confidence_when_right=r(float(conf[ok].mean()), 3) if bool(ok.any()) else None, confidence_when_wrong=r(float(conf[~ok].mean()), 3) if bool((~ok).any()) else None,
+                confident_errors=int(((~ok) & (conf > 0.9)).sum()),
+                accuracy=r(float((pred == y).float().mean()), 3), hit_at_1=r(float((rank < 1).float().mean()), 3), hit_at_2=r(float((rank < 2).float().mean()), 3),
                 mrr=r(float((1 / (rank + 1)).mean()), 3), tools=tools, groups=groups,
                 confusion=[[int(((y == i) & (pred == j)).sum()) for j in range(len(NAMES))] for i in range(len(NAMES))],
                 _pred=pred, _y=y, _routes=route, _scores=S)
@@ -141,6 +145,24 @@ def tune(m: WhiteBoxModel, method: str = "supervised", steps: int = 30, every: i
     first = _first_tokens(m, NAMES)
     ti = {n: i for i, n in enumerate(NAMES)}
     ids_te, ids_tr = _prep(m, test), _prep(m, train)
+    from .moe import CORPUS
+    neutral = [m.encode(t) for t in CORPUS]
+
+    def general_loss():                          # next-token loss on ordinary text: is general ability being damaged?
+        tot, n = 0.0, 0
+        for x in neutral:
+            lp = m.forward(x).logits[0, :-1].float().log_softmax(-1)
+            tot += float(-lp.gather(-1, x[0, 1:, None]).sum()); n += x.shape[1] - 1
+        return tot / n
+
+    def neutral_states():                        # mean residual stream per layer on ordinary text
+        acc = None
+        for x in neutral:
+            c = m.forward(x, cache=["resid_pre"])
+            st = torch.cat([torch.stack(c.resid_pre, 0)[:, 0].mean(1), c.resid_final[0].mean(0, keepdim=True)], 0).float()
+            acc = st if acc is None else acc + st
+        return acc / len(neutral)
+    base_states, base_loss = neutral_states(), general_loss()
     adapters = attach_lora(m, rank=rank)
     params = [p for a in adapters for p in (a["adapter"].A, a["adapter"].B)]
     opt = torch.optim.AdamW(params, lr=lr, weight_decay=0.0)
@@ -163,13 +185,14 @@ def tune(m: WhiteBoxModel, method: str = "supervised", steps: int = 30, every: i
             L = m.n_layers
             changed = [sum(len(set(a[l]) ^ set(b[l])) / 2 for a, b in zip(ev0["_routes"], ev["_routes"])) / (len(test) * m.top_k) for l in range(L)]
             routing = dict(share_of_experts_changed_by_layer=r(changed, 4), overall=r(sum(changed) / L, 4))
-        out = dict(step=step, **{k: v for k, v in ev.items() if not k.startswith("_")}, weights=_weights(adapters, m.n_layers), routing=routing,
+        gl = general_loss()
+        out = dict(step=step, general_loss=r(gl, 4), general_loss_change=r(gl - base_loss, 4), **{k: v for k, v in ev.items() if not k.startswith("_")}, weights=_weights(adapters, m.n_layers), routing=routing,
                    repair_profile=_repair_profile(m, ids_te, first, wrong0[:8], ev0["_y"], ev0["_pred"]),
                    fixed=sum(f["outcome"] == "fixed" for f in flips), broken=sum(f["outcome"] == "broken" for f in flips),
                    still_wrong=sum(f["outcome"] == "still wrong" for f in flips), flips=flips[:14])
         checkpoints.append(out)
         if say:
-            say(f"{method} step {step}: accuracy {out['accuracy']} hit@2 {out['hit_at_2']} fixed {out['fixed']} broken {out['broken']} update {out['weights']['total']} routing {routing and routing['overall']}")
+            say(f"{method} step {step}: general loss {out['general_loss_change']:+.3f} conf wrong {out['confidence_when_wrong']} accuracy {out['accuracy']} hit@2 {out['hit_at_2']} fixed {out['fixed']} broken {out['broken']} update {out['weights']['total']} routing {routing and routing['overall']}")
 
     checkpoint(0)
     order = list(range(len(train)))
@@ -197,7 +220,19 @@ def tune(m: WhiteBoxModel, method: str = "supervised", steps: int = 30, every: i
         log.append(dict(step=step, loss=r(tot / batch, 4), reward=r(rew / batch, 3), grad_norm=r(gn, 4)))
         if step % every == 0:
             checkpoint(step)
+    # What did the tuning leave behind? (after Minder et al., ICLR 2026: narrow fine-tuning leaves readable traces in the
+    # difference of activations on unrelated text.) The mean shift of the residual stream on ordinary text is read out
+    # through the unembedding: the tokens it promotes say what the model was tuned toward, without seeing the training data.
+    diff = neutral_states() - base_states
+    rel = diff.norm(dim=-1) / base_states.norm(dim=-1).clamp_min(1e-9)
+    trace = []
+    for l in sorted(set([m.n_layers // 2, (3 * m.n_layers) // 4, m.n_layers - 1, m.n_layers])):
+        lg = m.lens(diff[l][None, None].to(next(m.model.parameters()).dtype))[0, 0].float() - m.lens(torch.zeros_like(diff[l])[None, None].to(next(m.model.parameters()).dtype))[0, 0].float()
+        trace.append(dict(layer=l, relative_shift=r(float(rel[l]), 4), promoted=[m.tok.decode([int(t)]) for t in lg.topk(10).indices], suppressed=[m.tok.decode([int(t)]) for t in (-lg).topk(6).indices]))
+    tool_words = {w for n in NAMES for w in n.split("_")} | {"tool", "call", "name", "arguments", "function"}
+    hits = sum(any(w in t.lower() for w in tool_words) for x in trace for t in x["promoted"])
+    left_behind = dict(layers=trace, relative_shift_by_layer=r(rel, 4), tool_related_tokens=hits, tokens_listed=sum(len(x["promoted"]) for x in trace))
     detach_lora(adapters)
     kinds = sorted({a["kind"] for a in adapters})
     return dict(method=method, steps=steps, batch=batch, lr=lr, rank=rank, n_train=len(train), n_eval=len(test), adapters=len(adapters), kinds=kinds,
-                trainable_parameters=sum(p.numel() for p in params), checkpoints=checkpoints, log=log)
+                trainable_parameters=sum(p.numel() for p in params), checkpoints=checkpoints, log=log, left_behind=left_behind, base_general_loss=r(base_loss, 4))

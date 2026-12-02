@@ -83,6 +83,9 @@ class Workspace:
             if isinstance(b.get("input_attribution"), dict) and "replacement" in b["input_attribution"]:
                 from .attribution import attribution_suite
                 stage("attribution", lambda: attribution_suite(m, task, b["input_attribution"]))
+            if target and len(m.tok(target, add_special_tokens=False).input_ids) > 1 and "|" not in target:
+                from .attribution import sequence_attribution           # the answer is several tokens: attribute all of it
+                stage("sequence_attribution", lambda: sequence_attribution(m, prompt, target))
             stage("dla", lambda: M.direct_logit_attribution(m, task))
             if isinstance(b.get("dla"), dict):
                 from .attribution import neuron_to_prediction

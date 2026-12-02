@@ -192,4 +192,5 @@ def test_lora_and_rl_tuning_trace():
         assert [c["step"] for c in cps] == [0, 2, 4] and cps[0]["weights"]["total"]["q_proj"] == 0 and cps[-1]["weights"]["total"]["q_proj"] > 0
         assert all(0 <= c["hit_at_1"] <= c["hit_at_2"] <= 1 and len(c["tools"]) == 4 and c["routing"] is not None for c in cps)
         assert sum(t["false_positives"] for t in cps[-1]["tools"]) == sum(t["false_negatives"] for t in cps[-1]["tools"])
+        assert cps[0]["general_loss_change"] == 0 and "confidence_when_right" in cps[-1] and len(out["left_behind"]["layers"]) >= 2
         assert torch.allclose(m.forward(ids).logits, base, atol=1e-6)        # adapters removed: the model is back to where it started

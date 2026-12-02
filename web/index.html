@@ -372,6 +372,12 @@ function tuningPanel(D) {
         el("div", { class: "note" }, c.step === 0 ? "At the start every adapter is exactly zero: the model is unchanged." : kinds.map(big).join(". ") + "."),
         c.routing ? el("div", {}, el("div", { class: "sub", style: "margin-top:8px" }, "Share of chosen experts that changed, by layer"), el("div", { style: `display:grid;grid-template-columns:repeat(${L},1fr);gap:2px;align-items:end;height:44px` }, c.routing.share_of_experts_changed_by_layer.map((v, l) => el("div", { class: "grow", style: `height:${Math.max(2, 100 * v / mxRt).toFixed(0)}%;background:var(--accent);border-radius:2px`, title: `layer ${l}: ${(100 * v).toFixed(1)}%` })))) : null,
         (c.repair_profile || []).length ? el("div", {}, el("div", { class: "sub", style: "margin-top:8px" }, "Where the repair sits: each layer's push toward the right tool, on requests that started wrong"), el("div", { style: `display:grid;grid-template-columns:repeat(${L},1fr);gap:2px` }, c.repair_profile.map((v, l) => el("div", { class: "cell", style: `height:18px;background:${tint(v, mxR)}`, title: `layer ${l}: ${fmt(v)}` }))), legend("pushes toward the wrong tool", "toward the right tool")) : null)),
+    el("div", { class: "grid g11", style: "margin-top:10px" },
+      el("div", { style: "min-width:0" }, el("div", { class: "sub" }, "What can go wrong while it improves"),
+        el("table", {}, el("tbody", {}, [["Loss on ordinary text (general ability)", c.general_loss === undefined ? "–" : `${c.general_loss.toFixed(3)} (${fmt(c.general_loss_change, 3)} since the start)`], ["How sure it is when right", pc(c.confidence_when_right)], ["How sure it is when wrong", pc(c.confidence_when_wrong)], ["Wrong calls made with over 90% confidence", c.confident_errors === undefined ? "–" : `${c.confident_errors}${c !== c0 && c0.confident_errors !== undefined ? ` (was ${c0.confident_errors})` : ""}`], ["Right calls broken since the start", c.broken]].map(([k, v]) => el("tr", {}, el("td", {}, k), el("td", { class: "mono" }, String(v))))))),
+      R.left_behind ? el("div", { style: "min-width:0" }, el("div", { class: "sub" }, "What the tuning left behind: the shift it causes on unrelated text, read out as words (training data not used)"),
+        el("div", { style: "display:flex;flex-direction:column;gap:6px" }, R.left_behind.layers.map(x => el("div", {}, el("span", { class: "mono mut" }, (x.layer === L ? "output" : "layer " + x.layer) + ` · shift ${(100 * x.relative_shift).toFixed(1)}% `), el("span", { class: "tokens", style: "display:inline-flex" }, x.promoted.map(t => el("span", { class: "tok", style: "flex-direction:row;padding:1px 6px" }, show(t))))))),
+        el("div", { class: "note" }, `${R.left_behind.tool_related_tokens} of the ${R.left_behind.tokens_listed} words listed are tool-call vocabulary. ${R.left_behind.tool_related_tokens >= 0.25 * R.left_behind.tokens_listed ? "The fine-tune's purpose is readable from the model alone." : "On this run the read-out does not clearly name what was tuned."}`)) : null),
     c.flips.length ? el("details", { class: "dd" }, el("summary", {}, `Requests that were wrong at the start or have been broken since (${c.flips.length} shown)`), el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["", "Request", "Correct", "At the start", "Now"].map(h => el("th", {}, h)))),
       el("tbody", {}, c.flips.map(f => el("tr", {}, el("td", {}, el("span", { class: "pill " + (f.outcome === "fixed" ? "high" : f.outcome === "broken" ? "medium" : "low") }, f.outcome)), el("td", {}, f.user), el("td", { class: "mono" }, f.correct), el("td", { class: "mono" }, f.before), el("td", { class: "mono" }, f.now))))))) : null);
 }
@@ -470,7 +476,19 @@ function viewAttribution(b) {
       panel("Deletion test", `Each line removes one more token per step, replacing it with “${show(A.neutral)}”. A method that has found the tokens the model relies on makes the line fall fastest.`, el("div", { class: "scroll" }, svg)),
       findingsPanel(b)),
     neuronPathPanel(b),
+    seqPanel(b),
     flowP);
+}
+function seqPanel(b) {
+  const Q = b.sequence_attribution; if (!Q) return null;
+  const mx = maxAbs(Q.grid), T = Q.prompt_tokens.length;
+  return panel("The whole answer, not just its first token", `The answer here is ${Q.answer_tokens.length} tokens (${Q.answer_tokens.map(t => "“" + show(t) + "”").join(" + ")}); the other panels explain only the first. Each cell is how much one prompt token (column) supports one answer token (row), measured by swapping the prompt token for neutral words. The model gives the full answer a probability of ${(100 * Q.probability).toFixed(1)}%.`,
+    el("div", { class: "scroll" }, el("div", { class: "heat", style: `grid-template-columns:auto repeat(${T},minmax(40px,1fr))` },
+      [el("div", {})].concat(Q.prompt_tokens.map((t, i) => el("div", { class: "lab", style: "justify-self:center", ...posAttrs(i) }, show(t).slice(0, 8))),
+        Q.answer_tokens.flatMap((t, a) => [el("div", { class: "lab mono" }, "“" + show(t) + "”")].concat(Q.grid[a].map((v, i) => el("div", { class: "cell", style: `height:22px;text-align:center;background:${tint(v, mx)};color:${ink(v, mx)}`, title: `${show(Q.prompt_tokens[i])} → ${show(t)}: ${fmt(v, 3)}`, ...posAttrs(i) }, Math.abs(v) / mx > 0.3 ? fmt(v, 1) : "")))),
+        [el("div", { class: "lab" }, "all of it")].concat(Q.total.map((v, i) => el("div", { class: "cell", style: `height:22px;text-align:center;font-weight:600;background:${tint(v, maxAbs(Q.total))};color:${ink(v, maxAbs(Q.total))}` }, fmt(v, 1))))))),
+    legend("makes the answer less likely", "more likely"),
+    el("div", { class: "note" }, `${Math.round(100 * Q.first_token_share)}% of the total effect falls on the first answer token; ${Q.first_token_share > 0.8 ? "once the first token is chosen the rest follows almost automatically, so first-token explanations cover this answer well." : "the later tokens depend on the prompt too, so a first-token explanation alone would miss part of the picture."}`));
 }
 function neuronPathPanel(b) {
   const N = b.neuron_paths; if (!N || !N.length) return null;
@@ -486,7 +504,7 @@ function neuronPathPanel(b) {
   const agree = n.direct_effect !== null && n.direct_effect !== undefined && n.direct_effect * n.measured_effect > 0;
   return panel("From one neuron to the prediction", "Pick a neuron. Its activation times its output weights pushes each candidate token up or down (the direct line to the output). Then the neuron alone is switched off and the model re-run: the two bars are each candidate's probability with the neuron (top) and without it (bottom).",
     seg(N.map((x, i) => [i, name(x)]), S.npI, k => { S.npI = k; render(); }),
-    el("div", { class: "kv", style: "display:flex;gap:18px;flex-wrap:wrap;margin:8px 0" }, el("span", {}, "Activation here: ", el("b", { class: "mono" }, fmt(n.activation))),
+    el("div", { class: "kv", style: "display:flex;gap:18px;flex-wrap:wrap;margin:8px 0" }, el("span", {}, "Activation here: ", el("b", { class: "mono" }, fmt(n.activation)), n.times_usual !== undefined ? ` — ${n.times_usual.toFixed(1)}× this unit's usual size (${n.usual_size}); it is active on ${Math.round(100 * n.share_of_tokens_active)}% of ordinary tokens` : ""),
       el("span", {}, "Direct push on the answer score: ", el("b", { class: "mono" }, fmt(n.direct_effect))), el("span", {}, "Measured by switching it off: ", el("b", { class: "mono" }, fmt(n.measured_effect))),
       el("span", {}, "Top prediction without it: ", el("b", { class: "mono" }, show(n.top_without)), n.top_without !== n.top_before ? el("span", { class: "pill medium", style: "margin-left:6px" }, "changed") : null)),
     el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["Candidate next token", "Direct push from this neuron", "Probability with it / without it", "Change"].map(h => el("th", {}, h)))), el("tbody", {}, n.tokens.map(row)))),
