@@ -136,7 +136,11 @@ def analyse(model: str, prompt: Optional[str] = None, target: Optional[str] = No
         else:
             from ..moe import expert_hook
             hook = expert_hook(layer, index)
-        res = M.intervene(m, state["task"], [hook])
+        task = state["task"]                      # measured directly so that answers made of several tokens work too
+        base, new = m.forward(task.ids).logits, m.forward(task.ids, hooks=[hook]).logits
+        tg = list(task.targets)
+        res = dict(metric_before=float(task.metric(base)), metric_after=float(task.metric(new)),
+                   target_prob_before=round(float(base[0, -1].softmax(-1)[tg].sum()), 4), target_prob_after=round(float(new[0, -1].softmax(-1)[tg].sum()), 4))
         measured = res["metric_after"] - res["metric_before"]
         v = _verdict(predicted, measured)
         findings.append(dict(claim=f"{label} {'supports' if predicted < 0 else 'works against'} the answer.",
