@@ -181,5 +181,10 @@
   "id": "tuning",
   "title": "LoRA and RL on a mixture-of-experts agent",
   "kind": "tuning"
+ },
+ {
+  "id": "study",
+  "title": "Study: what the answer-writing heads do",
+  "kind": "study"
  }
 ]

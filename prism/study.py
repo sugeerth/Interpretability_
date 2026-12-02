@@ -121,7 +121,11 @@ def motif_study(m: WhiteBoxModel, n_prompts: int = 40, n_heads: int = 6, seed: i
                 ctl = [h for h in range(H) if (c0["layer"], h) not in strong]
                 d1, _ = _head_dla(m, task, hooks=[M.head_hook(m, c0["layer"], c0["head"], 0.0, pos=T - 1)])
                 before = sum(x["credit"] for x in later)
-                pp.update(tested=True, suppress_before=before, suppress_after=sum(float(d1[x["layer"], x["head"]]) for x in later))
+                after = sum(float(d1[x["layer"], x["head"]]) for x in later)
+                # self-repair: the copier is credited with c0.credit but removing it costs only c0.measured; how much of that
+                # shortfall is the downstream suppressors writing less against the answer once the copier is gone?
+                pp.update(tested=True, suppress_before=before, suppress_after=after, copier=f"{c0['layer']}.{c0['head']}",
+                          copier_credit=c0["credit"], copier_measured=c0["measured"], shortfall=c0["credit"] - c0["measured"], suppressor_backoff=after - before)
                 if ctl:
                     hc = rng.choice(ctl)
                     d2, _ = _head_dla(m, task, hooks=[M.head_hook(m, c0["layer"], hc, 0.0, pos=T - 1)])
@@ -175,6 +179,8 @@ def motif_study(m: WhiteBoxModel, n_prompts: int = 40, n_heads: int = 6, seed: i
     tested = [p for p in per_prompt if p.get("tested")]
     rec_frac = [(p["suppress_after"] - p["suppress_before"]) / abs(p["suppress_before"]) for p in tested if abs(p["suppress_before"]) > 1e-6]
     ctl_frac = [(p["suppress_after_control"] - p["suppress_before"]) / abs(p["suppress_before"]) for p in tested if "suppress_after_control" in p and abs(p["suppress_before"]) > 1e-6]
+    sf = [p for p in tested if p["shortfall"] > 0.05]
+    explained = sorted(max(-1.0, min(2.0, p["suppressor_backoff"] / p["shortfall"])) for p in sf)
     motif = [float(p["n_copy"] >= 1 and p["n_suppress"] >= 1) for p in per_prompt]
     cs = [(p["copy_total"], p["suppress_total"]) for p in per_prompt if p["n_copy"] and p["n_suppress"]]
     corr = None
@@ -187,6 +193,10 @@ def motif_study(m: WhiteBoxModel, n_prompts: int = 40, n_heads: int = 6, seed: i
                 roles=by_role, motif_present=mean(motif), motif_ci=_boot(motif),
                 stability=dict(heads=len(seen), observed=r(observed, 3) if observed is not None else None, shuffled=r(shuffled, 3) if shuffled is not None else None, table=table),
                 copy_suppression=dict(prompts_tested=len(tested), suppressors_weaken=mean([float(x > 0) for x in rec_frac]), mean_change=mean(rec_frac), change_ci=_boot(rec_frac),
-                                      control_mean_change=mean(ctl_frac), control_ci=_boot(ctl_frac), copy_vs_suppress_correlation=r(corr, 3) if corr is not None else None),
+                                      control_mean_change=mean(ctl_frac), control_ci=_boot(ctl_frac), copy_vs_suppress_correlation=r(corr, 3) if corr is not None else None,
+                                      shortfall_explained_median=r(explained[len(explained) // 2], 3) if explained else None,
+                                      shortfall_explained_pooled=r(sum(p["suppressor_backoff"] for p in sf) / sum(p["shortfall"] for p in sf), 3) if sf else None,
+                                      shortfall_ci=_boot([p["suppressor_backoff"] / p["shortfall"] for p in sf]) if sf else [None, None],
+                                      cases=[dict(copier=p["copier"], credit=r(p["copier_credit"], 3), measured=r(p["copier_measured"], 3), backoff=r(p["suppressor_backoff"], 3)) for p in tested][:40]),
                 observations=[dict(p=o["prompt"], l=o["layer"], h=o["head"], role=ROLES.index(o["role"]), c=r(o["credit"], 3), m=r(o["measured"], 3)) for o in obs],
                 example=items[0]["prompt"])
