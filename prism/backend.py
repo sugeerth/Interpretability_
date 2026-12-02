@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Iterable, Optional
 
 import contextlib
+import os
 import re
 
 import torch
@@ -79,7 +80,8 @@ class WhiteBoxModel:
     def __init__(self, model, tokenizer, name: str = "model", device: str = "cpu"):
         if device == "cpu":
             model = model.float()                # checkpoints stored in half precision do not run on CPU
-        self.model, self.tok, self.name, self.device = model.to(device).eval(), tokenizer, name, device
+        spread = getattr(model, "hf_device_map", None)       # loaded with device_map: already placed, possibly over several GPUs
+        self.model, self.tok, self.name, self.device = (model if spread else model.to(device)).eval(), tokenizer, name, device
         for p in self.model.parameters():
             p.requires_grad_(False)
         base = _first(model, ["transformer", "model", "gpt_neox", "base_model"]) or model
@@ -137,6 +139,14 @@ class WhiteBoxModel:
     def load(cls, name: str = "gpt2", device: Optional[str] = None, **kw) -> "WhiteBoxModel":
         from transformers import AutoModelForCausalLM, AutoTokenizer
         device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        # Large models: PRISM_DTYPE=float16|bfloat16 halves memory on GPU; PRISM_DEVICE_MAP=auto spreads layers over
+        # every visible GPU (needs the accelerate package). Both can also be passed as dtype= / device_map=.
+        dt = kw.pop("dtype", None) or os.environ.get("PRISM_DTYPE")
+        if dt and device != "cpu":
+            kw["torch_dtype"] = getattr(torch, dt) if isinstance(dt, str) else dt
+        dm = kw.pop("device_map", None) or os.environ.get("PRISM_DEVICE_MAP")
+        if dm and device != "cpu":
+            kw["device_map"] = dm
         try:                                   # eager attention exposes attention patterns
             model = AutoModelForCausalLM.from_pretrained(name, attn_implementation="eager", **kw)
         except (TypeError, ValueError):

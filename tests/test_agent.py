@@ -48,3 +48,20 @@ def test_agent_tools_execute(model, tmp_path):
     tools["record_finding"].call(dict(claim="c", evidence="e", confidence="low"))
     assert inv.findings[0]["claim"] == "c" and [s["tool"] for s in inv.steps] == [
         "sweep", "intervene", "intervene", "dose_response", "head_roles", "concept_direction", "record_finding"]
+
+
+def test_fleet_is_resumable(tmp_path, model, monkeypatch):
+    """The fleet runner writes one report per model and reuses it on the next run."""
+    from prism import scan as S
+    from prism.workspace import Workspace
+    calls = []
+
+    def fake_model(self, name="gpt2"):
+        calls.append(name)
+        return model
+    monkeypatch.setattr(Workspace, "model", fake_model)
+    t = S.fleet(["tiny-a", "tiny-b"], str(tmp_path), say=lambda *_: None)
+    assert len(t["models"]) == 2 and all(r["ok"] and len(r["bypass_profile"]) == 12 for r in t["models"])
+    n = len(calls)
+    S.fleet(["tiny-a", "tiny-b"], str(tmp_path), say=lambda *_: None)
+    assert len(calls) == n and (tmp_path / "fleet.json").exists()

@@ -41,12 +41,18 @@ def main(argv=None) -> int:
     sc = sub.add_parser("scan", help="the whole examination of one model: self-check, health probe, sweep, tool calls, council")
     sc.add_argument("model"); sc.add_argument("--prompt"); sc.add_argument("--target"); sc.add_argument("--contrast"); sc.add_argument("--corrupt")
     sc.add_argument("-o", "--out", help="write the full JSON report here")
+    fl = sub.add_parser("fleet", help="examine many models one after another (resumable) and compare them")
+    fl.add_argument("models", nargs="+"); fl.add_argument("-o", "--out", default="fleet"); fl.add_argument("--no-tools", action="store_true"); fl.add_argument("--sweep", action="store_true")
     he = sub.add_parser("health", help="health probe: per-layer telemetry, idle and critical parts")
     he.add_argument("model"); he.add_argument("-o", "--out")
     s = sub.add_parser("serve", help="start the web app and API")
     s.add_argument("--host", default="127.0.0.1"); s.add_argument("--port", type=int, default=8000)
     a = ap.parse_args(argv)
 
+    if a.cmd == "fleet":
+        from .scan import fleet
+        fleet(a.models, a.out, tools=not a.no_tools, sweep=a.sweep)
+        return 0
     if a.cmd in ("scan", "health"):
         import json
         if a.cmd == "scan":

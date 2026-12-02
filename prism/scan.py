@@ -75,3 +75,70 @@ def summary(s: dict) -> str:
     if "council" in s:
         lines += ["", "  Council: " + s["council"]["verdict"]["explanation"]]
     return "\n".join(lines)
+
+
+def fleet(models: list, out_dir: str, tools: bool = True, sweep: bool = False, say=print) -> dict:
+    """Examine many models one after another, one in memory at a time, and put them side by side.
+
+    Each model's report is written to ``out_dir/<name>.json`` as soon as it is done, so an interrupted run
+    resumes where it stopped. ``sweep=False`` keeps to the cheap stages (self-check, health probe, tool calls);
+    the cost of those grows with model size times probe length, not with the square of anything."""
+    import gc
+    import json
+    from pathlib import Path
+    from .health import health_scan
+    out = Path(out_dir)
+    out.mkdir(parents=True, exist_ok=True)
+    rows = []
+    for name in models:
+        f = out / (name.replace("/", "__") + ".json")
+        if f.exists():
+            rep = json.loads(f.read_text())
+        else:
+            ws = Workspace(max_models=1)
+            t0 = time.time()
+            rep = dict(model=name)
+            try:
+                m = ws.model(name)
+                rep["self_check"] = check_model(name, model=m)
+                if rep["self_check"]["ok"]:
+                    rep["health"] = health_scan(m, self_check=False)
+                    if tools and getattr(m.tok, "chat_template", None):
+                        from .toolmap import tool_chains, tool_map
+                        rep["tool_calls"] = dict(tool_map(m), multi_step=tool_chains(m))
+                    if sweep:
+                        rep["scan"] = scan(name, ws=ws, tools=False, say=lambda *_: None)
+            except Exception as e:
+                rep["error"] = f"{type(e).__name__}: {str(e)[:200]}"
+            rep["seconds"] = round(time.time() - t0, 1)
+            f.write_text(json.dumps(rep))
+            del ws
+            gc.collect()
+        rows.append(fleet_row(rep))
+        say(rows[-1])
+    table = dict(kind="fleet", models=rows)
+    (out / "fleet.json").write_text(json.dumps(table))
+    return table
+
+
+def fleet_row(rep: dict) -> dict:
+    """One line per model: the numbers that are comparable across sizes and families."""
+    row = dict(model=rep["model"], ok=bool(rep.get("self_check", {}).get("ok")), error=rep.get("error"), seconds=rep.get("seconds"))
+    info = (rep.get("self_check") or {}).get("info")
+    if info:
+        row.update(arch=info["arch"], n_layers=info["n_layers"], n_heads=info["n_heads"], n_params=info["n_params"], layer_types=sorted(set(info.get("layer_types", ["attention"]))),
+                   experts=(info.get("moe") or {}).get("n_experts"))
+    h = rep.get("health")
+    if h:
+        by = [x["bypass_loss_increase"] for x in h["hops"]]
+        L = len(by)
+        row.update(loss=h["loss"], dead_share=round(h["dead_units"] / h["total_units"], 5), warnings=h["counts"]["warn"], notes=h["counts"]["note"],
+                   critical_layers=[f["layer"] for f in h["flags"] if f["severity"] == "warn" and "switching this layer off" in f["what"]],
+                   redundant_layers=[f["layer"] for f in h["flags"] if "changes the loss by only" in f["what"]],
+                   settle_depth=None if h["settle_layer"] is None else round(h["settle_layer"] / L, 3),
+                   bypass_profile=[round(sum(by[int(i * L / 12):max(int(i * L / 12) + 1, int((i + 1) * L / 12))]) / max(1, len(by[int(i * L / 12):max(int(i * L / 12) + 1, int((i + 1) * L / 12))])), 3) for i in range(12)])
+    t = rep.get("tool_calls")
+    if t:
+        row.update(tools_right=t["n_correct"], tools_n=t["n_calls"], multi_right=t["multi_step"]["n_correct"], multi_n=t["multi_step"]["n_steps"], tool_readable_depth=t["mean_readable_depth"])
+    return row
+

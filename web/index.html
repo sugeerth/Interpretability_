@@ -1027,9 +1027,21 @@ function viewHealth() {
       el("div", { class: "kv", style: "display:flex;gap:18px;flex-wrap:wrap;margin:8px 0" }, el("span", {}, "Loss on the probe: ", el("b", { class: "mono" }, Hh.loss)), el("span", {}, "Units never active: ", el("b", { class: "mono" }, `${Hh.dead_units} of ${Hh.total_units}`)),
         el("span", {}, "Flags: ", el("b", { class: "mono" }, `${Hh.counts.fail} failures · ${Hh.counts.warn} warnings · ${Hh.counts.note} notes`)), sc ? el("span", {}, "Adds-up checks: ", el("b", { class: "mono" }, `${sc.checks.filter(c => c.ok).length} of ${sc.checks.length} hold`)) : null),
       el("div", { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap" }, play), ticker),
+    S.fleet ? fleetPanel(S.fleet) : null,
     el("div", { class: "grid g2" }, panel("Layer by layer", "Dot colour: green nothing flagged, grey a note, amber a warning, red a failure.", el("div", { class: "scroll" }, svg)), card),
     panel("What the probe found, and what to do about it", "Most serious first.", Hh.flags.length ? el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["", "Where", "Finding", "What it means", "What to do"].map(t => el("th", {}, t)))),
       el("tbody", {}, Hh.flags.map(f => el("tr", {}, el("td", {}, el("span", { class: "pill " + (f.severity === "note" ? "low" : "medium") }, f.severity)), el("td", { class: "mono" }, f.layer === null ? "model" : "L" + f.layer), el("td", {}, f.what), el("td", {}, f.meaning), el("td", {}, f.action)))))) : el("div", { class: "note" }, "Nothing flagged.")));
+}
+
+function fleetPanel(F) {
+  const rows = F.models.filter(x => x.loss !== undefined), short = n => n.split("/").pop(), mx = Math.max(...rows.flatMap(x => x.bypass_profile), 1e-9);
+  return panel(`Fleet: ${rows.length} models side by side`, "The same probe sent through every model that passes the self-check, smallest first. The strip shows how much the loss rises when each part of the depth is switched off (first layers on the left): dark cells are where the model has no spare route.",
+    el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["Model", "Size", "Layers", "Loss on probe", "Units never active", "Loss if a layer is switched off, by depth", "Critical layers", "Nearly redundant", "Answer readable from"].map(h => el("th", {}, h)))),
+      el("tbody", {}, rows.map(x => el("tr", {}, el("td", { class: "mono" }, short(x.model)), el("td", { class: "mono" }, (x.n_params / 1e6).toFixed(0) + "M"), el("td", { class: "mono" }, x.n_layers + (x.layer_types.length > 1 || x.layer_types[0] !== "attention" ? " · hybrid" : "") + (x.experts ? " · MoE" : "")),
+        el("td", { class: "mono" }, x.loss.toFixed(2)), el("td", { class: "mono" }, (100 * x.dead_share).toFixed(2) + "%"),
+        el("td", {}, el("div", { style: "display:grid;grid-template-columns:repeat(12,14px);gap:1px" }, x.bypass_profile.map((v, i) => el("div", { class: "cell", style: `height:14px;background:${tint(-Math.abs(v), mx)}`, title: `depth ${Math.round(100 * i / 12)}–${Math.round(100 * (i + 1) / 12)}%: ${fmt(v)}` })))),
+        el("td", { class: "mono" }, x.critical_layers.length ? x.critical_layers.map(l => "L" + l).join(", ") : "none"), el("td", { class: "mono" }, x.redundant_layers.length ? x.redundant_layers.length + " of " + x.n_layers : "none"),
+        el("td", { class: "mono" }, x.settle_depth === null ? "never" : Math.round(100 * x.settle_depth) + "% depth")))))));
 }
 
 /* ---------------------------------------------------------------- models */
@@ -1390,7 +1402,7 @@ async function boot() {
   if (S.live && shared) { try { S.bundle = await getJSON("api/bundle/" + encodeURIComponent(shared)); fillForm(S.bundle); render(); } catch (e) { $("#runnote").textContent = "That shared result is no longer stored."; } }
   if (!S.bundle && sweeps.length) await pick(sweeps[0].id);
   S.corpora = []; for (const t of S.index.filter(x => x.kind === "corpus")) { try { S.corpora.push(await loadBundle(t.id)); } catch (e) {} } render();
-  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"]]) {
+  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"], ["fleet", "fleet"]]) {
     const t = S.index.find(x => x.kind === kind); if (t) { try { S[key === "health" ? "health_" : key] = await loadBundle(t.id); } catch (e) {} render(); } }
 }
 boot();
