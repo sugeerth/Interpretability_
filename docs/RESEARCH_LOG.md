@@ -22,6 +22,31 @@ Measured here:
 | One unit inside one expert | Granite MoE, indirect object: switching off unit 279 of layer-22 expert 15 alone raises the answer's probability from 0.46 to 0.95. |
 | Council | 3 judges + chair on that example: 27 of 29 claims pass the grounding check; verdict 6 supported, 2 partly, 0 unsupported. |
 
+### 2026-12-03 (study): copiers, suppressors and self-repair across eight models
+
+`prism/study.py`, Study tab. 40 indirect-object prompts per model, six strongest heads per prompt (1,920 observations),
+each given a role from the exact split of its effect by source word and what it does with that word.
+
+| Model | Right | Role kept (vs shuffled) | Copiers as credited | Suppressors as credited | Suppressors weaken when copier removed (95% CI) | Control | Shortfall explained |
+|---|---|---|---|---|---|---|---|
+| GPT-2 | 98% | 83% (53%) | 21% | 85% | 55% (42-70) | 2% | 46% |
+| SmolLM2-135M | 98% | 86% (43%) | 31% | 100% | 59% (49-70) | 17% | 58% |
+| SmolLM2-360M | 100% | 83% (35%) | 43% | 95% | 35% (26-43) | 1% | 32% |
+| Gemma 3 270M | 100% | 94% (37%) | 27% | 78% | 34% (27-42) | 3% | 34% |
+| Qwen3-0.6B | 100% | 89% (38%) | 44% | 87% | 19% (6-33) | -3% | 17% |
+| Llama 3.2 1B | 100% | 76% (42%) | 67% | (1 case) | (1 prompt) | | |
+| Granite 3.0 MoE | 100% | 77% (40%) | 17% | (2 cases) | (0 prompts) | | |
+| Pythia-70m | 35% | 92% (49%) | (5 cases) | (0) | | | |
+
+Conclusions: (1) roles are properties of heads; (2) in five of seven models that solve the task, answer-copying heads
+are paired with answer-suppressing heads downstream that react to them, the copy-suppression of McDougall et al.
+(2023); (3) that reaction explains 17-58% of the gap between a copier's direct-attribution credit and its measured
+effect, the rest being other compensation; (4) Llama 3.2 has almost no suppressing heads and its copier credits hold
+best (67%); Granite has none among heads yet its copier credits fail most (17%), consistent with the expert found
+earlier (layer 22, expert 15) doing the suppressing. Follow-up, same day: it does. On 27 Granite prompts, removing the strongest copier head makes
+the answer-opposing experts downstream (mostly layer 22 expert 15, then layer 23 expert 12) write 61% less against the
+answer (95% CI 50-75%; control -3%), on every prompt, explaining 40% of the copier's shortfall. Not tested: other tasks; mean-ablation or path patching instead of zero-ablation at one position.
+
 ### 2026-12-03 (later): inside the heads
 
 `prism/internals.py` splits each strong head's effect exactly among the words it attends to (attention weight x value
