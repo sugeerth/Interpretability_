@@ -124,5 +124,10 @@
   "id": "models",
   "title": "Model support",
   "kind": "models"
+ },
+ {
+  "id": "toolmap",
+  "title": "Tool calls as equations, across models",
+  "kind": "toolmap"
  }
 ]
