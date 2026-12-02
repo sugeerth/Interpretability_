@@ -165,3 +165,31 @@ def test_activation_reader_pipeline():
     cm = cross_model(runs, data, epochs=40)
     json.dumps(cm, allow_nan=False)
     assert len(cm["folds"]) == 3 and all(f["right_tool"]["reader"] > 0.8 and f["right_tool"]["control"] < 0.6 for f in cm["folds"])
+
+
+def test_lora_and_rl_tuning_trace():
+    """LoRA adapters start as a no-op, change the model once trained, are fully removed afterwards, and every
+    checkpoint carries behaviour, weight and routing records. Runs on a tiny mixture-of-experts model."""
+    import json
+    from test_methods import _tiny_moe
+    from prism.tuning import attach_lora, detach_lora, tune
+    from transformers import GraniteMoeConfig, GraniteMoeForCausalLM
+    from conftest import CharTok
+    from prism.backend import WhiteBoxModel
+    torch.manual_seed(0)
+    cfg = GraniteMoeConfig(vocab_size=64, hidden_size=32, intermediate_size=48, num_hidden_layers=2, num_attention_heads=4, num_key_value_heads=2,
+                           num_local_experts=4, num_experts_per_tok=2, max_position_embeddings=4096, attn_implementation="eager")
+    m = WhiteBoxModel(GraniteMoeForCausalLM(cfg), CharTok(), name="tiny-moe-long")
+    ids = m.encode("hello world")
+    base = m.forward(ids).logits.clone()
+    ads = attach_lora(m)
+    assert {a["kind"] for a in ads} == {"q_proj", "v_proj", "router"} and torch.allclose(m.forward(ids).logits, base, atol=1e-6)   # B starts at zero
+    detach_lora(ads)
+    for method in ("supervised", "reinforcement"):
+        out = tune(m, method, steps=4, every=2, batch=2, lr=5e-2, n_train=8, n_eval=8)
+        json.dumps(out, allow_nan=False)
+        cps = out["checkpoints"]
+        assert [c["step"] for c in cps] == [0, 2, 4] and cps[0]["weights"]["total"]["q_proj"] == 0 and cps[-1]["weights"]["total"]["q_proj"] > 0
+        assert all(0 <= c["hit_at_1"] <= c["hit_at_2"] <= 1 and len(c["tools"]) == 4 and c["routing"] is not None for c in cps)
+        assert sum(t["false_positives"] for t in cps[-1]["tools"]) == sum(t["false_negatives"] for t in cps[-1]["tools"])
+        assert torch.allclose(m.forward(ids).logits, base, atol=1e-6)        # adapters removed: the model is back to where it started

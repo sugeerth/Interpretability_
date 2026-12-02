@@ -143,3 +143,58 @@ def fleet_row(rep: dict) -> dict:
         row.update(tools_right=t["n_correct"], tools_n=t["n_calls"], multi_right=t["multi_step"]["n_correct"], multi_n=t["multi_step"]["n_steps"], tool_readable_depth=t["mean_readable_depth"])
     return row
 
+
+FAMILIES = [("gpt2", "GPT-2"), ("gpt-neo", "GPT-Neo"), ("pythia", "Pythia"), ("qwen", "Qwen"), ("gemma", "Gemma"), ("granite", "Granite MoE"), ("phi", "Phi"), ("lfm", "LFM"),
+            ("smollm", "Llama layout"), ("llama", "Llama layout"), ("falcon", "Llama layout"), ("deepseek-coder", "Llama layout")]
+
+
+def family_of(name: str) -> str:
+    n = name.lower()
+    return next((fam for key, fam in FAMILIES if key in n), "other")
+
+
+def _resample(v: list, n: int = 12) -> list:
+    L = len(v)
+    return [sum(v[int(i * L / n):max(int(i * L / n) + 1, int((i + 1) * L / n))]) / max(1, len(v[int(i * L / n):max(int(i * L / n) + 1, int((i + 1) * L / n))])) for i in range(n)]
+
+
+def fleet_similarity(reports: list) -> dict:
+    """Do models of one family look alike inside? Each model's health probe gives depth profiles (how much each
+    part of the depth matters, how early the answer is readable, how much attention and feed-forward write). The
+    profiles are resampled to a common depth, standardised across models and compared by cosine similarity; models
+    are then ordered by average-linkage clustering. ``within`` / ``between`` are the mean similarities of same-family
+    and different-family pairs: if families share an internal shape, within is clearly higher."""
+    import torch
+    rows = [x for x in reports if x.get("health")]
+    names = [x["model"] for x in rows]
+    feats = []
+    for x in rows:
+        hops = x["health"]["hops"]
+        by = [h["bypass_loss_increase"] for h in hops]
+        tot = sum(abs(b) for b in by) or 1.0
+        feats.append(_resample([abs(b) / tot for b in by]) + _resample([h["readout_agreement"] for h in hops])
+                     + _resample([h["attn_write"] for h in hops]) + _resample([h["mlp_write"] for h in hops]))
+    F = torch.tensor(feats)
+    Z = (F - F.mean(0)) / F.std(0).clamp_min(1e-6)
+    Z = Z / Z.norm(dim=1, keepdim=True)
+    S = Z @ Z.T
+    n = len(names)
+    clusters = [[i] for i in range(n)]                      # average linkage
+    while len(clusters) > 1:
+        best = max(((float(S[a][:, b].mean()), i, j) for i, a in enumerate(clusters) for j, b in enumerate(clusters) if i < j), key=lambda t: t[0])
+        _, i, j = best
+        clusters[i] = clusters[i] + clusters[j]
+        del clusters[j]
+    order = clusters[0]
+    fam = [family_of(nm) for nm in names]
+    within = [float(S[i, j]) for i in range(n) for j in range(i + 1, n) if fam[i] == fam[j]]
+    between = [float(S[i, j]) for i in range(n) for j in range(i + 1, n) if fam[i] != fam[j]]
+    nearest = [dict(model=names[i], family=fam[i], nearest=names[j], nearest_family=fam[j], similarity=round(float(S[i, j]), 3))
+               for i in range(n) for j in [max((k for k in range(n) if k != i), key=lambda k: float(S[i, k]))]]
+    multi = [x for x in nearest if sum(f == x["family"] for f in fam) > 1]
+    return dict(models=[names[i] for i in order], families=[fam[i] for i in order], similarity=[[round(float(S[i, j]), 3) for j in order] for i in order],
+                within_family=round(sum(within) / len(within), 3) if within else None, between_families=round(sum(between) / len(between), 3) if between else None,
+                n_within=len(within), n_between=len(between), nearest=nearest,
+                nearest_same_family=sum(x["family"] == x["nearest_family"] for x in multi), nearest_n=len(multi),
+                features=["how much each part of the depth matters", "how early the answer is readable", "how much attention writes", "how much feed-forward writes"])
+

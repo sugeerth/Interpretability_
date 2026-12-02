@@ -343,6 +343,39 @@ function viewTrace(b) {
     el("div", { class: "grid g11" }, findingsPanel(b), verifyPanel(b)));
 }
 
+/* ---------------------------------------------------------------- tuning */
+function tuningPanel(D) {
+  S.tuR = Math.min(S.tuR || 0, D.runs.length - 1); const R = D.runs[S.tuR], cps = R.checkpoints; S.tuC = Math.min(S.tuC === undefined ? cps.length - 1 : S.tuC, cps.length - 1); const c = cps[S.tuC], c0 = cps[0];
+  const pc = v => v === null || v === undefined ? "–" : Math.round(100 * v) + "%", short = n => n.split("/").pop(), L = D.model.n_layers, kinds = R.kinds, kname = { q_proj: "attention: where to look", v_proj: "attention: what to copy", router: "router: which experts" };
+  const mxW = Math.max(...cps.flatMap(x => kinds.flatMap(k => x.weights.relative_update[k])), 1e-12);
+  const NS = "http://www.w3.org/2000/svg", mk = (tag, a, txt) => { const n = document.createElementNS(NS, tag); for (const k in a) n.setAttribute(k, a[k]); if (txt !== undefined) n.textContent = txt; return n; };
+  const W = 420, H = 170, Lp = 38, Rp = 110, T = 10, B = 26, X = i => Lp + (W - Lp - Rp) * i / Math.max(1, cps.length - 1), Y = v => T + (H - T - B) * (1 - v), svg = mk("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": "Held-out accuracy by training step" });
+  [0, 0.5, 1].forEach(v => svg.append(mk("line", { x1: Lp, x2: W - Rp, y1: Y(v), y2: Y(v), stroke: "var(--line)" }), mk("text", { x: Lp - 6, y: Y(v) + 3, "font-size": 10, "text-anchor": "end", class: "mut" }, pc(v))));
+  cps.forEach((x, i) => svg.append(mk("text", { x: X(i), y: H - 8, "font-size": 10, "text-anchor": "middle", class: "mut" }, "step " + x.step)));
+  [["hit_at_2", "var(--pos)", "right tool in top 2"], ["hit_at_1", "var(--accent)", "right tool on top"]].forEach(([k, col, name]) => {
+    svg.append(mk("polyline", { class: "enter", points: cps.map((x, i) => `${X(i)},${Y(x[k])}`).join(" "), fill: "none", stroke: col, "stroke-width": 2 }), mk("text", { x: W - Rp + 6, y: Y(cps[cps.length - 1][k]) + (k === "hit_at_2" ? -3 : 11), "font-size": 10.5, fill: col }, name));
+    cps.forEach((x, i) => svg.append(mk("circle", { cx: X(i), cy: Y(x[k]), r: i === S.tuC ? 4.5 : 2.6, fill: col }))); });
+  const heat = el("div", { class: "heat", style: `grid-template-columns:auto repeat(${L},minmax(14px,1fr))` }, kinds.flatMap(k => [el("div", { class: "lab" }, kname[k] || k)].concat(c.weights.relative_update[k].map((v, l) => el("div", { class: "cell", style: `height:18px;background:${tint(v, mxW)}`, title: `layer ${l}, ${kname[k] || k}: update is ${(100 * v).toFixed(2)}% of the weight's size` })))));
+  const play = el("button", { type: "button", onclick: async () => { if (S.tuPlaying) { S.tuPlaying = false; render(); return; } S.tuPlaying = true; for (let i = 0; i < cps.length && S.tuPlaying; i++) { S.tuC = i; render(); await new Promise(r2 => setTimeout(r2, 1100)); } S.tuPlaying = false; render(); } }, S.tuPlaying ? "■ Stop" : "▶ Play the training");
+  const mxR = Math.max(...cps.flatMap(x => (x.repair_profile || []).map(Math.abs)), 1e-9), mxRt = Math.max(...cps.flatMap(x => x.routing ? x.routing.share_of_experts_changed_by_layer : [0]), 1e-9);
+  const big = k => { const v = c.weights.relative_update[k], tot = v.reduce((a, b2) => a + b2, 0), top = v.map((x, l) => [x, l]).sort((a, b2) => b2[0] - a[0]).slice(0, 3); return `${kname[k] || k}: ${(100 * tot / L).toFixed(2)}% of the weight's size on average, most in layers ${top.map(t => t[1]).join(", ")}`; };
+  return panel("Fine-tuning and reinforcement learning, step by step · " + short(D.model.name), `Low-rank adapters (LoRA, rank ${R.rank}; ${R.trainable_parameters.toLocaleString()} trainable numbers against ${(D.model.n_params / 1e6).toFixed(0)}M frozen) are attached to the attention projections and the expert routers of a mixture-of-experts agent model, then trained to choose the right tool: once with the correct answer as the target, once by trial and reward. Every checkpoint is tested on ${R.n_eval} requests whose wording was never trained on.`,
+    el("div", { style: "display:flex;gap:10px;flex-wrap:wrap;align-items:center" }, seg(D.runs.map((x, i) => [i, x.method === "supervised" ? "Supervised (told the answer)" : "Reinforcement (trial and reward)"]), S.tuR, k => { S.tuR = k; S.tuC = undefined; S.tuPlaying = false; render(); }), play, seg(cps.map((x, i) => [i, "step " + x.step]), S.tuC, k => { S.tuC = k; S.tuPlaying = false; render(); })),
+    el("div", { class: "ticker" }, `Step ${c.step}: right tool on top for ${pc(c.hit_at_1)} of held-out requests (start ${pc(c0.hit_at_1)}), in the top 2 for ${pc(c.hit_at_2)}. Since the start: ${c.fixed} wrong calls fixed, ${c.broken} right calls broken, ${c.still_wrong} still wrong.` + (c.routing ? ` ${(100 * c.routing.overall).toFixed(1)}% of the experts chosen at the deciding position have changed.` : "")),
+    el("div", { class: "grid g11" },
+      el("div", { style: "min-width:0" }, el("div", { class: "scroll" }, svg),
+        el("div", { class: "sub", style: "margin-top:8px" }, "Per tool at this step: when it is called, is it right (precision); when it is needed, is it called (recall)"),
+        el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["Tool", "Precision", "Recall", "Called wrongly", "Missed"].map(h => el("th", {}, h)))),
+          el("tbody", {}, c.tools.map((t, i) => el("tr", {}, el("td", { class: "mono" }, t.tool), el("td", { class: "mono" }, pc(t.precision)), el("td", { class: "mono" }, pc(t.recall)), el("td", { class: "mono" }, `${t.false_positives}${c !== c0 ? ` (was ${c0.tools[i].false_positives})` : ""}`), el("td", { class: "mono" }, `${t.false_negatives}${c !== c0 ? ` (was ${c0.tools[i].false_negatives})` : ""}`)))))),
+        el("div", { class: "kv", style: "display:flex;gap:16px;flex-wrap:wrap;margin-top:6px" }, Object.entries(c.groups).map(([g, v]) => el("span", {}, ({ single: "Single requests", step1: "First steps", step2: "Second steps" })[g] + ": ", el("b", { class: "mono" }, pc(v)), ` (start ${pc(c0.groups[g])})`)))),
+      el("div", { style: "min-width:0" }, el("div", { class: "sub" }, "Which weights have moved (each adapter's update relative to the weight it modifies; first layer on the left)"), el("div", { class: "scroll" }, heat),
+        el("div", { class: "note" }, c.step === 0 ? "At the start every adapter is exactly zero: the model is unchanged." : kinds.map(big).join(". ") + "."),
+        c.routing ? el("div", {}, el("div", { class: "sub", style: "margin-top:8px" }, "Share of chosen experts that changed, by layer"), el("div", { style: `display:grid;grid-template-columns:repeat(${L},1fr);gap:2px;align-items:end;height:44px` }, c.routing.share_of_experts_changed_by_layer.map((v, l) => el("div", { class: "grow", style: `height:${Math.max(2, 100 * v / mxRt).toFixed(0)}%;background:var(--accent);border-radius:2px`, title: `layer ${l}: ${(100 * v).toFixed(1)}%` })))) : null,
+        (c.repair_profile || []).length ? el("div", {}, el("div", { class: "sub", style: "margin-top:8px" }, "Where the repair sits: each layer's push toward the right tool, on requests that started wrong"), el("div", { style: `display:grid;grid-template-columns:repeat(${L},1fr);gap:2px` }, c.repair_profile.map((v, l) => el("div", { class: "cell", style: `height:18px;background:${tint(v, mxR)}`, title: `layer ${l}: ${fmt(v)}` }))), legend("pushes toward the wrong tool", "toward the right tool")) : null)),
+    c.flips.length ? el("details", { class: "dd" }, el("summary", {}, `Requests that were wrong at the start or have been broken since (${c.flips.length} shown)`), el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["", "Request", "Correct", "At the start", "Now"].map(h => el("th", {}, h)))),
+      el("tbody", {}, c.flips.map(f => el("tr", {}, el("td", {}, el("span", { class: "pill " + (f.outcome === "fixed" ? "high" : f.outcome === "broken" ? "medium" : "low") }, f.outcome)), el("td", {}, f.user), el("td", { class: "mono" }, f.correct), el("td", { class: "mono" }, f.before), el("td", { class: "mono" }, f.now))))))) : null);
+}
+
 /* --------------------------------------------------------------- council */
 function viewCouncil(b) {
   if (!b) return panel("Council", "Loading…");
@@ -1041,7 +1074,14 @@ function fleetPanel(F) {
         el("td", { class: "mono" }, x.loss.toFixed(2)), el("td", { class: "mono" }, (100 * x.dead_share).toFixed(2) + "%"),
         el("td", {}, el("div", { style: "display:grid;grid-template-columns:repeat(12,14px);gap:1px" }, x.bypass_profile.map((v, i) => el("div", { class: "cell", style: `height:14px;background:${tint(-Math.abs(v), mx)}`, title: `depth ${Math.round(100 * i / 12)}–${Math.round(100 * (i + 1) / 12)}%: ${fmt(v)}` })))),
         el("td", { class: "mono" }, x.critical_layers.length ? x.critical_layers.map(l => "L" + l).join(", ") : "none"), el("td", { class: "mono" }, x.redundant_layers.length ? x.redundant_layers.length + " of " + x.n_layers : "none"),
-        el("td", { class: "mono" }, x.settle_depth === null ? "never" : Math.round(100 * x.settle_depth) + "% depth")))))));
+        el("td", { class: "mono" }, x.settle_depth === null ? "never" : Math.round(100 * x.settle_depth) + "% depth")))))),
+    F.similarity ? (() => { const Sm = F.similarity, n = Sm.models.length, pair = Sm.nearest.slice().sort((a, c) => c.similarity - a.similarity)[0];
+      return el("div", {}, el("h3", { style: "margin:18px 0 4px;font-size:13.5px" }, "Do models of one family look alike inside?"),
+        el("p", { class: "sub" }, `Each model's probe profile over depth (${Sm.features.join("; ")}) is compared with every other model's. Rows and columns are ordered by clustering, so similar models sit together.`),
+        el("div", { class: "note" }, `Family is a weak guide: same-family pairs score ${fmt(Sm.within_family)} on average against ${fmt(Sm.between_families)} for different families, and only ${Sm.nearest_same_family} of ${Sm.nearest_n} models with a relative in the fleet have that relative as their nearest neighbour. The closest pair is ${short(pair.model)} and ${short(pair.nearest)} (${pair.similarity.toFixed(2)})${pair.family !== pair.nearest_family ? ", from different vendors" : ""}: internal shape follows size and layer design more than who trained the model.`),
+        el("div", { class: "scroll" }, el("div", { class: "heat", style: `grid-template-columns:auto repeat(${n},minmax(26px,1fr))` },
+          Sm.models.flatMap((nm, i) => [el("div", { class: "lab", title: Sm.families[i] }, short(nm).slice(0, 22))].concat(Sm.similarity[i].map((v, j) => el("div", { class: "cell", style: `height:20px;background:${tint(v, 1)}`, title: `${short(nm)} × ${short(Sm.models[j])}: ${v.toFixed(2)}` })))))),
+        legend("unlike", "alike")); })() : null);
 }
 
 /* ---------------------------------------------------------------- models */
@@ -1383,7 +1423,7 @@ function render() {
   $("#runpanel").hidden = ["training", "atlas", "concepts", "compare", "tools", "models", "health"].includes(r);
   const keep = document.activeElement && document.activeElement.id, b = S.bundle;
   let node;
-  if (r === "training") node = viewTraining(S.training);
+  if (r === "training") node = el("div", { class: "grid" }, S.tuning ? tuningPanel(S.tuning) : null, viewTraining(S.training));
   else if (r === "attribution") node = viewAttribution(S.bundle);
   else if (r === "council") node = viewCouncil(S.bundle);
   else if (r === "atlas") node = viewAtlas();
@@ -1428,7 +1468,7 @@ async function boot() {
   if (S.live && shared) { try { S.bundle = await getJSON("api/bundle/" + encodeURIComponent(shared)); fillForm(S.bundle); render(); } catch (e) { $("#runnote").textContent = "That shared result is no longer stored."; } }
   if (!S.bundle && sweeps.length) await pick(sweeps[0].id);
   S.corpora = []; for (const t of S.index.filter(x => x.kind === "corpus")) { try { S.corpora.push(await loadBundle(t.id)); } catch (e) {} } render();
-  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"], ["fleet", "fleet"], ["layouts", "layouts"], ["bench", "bench"]]) {
+  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"], ["fleet", "fleet"], ["layouts", "layouts"], ["bench", "bench"], ["tuning", "tuning"]]) {
     const t = S.index.find(x => x.kind === kind); if (t) { try { S[key === "health" ? "health_" : key] = await loadBundle(t.id); } catch (e) {} render(); } }
 }
 boot();
