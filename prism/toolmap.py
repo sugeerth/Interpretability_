@@ -107,7 +107,22 @@ def tool_call(m: WhiteBoxModel, user: str, expected: str | None = None, tools: l
     readable = next((l for l in range(len(win)) if all(win[l:])), len(win) - 1)
     per_layer = attn + mlp
     norm = float(per_layer.abs().sum()) or 1.0
-    return dict(user=user, expected=expected, chosen=names[chosen], runner_up=names[runner], correct=None if expected is None else names[chosen] == expected,
+    # one unit, a few parts, or spread out? how many components it takes to cover 80% of everything written
+    mags = sorted((abs(t["value"]) for t in terms), reverse=True)
+    acc, k80 = 0.0, 0
+    for v in mags:
+        acc += v; k80 += 1
+        if acc >= 0.8 * sum(mags):
+            break
+    top_n = d["neurons"][0] if d["neurons"] else None
+    n_share = abs(top_n["dla"]) / (abs(total) or 1.0) if top_n else 0.0
+    spread = dict(components_for_80pct=k80, n_components=len(mags), top_component_share=r(mags[0] / (sum(mags) or 1.0), 3),
+                  top_neuron_share_of_score=r(n_share, 3),
+                  kind="one unit" if n_share >= 0.5 else "a few parts" if k80 <= 8 else "distributed")
+    diagnosis = None
+    if expected is not None and names[chosen] != expected:
+        diagnosis = _diagnose(m, ids, first, names, chosen, names.index(expected))
+    return dict(spread=spread, diagnosis=diagnosis, user=user, expected=expected, chosen=names[chosen], runner_up=names[runner], correct=None if expected is None else names[chosen] == expected,
                 prompt_format=how, n_tokens=int(ids.shape[1]), probabilities={n: r(float(p), 3) for n, p in zip(names, scores.softmax(0))},
                 equation=dict(total=r(total, 3), embedding=d["embed"], constant=d.get("constant", 0.0), terms=shown, rest=r(rest, 3),
                               exact=bool(abs(d["sum_components"] + d.get("constant", 0.0) - total) < 0.02 * max(1.0, abs(total)))),
@@ -116,6 +131,49 @@ def tool_call(m: WhiteBoxModel, user: str, expected: str | None = None, tools: l
                 pattern=r(_bins(per_layer) / norm, 3), attn_pattern=r(_bins(attn) / norm, 3), mlp_pattern=r(_bins(mlp) / norm, 3),
                 neurons=[dict(layer=n["layer"], index=n["index"], value=n["dla"]) for n in d["neurons"][:5]],
                 _heads=heads)
+
+
+def _diagnose(m: WhiteBoxModel, ids, first: list, names: list, wrong: int, right: int, n_try: int = 6) -> dict:
+    """Why the wrong tool: the exact sum for score(wrong) - score(right), the input tokens it rests on, and
+    whether switching off one culprit at the deciding position repairs the choice."""
+    task = Task(ids, [first[wrong]], [first[right]])
+    d = M.direct_logit_attribution(m, task, top_neurons=3)
+    heads, mlp = torch.tensor(d["heads"]), torch.tensor(d["mlp"])
+    L, H = heads.shape
+    unit = lambda l: "head" if m.layer_types[l] == "attention" else "unit"
+    parts = [dict(kind="head", layer=l, index=h, name=f"{unit(l)} {l}.{h}", value=r(float(heads[l, h]), 3)) for l in range(L) for h in range(H)]
+    parts += [dict(kind="mlp", layer=l, index=None, name=("experts " if m.is_moe else "MLP ") + str(l), value=r(float(mlp[l]), 3)) for l in range(L)]
+    parts += [dict(kind="neuron", layer=n["layer"], index=n["index"], name=f"unit {n['index']} in layer {n['layer']}", value=n["dla"]) for n in d["neurons"] if n["dla"] > 0]
+    culprits = sorted((p for p in parts if p["value"] > 0), key=lambda p: -p["value"])[:n_try]
+    defenders = sorted((p for p in parts if p["value"] < 0 and p["kind"] != "neuron"), key=lambda p: p["value"])[:3]
+    gap = float(M.predictions(m, task)["metric"])
+
+    def off(p):
+        if p["kind"] == "head":
+            return M.head_hook(m, p["layer"], p["index"], 0.0, pos=ids.shape[1] - 1)
+        if p["kind"] == "neuron":
+            return M.neuron_hook(p["layer"], p["index"], 0.0, pos=ids.shape[1] - 1)
+        from .backend import Hook
+
+        def z(t):
+            t = t.clone(); t[:, -1] = 0; return t
+        return Hook("mlp_out", p["layer"], z)
+    repairs = []
+    for p in culprits:
+        lg = m.forward(ids, hooks=[off(p)]).logits[0, -1]
+        sc = torch.stack([lg[t] for t in first])
+        repairs.append(dict(name=p["name"], pushes_wrong_by=p["value"], gap_after=r(float(lg[first[wrong]] - lg[first[right]]), 3),
+                            now_chooses=names[int(sc.argmax())], repaired=names[int(sc.argmax())] == names[right]))
+    # which input tokens the wrong-over-right gap rests on (relevance propagation, one backward pass)
+    c = m.forward(ids, grad=True, rules=True)
+    g, = torch.autograd.grad(task.metric(c.logits).sum(), c.embeds)
+    rel = (c.embeds * g).sum(-1)[0].detach()
+    top = rel.topk(min(6, rel.numel())).indices.tolist()
+    toks = m.str_tokens(ids)
+    lo = max(0, 0)
+    return dict(wrong=names[wrong], right=names[right], gap=r(gap, 3), culprits=culprits, defenders=defenders, repairs=repairs,
+                single_fix=next((x["name"] for x in repairs if x["repaired"]), None),
+                blame_tokens=[dict(pos=i, token=toks[i], context="".join(toks[max(0, i - 3):i + 2]), relevance=r(float(rel[i]), 3)) for i in top])
 
 
 def tool_map(m: WhiteBoxModel, requests: list = REQUESTS, tools: list = TOOLS) -> dict:
@@ -132,7 +190,13 @@ def tool_map(m: WhiteBoxModel, requests: list = REQUESTS, tools: list = TOOLS) -
         c.pop("_heads")
     graded = [c for c in calls if c["correct"] is not None]
     pat = torch.tensor([c["pattern"] for c in calls]).mean(0)
-    return dict(model=m.info(), prompt_format=calls[0]["prompt_format"], calls=calls,
+    wrong = [c for c in calls if c["diagnosis"]]
+    kinds = {}
+    for c in calls:
+        kinds[c["spread"]["kind"]] = kinds.get(c["spread"]["kind"], 0) + 1
+    return dict(spread_kinds=kinds, mean_components_for_80pct=r(sum(c["spread"]["components_for_80pct"] for c in calls) / len(calls), 1),
+                n_wrong=len(wrong), n_single_fix=sum(bool(c["diagnosis"]["single_fix"]) for c in wrong),
+                model=m.info(), prompt_format=calls[0]["prompt_format"], calls=calls,
                 accuracy=r(sum(c["correct"] for c in graded) / len(graded), 3) if graded else None, n_correct=sum(c["correct"] for c in graded), n_calls=len(graded),
                 tools_used=sorted(n for n, cs in by_tool.items() if cs),
                 mean_readable_depth=r(sum(c["readable_depth"] for c in calls) / len(calls), 3),

@@ -67,21 +67,67 @@ SAE features need a release registered in `prism/sae.py:REGISTRY`. Three ship re
 match Neuronpedia: **Gemma 3 1B** (Gemma Scope 2, JumpReLU), GPT-2 small and Pythia-70m. Gemma-style blocks, which
 normalise each sub-layer's output before adding it to the residual stream, are handled exactly.
 
-Architectures checked end to end (the per-component credits add up to the model's own output to four decimals):
+### Any open model, the newest included
 
-| Family | Example checked | Notes |
+Prism reads a model by its structure, so switching model is one argument. Before trusting any chart on a new
+model, check it:
+
+```bash
+prism check Qwen/Qwen3.5-0.8B-Base          # do heads, neurons and layers add up to the model's own output?
+prism scan  Qwen/Qwen3.5-0.8B               # everything: self-check, health probe, sweep, tool calls, council
+PRISM_MODELS=* prism serve                  # web app with a box that loads any Hugging Face model id
+```
+
+18 of 23 models tried pass every check (the table is the Models tab, `web/bundles/models.json`):
+
+| Family | Checked | Notes |
 |---|---|---|
-| GPT-2, Pythia (GPT-NeoX) | `gpt2`, `EleutherAI/pythia-70m` | SAE features available |
-| Gemma 3 | `unsloth/gemma-3-1b-pt` | post-norm blocks; Gemma Scope 2 features |
-| Llama 3.2 | `unsloth/Llama-3.2-1B` | |
-| Qwen2.5, Qwen3 | `Qwen/Qwen2.5-0.5B`, `Qwen/Qwen3-0.6B-Base` | |
-| Mixture-of-experts: Granite 3.0 MoE, Mixtral layout | `ibm-granite/granite-3.0-1b-a400m-base` (32 experts, 8 per token) | router and experts traced; Mixtral checked on a small random model only |
+| GPT-2, DistilGPT-2, GPT-Neo, Pythia | pass | GPT-2 and Pythia have SAE features |
+| Llama layout: Llama 3.2, SmolLM2, TinyLlama, Falcon3, DeepSeek-Coder | pass | |
+| Qwen2.5, Qwen3 | pass | |
+| **Qwen3.5** (2026) | pass | hybrid: three gated-delta-net layers for every attention layer; both are read at the same sites |
+| **LFM3** (Oct 2026) | pass | hybrid: short-convolution and attention layers |
+| Gemma 3 (270M, 1B) | pass | post-norm blocks; Gemma Scope 2 features on 1B |
+| Phi-1.5 | pass | |
+| Mixture-of-experts: Granite 3.0 MoE; Mixtral layout | pass | router and every expert traced; Mixtral on random weights only |
+| OPT, BLOOM, LFM2, Falcon-H1, nanowhale | fail | each with a named reason in the Models tab |
 
 On a mixture-of-experts model the sweep adds an `moe` section (`prism/moe.py`): which experts each token is sent to at
 every layer, each expert's exact share of the answer, and a check that removes the top experts and measures the change.
 Every expert unit is also an ordinary neuron (`expert e · unit j`), so neuron profiles and edits work unchanged.
 Known limit: automatic circuit discovery is weak on the newer models (the found circuit keeps 4–15% of the behaviour on
 Llama 3.2, Qwen3 and Granite, against about 90% on GPT-2); the per-component results above do not depend on it.
+
+## Attribution, graded
+
+`prism/attribution.py` runs five ways of crediting the input tokens (exact token swaps, relevance propagation,
+integrated gradients, gradient × input, gradient size) and grades each against measurements: agreement with the
+exact swaps, and a deletion test (remove a method's top tokens and see how much of the answer goes). It also gives the
+relevance flow (which position carries the answer at each layer) and follows single neurons to the prediction
+(activation × output weights per candidate token, then the measured change when the neuron is switched off).
+Which method wins depends on the model: on GPT-2's indirect-object example relevance propagation loses 2.11 of the
+answer per deletion against 2.26 for exact swaps and 0.59 for gradient × input; on Granite it is not the best.
+
+Relevance propagation uses the gradient rules of relevance patching (RelP, Rezaei Jafari et al. 2025). Circuit
+discovery now scores edges both ways and keeps the circuit that measures as more faithful.
+
+## Health probe
+
+`prism health MODEL` sends a small mixed probe through the model and collects a record at every layer: how far the
+answer has formed, feed-forward units that never fire, units with outlier peaks, attention heads parked on the first
+token, unused experts, and the loss increase when the layer is switched off. Findings come with what they mean and
+what to do. Everything is relative to the probe texts.
+
+## Tool calls as equations, and a council of judges
+
+`prism/toolmap.py` puts the same requests and tools to any chat model. Each tool call is one next-token decision, so
+its score is an exact sum over heads and layers; that sum, its spread over depth, how concentrated it is, and - for a
+wrong call - which parts pushed it and whether switching one of them off repairs it, are reported per call and
+compared across models. Multi-step tasks measure how much the second call rests on the first call and its result.
+
+`prism/judge.py` convenes three LLM judges (mechanist, skeptic, auditor) and a chair over a numbered packet of
+measurements. The judges never see the model. Every claim must cite evidence ids and is checked mechanically: cited
+ids must exist and every number quoted must appear in the cited evidence.
 
 ## Deploying it for everyone
 

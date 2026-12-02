@@ -294,3 +294,23 @@ def test_neuron_to_prediction(model):
     tg, cn = next(x for x in n["tokens"] if x["is_target"]), next(x for x in n["tokens"] if x["is_contrast"])
     assert abs((tg["direct_push"] - cn["direct_push"]) - d["neurons"][0]["dla"]) < 2e-3
     assert abs(n["metric_before"] - n["metric_without"] - n["measured_effect"]) < 1e-3
+
+
+def test_health_scan(model):
+    import json
+    from prism.health import health_scan, report
+    for m in (model, _tiny_moe("granite")):
+        h = health_scan(m, texts=["hello world again", "the quick brown fox"])
+        json.dumps(h, allow_nan=False)
+        assert len(h["hops"]) == m.n_layers and all("bypass_loss_increase" in x for x in h["hops"]) and h["self_check"]["ok"]
+        assert report(h).startswith(m.name)
+    # a unit that is forced silent shows up as dead
+    with torch.no_grad():
+        w = model.blocks[1].mlp.c_fc
+        old_w, old_b = w.weight[:, :5].clone(), w.bias[:5].clone()
+        w.weight[:, :5] = 0; w.bias[:5] = -50.0
+    try:
+        assert health_scan(model, texts=["hello world again"], bypass=False, self_check=False)["hops"][1]["dead_units"] >= 5
+    finally:
+        with torch.no_grad():
+            w.weight[:, :5] = old_w; w.bias[:5] = old_b

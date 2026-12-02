@@ -113,6 +113,11 @@ def test_tool_map_and_chains_on_any_model(model):
     q = c["equation"]
     assert abs(q["embedding"] + q["constant"] + sum(t["value"] for t in q["terms"]) + q["rest"] - q["total"]) < 1e-2
     assert abs(sum(c["pattern"])) <= 1.0001 and 0 <= c["readable_depth"] <= 1
+    assert c["spread"]["kind"] in ("one unit", "a few parts", "distributed") and tm["n_wrong"] == sum(not x["correct"] for x in tm["calls"])
+    for x in tm["calls"]:
+        if x["diagnosis"]:                        # a wrong call names its culprits and tries switching each off
+            dg = x["diagnosis"]
+            assert dg["gap"] > 0 and len(dg["repairs"]) == len(dg["culprits"]) and dg["blame_tokens"]
     ch = tool_chains(model)
     assert ch["n_steps"] == 6 and all("earlier_results" in s["lean"] for x in ch["chains"] for s in x["steps"] if s["step"] > 1)
     json.dumps(dict(tm, multi_step=ch, across=compare_models([tm, tm])), allow_nan=False)

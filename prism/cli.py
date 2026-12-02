@@ -38,10 +38,29 @@ def main(argv=None) -> int:
     ck = sub.add_parser("check", help="verify that every method holds on a Hugging Face causal LM")
     ck.add_argument("models", nargs="+", help="model ids, e.g. HuggingFaceTB/SmolLM2-135M")
     ck.add_argument("-o", "--out", help="write the JSON results here")
+    sc = sub.add_parser("scan", help="the whole examination of one model: self-check, health probe, sweep, tool calls, council")
+    sc.add_argument("model"); sc.add_argument("--prompt"); sc.add_argument("--target"); sc.add_argument("--contrast"); sc.add_argument("--corrupt")
+    sc.add_argument("-o", "--out", help="write the full JSON report here")
+    he = sub.add_parser("health", help="health probe: per-layer telemetry, idle and critical parts")
+    he.add_argument("model"); he.add_argument("-o", "--out")
     s = sub.add_parser("serve", help="start the web app and API")
     s.add_argument("--host", default="127.0.0.1"); s.add_argument("--port", type=int, default=8000)
     a = ap.parse_args(argv)
 
+    if a.cmd in ("scan", "health"):
+        import json
+        if a.cmd == "scan":
+            from .scan import scan, summary
+            res = scan(a.model, a.prompt, a.target, a.contrast, a.corrupt)
+            print(summary(res))
+        else:
+            from .backend import WhiteBoxModel
+            from .health import health_scan, report
+            res = health_scan(WhiteBoxModel.load(a.model))
+            print(report(res))
+        if a.out:
+            open(a.out, "w").write(json.dumps(res))
+        return 0
     if a.cmd == "check":
         import json
         from .compat import check_model, report

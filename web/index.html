@@ -116,7 +116,7 @@ svg text{font-family:var(--font-mono);fill:var(--ink)} svg .mut{fill:var(--muted
     <div class="status"><span class="dot" id="dot"></span><span id="mode">loading…</span></div>
   </header>
   <nav id="nav">
-    <a href="#map">Map</a><a href="#trace">Trace</a><a href="#attribution">Attribution</a><a href="#circuit">Circuit</a><a href="#compare">Compare</a><a href="#models">Models</a><a href="#atlas">Atlas</a><a href="#concepts">Concepts</a><a href="#training">Training diff</a><a href="#blackbox">Black-box</a><a href="#tools">Agent trace</a><a href="#council">Council</a><a href="#agent">Investigator</a>
+    <a href="#map">Map</a><a href="#trace">Trace</a><a href="#attribution">Attribution</a><a href="#circuit">Circuit</a><a href="#compare">Compare</a><a href="#health">Health</a><a href="#models">Models</a><a href="#atlas">Atlas</a><a href="#concepts">Concepts</a><a href="#training">Training diff</a><a href="#blackbox">Black-box</a><a href="#tools">Agent trace</a><a href="#council">Council</a><a href="#agent">Investigator</a>
   </nav>
 
   <main class="mainstack">
@@ -983,6 +983,55 @@ function moePanel(b) {
         el("div", { class: "note" }, `Taking an expert away moved the answer in the predicted direction in ${ok} of ${mo.verification.length} checks: ` + mo.verification.map(v => `L${v.layer} E${v.expert} predicted ${fmt(v.predicted)}, measured ${fmt(v.measured)}`).join("; ") + ". When they differ, the token's other experts make up for it."))));
 }
 
+/* ---------------------------------------------------------------- health */
+function viewHealth() {
+  const D = S.health_; if (!D) return panel("Health", "Loading…");
+  S.hM = Math.min(S.hM || 0, D.models.length - 1); const Hh = D.models[S.hM], hops = Hh.hops, L = hops.length, short = n => n.split("/").pop();
+  const NS = "http://www.w3.org/2000/svg", mk = (tag, a, txt) => { const n = document.createElementNS(NS, tag); for (const k in a) n.setAttribute(k, a[k]); if (txt !== undefined) n.textContent = txt; return n; };
+  const byLayer = {}; Hh.flags.forEach(f => { if (f.layer !== null) (byLayer[f.layer] = byLayer[f.layer] || []).push(f); });
+  const sev = l => { const fs = byLayer[l] || []; return fs.some(f => f.severity === "fail") ? "fail" : fs.some(f => f.severity === "warn") ? "warn" : fs.length ? "note" : "ok"; };
+  const col = { ok: "var(--good)", note: "var(--muted)", warn: "var(--warn)", fail: "var(--neg)" };
+  const rowH = 22, W = 760, Hs = 40 + rowH * L, x0 = 70, mxB = Math.max(...hops.map(h => Math.abs(h.bypass_loss_increase || 0)), 1e-9), mxD = Math.max(...hops.map(h => h.dead_share), 1e-9);
+  const svg = mk("svg", { viewBox: `0 0 ${W} ${Hs}`, width: W, height: Hs, role: "img", "aria-label": "Per-layer health telemetry" });
+  const y = l => 30 + rowH * (L - 1 - l) + rowH / 2, colsX = { read: 150, by: 290, dead: 470, extra: 620 };
+  [["layer", x0 - 34], ["answer already readable", colsX.read], ["loss if switched off", colsX.by], ["units never active", colsX.dead], [Hh.model.moe ? "experts unused" : "idle heads", colsX.extra]].forEach(([t, x]) => svg.append(mk("text", { x, y: 14, "font-size": 10.5, class: "mut" }, t)));
+  svg.append(mk("line", { x1: x0, x2: x0, y1: y(L - 1) - 8, y2: y(0) + 8, stroke: "var(--line)", "stroke-width": 2 }));
+  const rows = [];
+  hops.forEach(h => { const g = mk("g", { style: "cursor:pointer", tabindex: "0", role: "button", "aria-label": "Layer " + h.layer }), yy = y(h.layer), s2 = sev(h.layer);
+    g.append(mk("rect", { x: 0, y: yy - rowH / 2, width: W, height: rowH, fill: h.layer === S.hL ? "var(--cell)" : "transparent" }),
+      mk("text", { x: x0 - 34, y: yy + 3.5, "font-size": 10.5 }, "L" + h.layer), mk("circle", { cx: x0, cy: yy, r: 6, fill: col[s2], stroke: "var(--ink)", "stroke-width": 0.8 }),
+      mk("rect", { x: colsX.read, y: yy - 4, width: 100, height: 8, rx: 3, fill: "var(--cell)" }), mk("rect", { x: colsX.read, y: yy - 4, width: (100 * h.readout_agreement).toFixed(1), height: 8, rx: 3, fill: "var(--accent)" }),
+      mk("rect", { x: colsX.by, y: yy - 4, width: Math.max(1, 140 * Math.abs(h.bypass_loss_increase || 0) / mxB).toFixed(1), height: 8, rx: 3, fill: (h.bypass_loss_increase || 0) > 1 ? "var(--neg)" : "var(--pos)" }), mk("text", { x: colsX.by + 146, y: yy + 3.5, "font-size": 9.5, class: "mut" }, fmt(h.bypass_loss_increase)),
+      mk("rect", { x: colsX.dead, y: yy - 4, width: Math.max(0, 100 * h.dead_share / mxD).toFixed(1), height: 8, rx: 3, fill: "var(--warn)" }), mk("text", { x: colsX.dead + 106, y: yy + 3.5, "font-size": 9.5, class: "mut" }, h.dead_units),
+      mk("text", { x: colsX.extra, y: yy + 3.5, "font-size": 10 }, h.experts_unused !== undefined ? h.experts_unused : h.parked_heads ? h.parked_heads.length : h.kind));
+    const pickL = () => { S.hL = h.layer; render(); }; g.addEventListener("click", pickL); g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickL(); } });
+    rows[h.layer] = g; svg.append(g); });
+  const packet = mk("circle", { cx: x0, cy: y(0) + 14, r: 5, fill: "var(--accent)", stroke: "var(--ink)" }); svg.append(packet);
+  const ticker = el("div", { class: "ticker", id: "healthstep" }, `Send the probe: ${Hh.probe.tokens} tokens of mixed text go in at the bottom and collect a record at every layer.`);
+  const play = el("button", { type: "button", onclick: async e => { const btn = e.currentTarget; if (S.hPlaying) { S.hPlaying = false; return; } S.hPlaying = true; btn.textContent = "■ Stop"; rows.forEach(g => g.style.opacity = "0.15");
+      for (let l = 0; l < L && S.hPlaying && document.body.contains(svg); l++) { packet.setAttribute("cy", y(l)); rows[l].style.opacity = "1"; const h = hops[l], fs = byLayer[l] || [];
+        ticker.textContent = `Layer ${l} (${h.kind}): stream size ${h.resid_norm}, answer readable for ${Math.round(100 * h.readout_agreement)}% of tokens, loss ${fmt(h.bypass_loss_increase)} if switched off` + (fs.length ? ` — ${fs[0].what}.` : " — nothing unusual.");
+        await new Promise(r2 => setTimeout(r2, fs.length ? 900 : 380)); }
+      rows.forEach(g => g.style.opacity = "1"); S.hPlaying = false; if (document.body.contains(btn)) btn.textContent = "▶ Send the probe"; ticker.textContent = `Probe out: ${Hh.counts.fail} failures, ${Hh.counts.warn} warnings, ${Hh.counts.note} notes. Loss ${Hh.loss} (perplexity ${Hh.perplexity}).`; } }, "▶ Send the probe");
+  const h = hops[Math.min(S.hL === undefined ? L - 1 : S.hL, L - 1)], fs = byLayer[h.layer] || [];
+  const card = el("div", { class: "panel", style: "min-width:0" }, el("div", { class: "phead" }, el("div", {}, el("h2", {}, `Layer ${h.layer} · ${h.kind}`), el("p", { class: "sub" }, "The record the probe collected here. Select any layer on the left."))),
+    el("table", {}, el("tbody", {}, [["Size of the residual stream", h.resid_norm], ["Attention (or mixer) adds", Math.round(100 * h.attn_write) + "% of that size"], ["Feed-forward adds", Math.round(100 * h.mlp_write) + "%"], ["Final answer already readable for", Math.round(100 * h.readout_agreement) + "% of tokens"],
+      ["Loss increase if the layer is switched off", fmt(h.bypass_loss_increase, 3)], ["Feed-forward units never active", `${h.dead_units} (${(100 * h.dead_share).toFixed(1)}%)`], ["Units with outlier peaks", `${h.outlier_units} (largest activation ${h.peak_activation})`]]
+      .concat(h.parked_heads ? [["Heads parked on the first token", h.parked_heads.length ? h.parked_heads.join(", ") : "none"], ["Heads with diffuse attention", h.diffuse_heads.length ? h.diffuse_heads.join(", ") : "none"]] : [])
+      .concat(h.experts_unused !== undefined ? [["Experts that received no token", h.experts_unused], ["Evenness of expert load (1 = even)", h.expert_load_entropy]] : []).map(([k, v]) => el("tr", {}, el("td", {}, k), el("td", { class: "mono" }, String(v)))))),
+    fs.length ? el("div", { style: "display:flex;flex-direction:column;gap:6px;margin-top:8px" }, fs.map(f => el("div", { class: "note", style: `border-color:${col[f.severity]}` }, el("b", {}, f.what + ". "), f.meaning + " ", el("i", {}, f.action)))) : el("div", { class: "note" }, "Nothing flagged at this layer."));
+  const sc = Hh.self_check;
+  return el("div", { class: "grid" },
+    panel("Health probe · " + short(Hh.model.name), "Like a telemetry packet in a network: a small mixed probe goes through the model and collects a record at every layer — how far the answer has formed, what is idle, what is overloaded, and what happens if the layer is switched off. Everything is measured on the probe texts, so “never active” means never active on them.",
+      seg(D.models.map((x, i) => [i, short(x.model.name)]), S.hM, k => { S.hM = k; S.hL = undefined; S.hPlaying = false; render(); }),
+      el("div", { class: "kv", style: "display:flex;gap:18px;flex-wrap:wrap;margin:8px 0" }, el("span", {}, "Loss on the probe: ", el("b", { class: "mono" }, Hh.loss)), el("span", {}, "Units never active: ", el("b", { class: "mono" }, `${Hh.dead_units} of ${Hh.total_units}`)),
+        el("span", {}, "Flags: ", el("b", { class: "mono" }, `${Hh.counts.fail} failures · ${Hh.counts.warn} warnings · ${Hh.counts.note} notes`)), sc ? el("span", {}, "Adds-up checks: ", el("b", { class: "mono" }, `${sc.checks.filter(c => c.ok).length} of ${sc.checks.length} hold`)) : null),
+      el("div", { style: "display:flex;gap:10px;align-items:center;flex-wrap:wrap" }, play), ticker),
+    el("div", { class: "grid g2" }, panel("Layer by layer", "Dot colour: green nothing flagged, grey a note, amber a warning, red a failure.", el("div", { class: "scroll" }, svg)), card),
+    panel("What the probe found, and what to do about it", "Most serious first.", Hh.flags.length ? el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["", "Where", "Finding", "What it means", "What to do"].map(t => el("th", {}, t)))),
+      el("tbody", {}, Hh.flags.map(f => el("tr", {}, el("td", {}, el("span", { class: "pill " + (f.severity === "note" ? "low" : "medium") }, f.severity)), el("td", { class: "mono" }, f.layer === null ? "model" : "L" + f.layer), el("td", {}, f.what), el("td", {}, f.meaning), el("td", {}, f.action)))))) : el("div", { class: "note" }, "Nothing flagged.")));
+}
+
 /* ---------------------------------------------------------------- models */
 function useModel(name) { const ms = $("#f-model"); if (![...ms.options].some(o => o.value === name)) ms.append(el("option", { value: name }, name)); ms.value = name; }
 function viewModels() {
@@ -1154,6 +1203,8 @@ function toolmapPanel(D) {
         q.terms.map((t, i) => term(t.value, t.name)), term(q.embedding, "embedding"), q.constant ? term(q.constant, "constant") : null, term(q.rest, "all other components"), el("b", { class: "mono" }, "= " + fmt(q.total))),
       el("div", { class: "sub" }, "Where in the model's depth the decision is written (first layer on the left, last on the right):"),
       el("div", { style: `display:grid;grid-template-columns:repeat(${c.pattern.length},1fr);gap:2px;max-width:420px` }, c.pattern.map((v, i) => el("div", { class: "cell", style: `height:18px;background:${tint(v, mx)}`, title: `depth ${Math.round(100 * i / c.pattern.length)}–${Math.round(100 * (i + 1) / c.pattern.length)}%: ${fmt(v, 2)} of the total` }))),
+      c.spread ? el("div", { class: "sub" }, `How concentrated: ${c.spread.kind === "one unit" ? "one unit carries most of it" : c.spread.kind === "a few parts" ? "a few parts carry it" : "spread over many parts"} — ${c.spread.components_for_80pct} of ${c.spread.n_components} heads and layers cover 80% of everything written; the strongest single neuron is ${Math.round(100 * c.spread.top_neuron_share_of_score)}% of the final gap.`) : null,
+      c.diagnosis ? diagnosisBox(c.diagnosis) : null,
       el("div", { class: "sub" }, `Chance given to each tool: ${Object.entries(c.probabilities).map(([k, v]) => `${k} ${Math.round(100 * v)}%`).join(", ")}. Attention writes ${Math.round(100 * c.attention_share)}% of it, feed-forward layers the rest.`)); };
   const X = D.across, cmx = 1;
   return panel("Every tool call as an equation, on every model", `The same ${D.requests.length} requests and ${D.tools.length} tools put to ${D.models.length} chat models from different families. A tool call is one next-token decision, so its score is an exact sum over the model's parts. That sum is the call's equation; how it is spread over the model's depth is its activation signature, which can be compared across models of any size.`,
@@ -1175,6 +1226,17 @@ function toolmapPanel(D) {
     el("div", { style: "display:flex;flex-direction:column;gap:6px" }, Mo.calls.map(call)),
     Mo.multi_step ? multiStep(D, Mo, call) : null);
 }
+function diagnosisBox(g) {
+  const chip = t => el("span", { class: "tok", style: `flex-direction:row;gap:5px;background:${tint(t.value, 1)};color:${ink(t.value, 1)}` }, el("b", { class: "mono" }, fmt(t.value)), t.name);
+  return el("div", { class: "note", style: "border-color:var(--neg);margin:8px 0" },
+    el("b", {}, `Why the wrong tool: ${g.wrong} beat ${g.right} by ${fmt(g.gap)}.`),
+    el("div", { class: "sub", style: "margin-top:6px" }, "Parts pushing toward the wrong tool:"), el("div", { class: "tokens" }, g.culprits.map(chip)),
+    el("div", { class: "sub", style: "margin-top:6px" }, "Parts that were pushing toward the right one:"), el("div", { class: "tokens" }, g.defenders.map(chip)),
+    el("div", { class: "sub", style: "margin-top:6px" }, "Words in the context the wrong choice rests on most: " + g.blame_tokens.slice(0, 5).map(t => "“" + show(t.context.trim()).slice(0, 28) + "”").join(", ") + "."),
+    el("div", { class: "sub", style: "margin-top:6px" }, "Repair test — switch one culprit off at the deciding position and re-run:"),
+    el("div", { class: "scroll" }, el("table", {}, el("tbody", {}, g.repairs.map(x => el("tr", {}, el("td", { class: "mono" }, x.name), el("td", { class: "mono" }, "gap " + fmt(x.gap_after)), el("td", {}, "then chooses ", el("b", { class: "mono" }, x.now_chooses)), el("td", {}, x.repaired ? el("span", { class: "pill high" }, "repaired") : el("span", { class: "pill low" }, "still wrong"))))))),
+    el("div", { style: "margin-top:6px" }, g.single_fix ? `One part is enough to repair it: ${g.single_fix}. The error is concentrated.` : "No single part repairs it: the error is distributed over several parts."));
+}
 function multiStep(D, Mo, call) {
   const short = n => n.split("/").pop(), Ms = Mo.multi_step;
   S.msC = Math.min(S.msC || 0, Ms.chains.length - 1); const ch = Ms.chains[S.msC];
@@ -1183,6 +1245,7 @@ function multiStep(D, Mo, call) {
   const stepCard = (s, i) => el("div", { class: "dd enter", style: `padding:10px;animation-delay:${i * 160}ms` },
     el("div", { style: "display:flex;gap:10px;flex-wrap:wrap;align-items:baseline" }, el("b", {}, "Step " + s.step), el("b", { class: "mono" }, s.chosen), el("span", { class: "pill " + (s.correct ? "high" : "medium") }, s.correct ? "right tool" : "expected " + s.expected), s.repeats_previous ? el("span", { class: "pill medium" }, "repeats the step just done") : null, el("span", { class: "mut mono" }, `readable from layer ${s.readable_layer}`)),
     el("div", { class: "sub" }, s.done.length ? `Already done: ${s.done.join(" → ")}. How much the choice weakens when part of the context is hidden:` : "First step. How much the choice weakens when the request is hidden:"), lean(s),
+    s.diagnosis ? diagnosisBox(s.diagnosis) : null,
     el("div", { class: "tokens", style: "align-items:center" }, el("span", { class: "mono" }, `score(${s.chosen}) − score(${s.runner_up}) =`), s.equation.terms.slice(0, 4).map(t => el("span", { class: "tok", style: `flex-direction:row;gap:5px;background:${tint(t.value, 1)};color:${ink(t.value, 1)}` }, el("b", { class: "mono" }, fmt(t.value)), t.name)), el("span", { class: "mono" }, `… = ${fmt(s.equation.total)}`)));
   return el("div", {}, el("h3", { style: "margin:18px 0 4px;font-size:13.5px" }, "Multi-step tasks: does the next call follow from the last one?"),
     el("p", { class: "sub" }, "A task that needs two tool calls in order. The first call and its result are written into the context, then the model chooses the next call. Hiding parts of the context and re-running shows what that choice rests on."),
@@ -1239,11 +1302,11 @@ function checkpointPanel(A) {
 
 function formReq() { return { prompt: $("#f-prompt").value, corrupt: $("#f-corrupt").value || null, target: $("#f-target").value || null, contrast: $("#f-contrast").value || null, model: $("#f-model").value || "gpt2" }; }
 function fillForm(b) { const r = b.request || {}; const ms = $("#f-model"); if (![...ms.options].some(o => o.value === b.model.name)) ms.append(el("option", { value: b.model.name }, b.model.name)); ms.value = b.model.name; $("#f-prompt").value = b.prompt; $("#f-corrupt").value = b.corrupt_prompt || ""; const j = v => Array.isArray(v) ? v.join("|") : v; $("#f-target").value = j(r.target) || b.predictions.target.token; $("#f-contrast").value = j(r.contrast) || (b.predictions.contrast ? b.predictions.contrast.token : ""); }
-function route() { const h = location.hash.slice(1); return ["map", "trace", "attribution", "circuit", "compare", "models", "atlas", "concepts", "training", "blackbox", "tools", "council", "agent"].includes(h) ? h : "map"; }
+function route() { const h = location.hash.slice(1); return ["map", "trace", "attribution", "circuit", "compare", "health", "models", "atlas", "concepts", "training", "blackbox", "tools", "council", "agent"].includes(h) ? h : "map"; }
 function render() {
   const r = route(), v = $("#view");
   document.querySelectorAll("#nav a").forEach(a => a.setAttribute("aria-current", String(a.getAttribute("href") === "#" + r)));
-  $("#runpanel").hidden = ["training", "atlas", "concepts", "compare", "tools", "models"].includes(r);
+  $("#runpanel").hidden = ["training", "atlas", "concepts", "compare", "tools", "models", "health"].includes(r);
   const keep = document.activeElement && document.activeElement.id, b = S.bundle;
   let node;
   if (r === "training") node = viewTraining(S.training);
@@ -1251,6 +1314,7 @@ function render() {
   else if (r === "council") node = viewCouncil(S.bundle);
   else if (r === "atlas") node = viewAtlas();
   else if (r === "models") node = viewModels();
+  else if (r === "health") node = viewHealth();
   else if (r === "compare") node = viewCompare();
   else if (r === "tools") node = viewAgentTrace();
   else if (r === "concepts") node = viewConcepts();
@@ -1290,8 +1354,8 @@ async function boot() {
   if (S.live && shared) { try { S.bundle = await getJSON("api/bundle/" + encodeURIComponent(shared)); fillForm(S.bundle); render(); } catch (e) { $("#runnote").textContent = "That shared result is no longer stored."; } }
   if (!S.bundle && sweeps.length) await pick(sweeps[0].id);
   S.corpora = []; for (const t of S.index.filter(x => x.kind === "corpus")) { try { S.corpora.push(await loadBundle(t.id)); } catch (e) {} } render();
-  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"]]) {
-    const t = S.index.find(x => x.kind === kind); if (t) { try { S[key] = await loadBundle(t.id); } catch (e) {} render(); } }
+  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"]]) {
+    const t = S.index.find(x => x.kind === kind); if (t) { try { S[key === "health" ? "health_" : key] = await loadBundle(t.id); } catch (e) {} render(); } }
 }
 boot();
 </script>
