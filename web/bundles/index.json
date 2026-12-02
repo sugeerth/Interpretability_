@@ -129,5 +129,10 @@
   "id": "toolmap",
   "title": "Tool calls as equations, across models",
   "kind": "toolmap"
+ },
+ {
+  "id": "health",
+  "title": "Health probe",
+  "kind": "health"
  }
 ]

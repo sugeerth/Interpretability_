@@ -994,7 +994,7 @@ function viewHealth() {
   const rowH = 22, W = 760, Hs = 40 + rowH * L, x0 = 70, mxB = Math.max(...hops.map(h => Math.abs(h.bypass_loss_increase || 0)), 1e-9), mxD = Math.max(...hops.map(h => h.dead_share), 1e-9);
   const svg = mk("svg", { viewBox: `0 0 ${W} ${Hs}`, width: W, height: Hs, role: "img", "aria-label": "Per-layer health telemetry" });
   const y = l => 30 + rowH * (L - 1 - l) + rowH / 2, colsX = { read: 150, by: 290, dead: 470, extra: 620 };
-  [["layer", x0 - 34], ["answer already readable", colsX.read], ["loss if switched off", colsX.by], ["units never active", colsX.dead], [Hh.model.moe ? "experts unused" : "idle heads", colsX.extra]].forEach(([t, x]) => svg.append(mk("text", { x, y: 14, "font-size": 10.5, class: "mut" }, t)));
+  [["layer", x0 - 34], ["answer readable", colsX.read], ["loss if switched off", colsX.by], ["units never active", colsX.dead], [Hh.model.moe ? "experts unused" : "idle heads", colsX.extra]].forEach(([t, x]) => svg.append(mk("text", { x, y: 14, "font-size": 10.5, class: "mut" }, t)));
   svg.append(mk("line", { x1: x0, x2: x0, y1: y(L - 1) - 8, y2: y(0) + 8, stroke: "var(--line)", "stroke-width": 2 }));
   const rows = [];
   hops.forEach(h => { const g = mk("g", { style: "cursor:pointer", tabindex: "0", role: "button", "aria-label": "Layer " + h.layer }), yy = y(h.layer), s2 = sev(h.layer);

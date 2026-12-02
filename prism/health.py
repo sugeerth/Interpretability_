@@ -69,6 +69,7 @@ def health_scan(m: WhiteBoxModel, texts: list = CORPUS, bypass: bool = True, sel
     def flag(severity, layer, what, meaning, action):
         flags.append(dict(severity=severity, layer=layer, what=what, meaning=meaning, action=action))
 
+    typical_peak = sorted(float(p.max()) for p in peak)[L // 2] or 1e-9
     for l in range(L):
         med = float(peak[l].median()) or 1e-9
         dead = int((peak[l] < 0.01 * med).sum())
@@ -95,7 +96,7 @@ def health_scan(m: WhiteBoxModel, texts: list = CORPUS, bypass: bool = True, sel
         if dead / m.d_mlp > 0.05:
             flag("warn", l, f"{dead} of {m.d_mlp} feed-forward units ({100 * dead / m.d_mlp:.0f}%) are never active on the probe",
                  "Capacity that does nothing on this kind of text.", "Confirm on your own data, then these units can be pruned without changing outputs on it.")
-        if hot:
+        if float(peak[l].max()) > 20 * typical_peak:      # only the layers whose largest activation dwarfs the model's usual one
             flag("note", l, f"{hot} unit{'s' if hot != 1 else ''} peak at more than 20 times the typical unit (largest {float(peak[l].max()):.0f})",
                  "A few very large activations dominate the layer's scale; they are the first to break under quantisation.", "Keep these units at full precision if the model is quantised.")
         hops.append(hop)
