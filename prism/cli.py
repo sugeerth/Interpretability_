@@ -44,12 +44,28 @@ def main(argv=None) -> int:
     sc.add_argument("-o", "--out", help="write the full JSON report here")
     fl = sub.add_parser("fleet", help="examine many models one after another (resumable) and compare them")
     fl.add_argument("models", nargs="+"); fl.add_argument("-o", "--out", default="fleet"); fl.add_argument("--no-tools", action="store_true"); fl.add_argument("--sweep", action="store_true")
+    an = sub.add_parser("analyst", help="agent that turns a sweep's explanations into tests and runs them, within a budget")
+    an.add_argument("model"); an.add_argument("--prompt"); an.add_argument("--target"); an.add_argument("--contrast"); an.add_argument("--corrupt")
+    an.add_argument("--max-calls", type=int, default=14); an.add_argument("--memory", default=".prism/memory.json"); an.add_argument("-o", "--out")
     he = sub.add_parser("health", help="health probe: per-layer telemetry, idle and critical parts")
     he.add_argument("model"); he.add_argument("-o", "--out")
     s = sub.add_parser("serve", help="start the web app and API")
     s.add_argument("--host", default="127.0.0.1"); s.add_argument("--port", type=int, default=8000)
     a = ap.parse_args(argv)
 
+    if a.cmd == "analyst":
+        import json
+        from .agent.analyst import Gateway, Memory, analyse
+        from .compat import PROMPT
+        from .judge import provider_llm
+        res = analyse(a.model, a.prompt or PROMPT, a.target, a.contrast, a.corrupt, gateway=Gateway(max_calls=a.max_calls), memory=Memory(a.memory), llm=provider_llm(),
+                      on_step=lambda s: print(f"[{s['n']}] {s['tool']} {'' if s['gateway']['allowed'] else 'REFUSED: ' + s['gateway']['reason']} - {s['why']}", flush=True))
+        print(res["summary"])
+        for f in res["findings"]:
+            print(f"  [{f['status']}] {f['claim']} {f['evidence']}")
+        if a.out:
+            open(a.out, "w").write(json.dumps(res))
+        return 0
     if a.cmd == "fleet":
         from .scan import fleet
         fleet(a.models, a.out, tools=not a.no_tools, sweep=a.sweep)

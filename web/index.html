@@ -797,10 +797,28 @@ async function runBlackbox(ev) {
 }
 
 /* ----------------------------------------------------------------- agent */
+function analystPanel(b) {
+  const A = b.analyst; if (!A) return null;
+  const tr = A.trace, n = Math.min(S.anN === undefined ? tr.length : S.anN, tr.length), col = { confirmed: "high", "weaker than predicted": "medium", refuted: "low" };
+  const res = s => s.error ? s.error : !s.gateway.allowed ? "refused: " + s.gateway.reason : s.tool === "switch_off" ? `predicted ${fmt(s.result.predicted)}, measured ${fmt(s.result.measured)} → ${s.result.verdict}; answer probability ${s.result.p_before} → ${s.result.p_after}`
+    : s.tool === "self_check" ? `${s.result.passed} of ${s.result.of} adds-up checks hold` : s.tool === "sweep" ? `model predicts “${show(s.result.predicts || "")}”, score ${fmt(s.result.metric)}${s.result.reused_stored_sweep ? " (stored sweep reused)" : ""}`
+    : s.tool === "recall" ? `${s.result.findings_from_earlier_runs} findings from earlier runs` : s.tool === "health_probe" ? `loss ${s.result.loss}; critical layers ${s.result.critical_layers.map(l => "L" + l).join(", ") || "none"}` : JSON.stringify(s.result);
+  const play = el("button", { type: "button", onclick: async () => { if (S.anPlaying) { S.anPlaying = false; render(); return; } S.anPlaying = true; for (let i = 1; i <= tr.length && S.anPlaying; i++) { S.anN = i; render(); await new Promise(r2 => setTimeout(r2, 900)); } S.anPlaying = false; render(); } }, S.anPlaying ? "■ Stop" : "▶ Replay the run");
+  return panel("Analyst agent · every explanation turned into a test", `An agent built from the standard pieces — ${A.blueprint.map(x => x.piece).join(", ")} — drives the measurements. The planner (${A.planner}) proposes a test with its reason, the gateway checks it against a budget written in code (${A.gateway.calls} of ${A.gateway.max_calls} calls used, ${A.gateway.refused.length} refused), the tool runs, and the result decides what to test next. ${A.summary}`,
+    el("div", { style: "display:flex;gap:10px;flex-wrap:wrap;align-items:center" }, play, el("span", { class: "mut" }, `${tr.length} steps · ${A.gateway.seconds} s · memory: ${A.memory.recalled} recalled, ${A.memory.stored} stored for next time`)),
+    el("div", { class: "grid g11" },
+      el("div", { style: "min-width:0;display:flex;flex-direction:column;gap:6px" }, el("div", { class: "sub" }, "The run, step by step"),
+        tr.slice(0, n).map(s => el("details", { class: "dd enter", ...(s.n === n && S.anPlaying ? { open: "" } : {}) }, el("summary", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:baseline" }, el("span", { class: "mono mut" }, s.n), el("b", { class: "mono" }, s.tool.replace("_", " ") + (s.args.label ? ": " + s.args.label : "")), el("span", { class: "pill " + (s.gateway.allowed ? "high" : "medium") }, s.gateway.allowed ? "allowed" : "refused"), el("span", { class: "mut", style: "flex:1 1 200px;min-width:0" }, res(s))),
+          el("div", { class: "sub", style: "margin-top:6px" }, el("b", {}, "Why this step: "), s.why), el("div", { class: "sub" }, `Cost: ${s.cost} · gateway: ${s.gateway.reason}${s.seconds !== undefined ? " · " + s.seconds + " s" : ""}`)))),
+      el("div", { style: "min-width:0;display:flex;flex-direction:column;gap:6px" }, el("div", { class: "sub" }, `What survived testing (${A.gate.confirmed} confirmed, ${A.gate.weaker} weaker than predicted, ${A.gate.refuted} refuted)`),
+        A.findings.filter(f => f.step <= n).map(f => el("div", { class: "dd enter", style: "padding:9px 10px" }, el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:baseline" }, el("span", { class: "pill " + (col[f.status] || "low") }, f.status), el("b", { style: "flex:1 1 220px;min-width:0" }, f.claim)), el("div", { class: "sub", style: "margin-top:4px" }, f.evidence))),
+        el("div", { class: "note" }, A.gate.note))));
+}
 function viewAgent(b) {
   const a = S.agent || b.agent || { findings: [], steps: [], report: "" };
   const llm = S.health && S.health.llm_agent;
   return el("div", { class: "grid" },
+    analystPanel(b),
     panel("Investigation agent", llm ? "Claude plans the experiments: it runs the sweep, forms a hypothesis, and tests it with ablation and steering before reporting."
       : "Without an Anthropic API key the agent runs a fixed protocol: sweep, then ablate and amplify the top feature in each layer. With a key, Claude chooses the experiments.",
       el("form", { class: "run", onsubmit: runAgent },

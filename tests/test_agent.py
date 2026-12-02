@@ -65,3 +65,26 @@ def test_fleet_is_resumable(tmp_path, model, monkeypatch):
     n = len(calls)
     S.fleet(["tiny-a", "tiny-b"], str(tmp_path), say=lambda *_: None)
     assert len(calls) == n and (tmp_path / "fleet.json").exists()
+
+
+def test_analyst_agent_architecture(tmp_path, model):
+    """Planner, tools, loop, gateway, memory, trace and evaluation gate, on a tiny model."""
+    import json
+    from prism.agent.analyst import Gateway, Memory, analyse
+    from prism.workspace import Workspace
+    ws = Workspace(); ws.register(model)
+    mem = Memory(str(tmp_path / "memory.json"))
+    out = analyse(model.name, "hello world", "a", "b", ws=ws, memory=mem, health=True)
+    json.dumps(out, allow_nan=False)
+    tools = [s["tool"] for s in out["trace"]]
+    assert tools[0] == "self_check" and "sweep" in tools and "switch_off" in tools and tools[-1] == "health_probe"
+    assert all(s["gateway"]["allowed"] for s in out["trace"]) and out["gate"]["total"] == len(out["findings"]) > 0
+    assert all(f["status"] in ("confirmed", "weaker than predicted", "refuted") for f in out["findings"])
+    assert out["memory"]["stored"] > 0 and out["memory"]["recalled"] == 0
+    # second run recalls what the first one stored, and a tight budget is enforced by the gateway, not by the planner
+    again = analyse(model.name, "hello world", "a", "b", ws=ws, memory=mem, gateway=Gateway(max_calls=3), health=False)
+    assert again["memory"]["recalled"] == out["memory"]["stored"] and again["gateway"]["calls"] == 3
+    assert again["trace"][-1]["gateway"]["allowed"] is False and "budget" in again["trace"][-1]["gateway"]["reason"]
+    # an allow-list refusal is recorded and the run carries on
+    lim = analyse(model.name, "hello world", "a", "b", ws=ws, gateway=Gateway(allow={"self_check", "recall", "sweep", "switch_off"}), health=True)
+    assert any(r["tool"] == "health_probe" for r in lim["gateway"]["refused"]) and lim["findings"]
