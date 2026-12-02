@@ -3,6 +3,25 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-02 — newer methods and newest models
+
+| Finding | Source | Action |
+|---|---|---|
+| Relevance patching replaces gradients in attribution patching with layer-wise relevance propagation coefficients; reported to fix attribution patching's noise in deep models at the same cost. | [RelP, arXiv 2508.21258](https://arxiv.org/abs/2508.21258) | Implemented as gradient rules in `WhiteBoxModel.relevance_rules` (values unchanged, verified). |
+| Circuits found by standard workflows can merge distinct mechanisms; consistency across prompts matters. | [arXiv 2605.09129](https://arxiv.org/html/2605.09129), [arXiv 2605.08348](https://arxiv.org/pdf/2605.08348) | Not implemented; noted for corpus circuits. |
+| Newest small open families on Hugging Face are hybrids: Qwen3.5 (gated delta net + attention; Qwen also publishes residual SAEs for it), LFM3 (convolution + attention), Falcon-H1 (state-space + attention). | Hugging Face model listings, checked 2026-12-02 | Qwen3.5 and LFM3 supported and exact; Falcon-H1 not yet. |
+
+Measured here:
+
+| Question | Result |
+|---|---|
+| Does relevance patching beat plain gradients at ranking heads? | No on these two prompts: correlation with exact head patching 0.78 vs 0.99 on GPT-2 and 0.83 vs 0.86 on Qwen3 (rank agreement 0.62 vs 0.97 and 0.38 vs 0.92). |
+| Does it find better circuits? | Mixed. Qwen3 at 48 components: 25-46% of behaviour kept vs 9% for integrated gradients; at 95 components 64-68% vs 92%. GPT-2: worse at every size. So both are scored and the more faithful circuit is kept. |
+| Is it a better input attribution? | On GPT-2 indirect object, yes by a wide margin: deletion score 2.11 vs 1.15 (integrated gradients) and 0.59 (gradient x input); exact swaps 2.26, random 0.99. On Granite's capital example it is not the best (0.88 vs 1.13 for gradient x input). |
+| Self-check on 23 models | 18 pass. It also exposed an accounting gap: on GPT-2 and Pythia the final normalisation's bias was missing from the attribution total (-1.30 on the indirect-object example); now reported as a constant and the books balance. |
+| One unit inside one expert | Granite MoE, indirect object: switching off unit 279 of layer-22 expert 15 alone raises the answer's probability from 0.46 to 0.95. |
+| Council | 3 judges + chair on that example: 27 of 29 claims pass the grounding check; verdict 6 supported, 2 partly, 0 unsupported. |
+
 ## 2026-12-01 (later) — mixture-of-experts and newer architectures (no new survey)
 
 | Model | Task | Components sum vs model output | Notes |

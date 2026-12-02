@@ -2,62 +2,93 @@
  {
   "id": "gemma-capital",
   "title": "Gemma 3 1B \u00b7 Eiffel Tower \u2192 Paris",
-  "kind": "sweep"
+  "kind": "sweep",
+  "model": "unsloth/gemma-3-1b-pt"
  },
  {
   "id": "gemma-ioi",
   "title": "Gemma 3 1B \u00b7 indirect object: who gets the drink?",
-  "kind": "sweep"
+  "kind": "sweep",
+  "model": "unsloth/gemma-3-1b-pt"
  },
  {
   "id": "gemma-antonym",
   "title": "Gemma 3 1B \u00b7 opposites: hot \u2192 cold",
-  "kind": "sweep"
+  "kind": "sweep",
+  "model": "unsloth/gemma-3-1b-pt"
  },
  {
   "id": "ioi",
   "title": "Indirect object: who gets the drink?",
-  "kind": "sweep"
+  "kind": "sweep",
+  "model": "gpt2"
  },
  {
   "id": "capital",
   "title": "Factual recall: Eiffel Tower \u2192 Paris",
-  "kind": "sweep"
+  "kind": "sweep",
+  "model": "gpt2"
  },
  {
   "id": "greater",
   "title": "Greater-than: the war lasted from 1732 to 17 (token-set metric)",
-  "kind": "sweep"
+  "kind": "sweep",
+  "model": "gpt2"
  },
  {
   "id": "ioi-pythia",
   "title": "Same task on Pythia-70m (second model)",
-  "kind": "sweep"
+  "kind": "sweep",
+  "model": "EleutherAI/pythia-70m-deduped"
  },
  {
   "id": "ioi-qwen",
   "title": "Same task on Qwen2.5-0.5B (no SAE needed)",
-  "kind": "sweep"
+  "kind": "sweep",
+  "model": "Qwen/Qwen2.5-0.5B"
  },
  {
   "id": "qwen3-ioi",
   "title": "Qwen3 0.6B \u00b7 indirect object",
-  "kind": "sweep"
+  "kind": "sweep",
+  "model": "Qwen/Qwen3-0.6B-Base"
  },
  {
   "id": "llama32-ioi",
   "title": "Llama 3.2 1B \u00b7 indirect object",
-  "kind": "sweep"
+  "kind": "sweep",
+  "model": "unsloth/Llama-3.2-1B"
  },
  {
   "id": "granite-moe-capital",
   "title": "Granite 3.0 MoE (1B, 32 experts) \u00b7 Eiffel Tower \u2192 Paris",
-  "kind": "sweep"
+  "kind": "sweep",
+  "model": "ibm-granite/granite-3.0-1b-a400m-base"
  },
  {
   "id": "granite-moe-ioi",
   "title": "Granite 3.0 MoE (1B, 32 experts) \u00b7 indirect object",
-  "kind": "sweep"
+  "kind": "sweep",
+  "model": "ibm-granite/granite-3.0-1b-a400m-base",
+  "council": true
+ },
+ {
+  "id": "m-qwen35-08b-base",
+  "title": "Qwen3.5-0.8B-Base \u00b7 indirect object",
+  "kind": "sweep",
+  "model": "Qwen/Qwen3.5-0.8B-Base"
+ },
+ {
+  "id": "m-smollm2-135m",
+  "title": "SmolLM2-135M \u00b7 indirect object",
+  "kind": "sweep",
+  "model": "HuggingFaceTB/SmolLM2-135M"
+ },
+ {
+  "id": "m-gemma-3-270m",
+  "title": "gemma-3-270m \u00b7 indirect object",
+  "kind": "sweep",
+  "model": "unsloth/gemma-3-270m"
  },
  {
   "id": "atlas",
@@ -88,5 +119,10 @@
   "id": "agent-trace",
   "title": "Agent trace: tool calls and permissions",
   "kind": "agent_trace"
+ },
+ {
+  "id": "models",
+  "title": "Model support",
+  "kind": "models"
  }
 ]

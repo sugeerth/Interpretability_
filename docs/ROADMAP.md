@@ -217,3 +217,14 @@ current phase.
 - Web: Play button that walks the map layer by layer, animated token-to-expert routing, replay of agent decisions.
 - Open: circuit discovery keeps only 4–15% of the behaviour on these models; Mixtral verified on random weights only.
 
+## Phase 1.0 — Any model, graded attribution, health, agents across models, council (done, 2026-12-02)
+
+- `prism check`: self-check on any Hugging Face causal LM; 18 of 23 models pass, the newest hybrids (Qwen3.5, LFM3) included.
+- Relevance patching (RelP) gradient rules; circuit discovery keeps the more faithful of two edge scorers.
+- Attribution suite: five methods graded against exact token swaps and a deletion test; relevance flow; neuron-to-prediction.
+- Health probe: per-layer telemetry with findings and actions. `prism scan` runs everything on one model.
+- Tool calls as exact equations on seven chat models, single and multi-step, with a diagnosis of wrong calls.
+- Council of LLM judges over a numbered evidence packet with a mechanical grounding check.
+- Open: OPT, BLOOM, Falcon-H1 layouts; relevance rules for delta-net and convolution gates are partial; official
+  Qwen3.5 sparse autoencoders (published by Qwen) are not wired in yet; the council's stored run is one example.
+
