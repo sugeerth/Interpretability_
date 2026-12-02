@@ -154,5 +154,10 @@
   "id": "fleet",
   "title": "Fleet: all probed models",
   "kind": "fleet"
+ },
+ {
+  "id": "tuning",
+  "title": "LoRA and RL on a mixture-of-experts agent",
+  "kind": "tuning"
  }
 ]
