@@ -1155,7 +1155,7 @@ function viewMap(b) {
   const out = el("div", { class: "grid" }, el("section", { class: "panel" }, head, el("div", { class: "grid mapgrid" }, el("div", { class: "scroll" }, svg), info), el("div", { id: "mapstep", class: "ticker", "aria-live": "polite", style: "font-size:13.5px;line-height:1.5" }), storyBar,
 
     el("div", { class: "legend" }, "pushes against the answer", el("span", { class: "ramp" }), "pushes toward the answer", Object.keys(tested).length ? el("span", {}, (() => { const v = Object.values(tested), c = k => v.filter(x => x.verdict === k).length; return `· ${v.length} parts tested by switching them off: ✓ ${c("confirmed")} confirmed, ~ ${c("weaker than predicted")} weaker, ✕ ${c("refuted")} refuted (select a badge)`; })()) : null, el("span", {}, minOn ? `· dark outline = the ${pr90.pruned_size} components that keep ${(100 * pr90.pruned_faithfulness).toFixed(0)}% of the behaviour on their own` : "· dark outline = on a strongest-edge path"), b.head_patching && b.head_patching.measured < b.head_patching.total ? el("span", {}, "· dashed = not measured exactly") : null)),
-    mapGallery(b), moePanel(b), findingsPanel(b));
+    taskOverlap(b), mapGallery(b), moePanel(b), findingsPanel(b));
   setTimeout(() => select(S.mapSel && (pos[S.mapSel] || S.mapSel[0] === "L") ? S.mapSel : null), 0);
   return out;
 }
@@ -1170,6 +1170,23 @@ function miniMap(x, bb) {
     el("div", { style: "background:var(--cell);border-radius:4px;padding:3px;line-height:0" }, svg),
     el("span", { class: "mono", style: "font-size:11px;white-space:normal" }, `“${show((bb.predictions.target || {}).token || "")}” ${Math.round(100 * ((bb.predictions.target || {}).prob || 0))}% · ${L}×${H}`),
     el("span", { class: "mut", style: "font-size:11px;white-space:normal" }, `strongest ${top[1]}.${top[2]} · ${share} heads matter · answer leads from ${form > 0 ? "L" + (form - 1) : "the output only"}`));
+}
+function taskOverlap(b) {
+  const sib = S.index.filter(x => x.kind === "sweep" && x.model === b.model.name); if (sib.length < 2) return null;
+  const got = sib.map(x => S.cache[x.id]).filter(Boolean);
+  if (got.length < sib.length) return panel("Shared across tasks?", `This model has ${sib.length} stored tasks. Load them to see which heads do the work in all of them and which belong to one task only.`,
+    el("div", {}, el("button", { type: "button", onclick: async e => { e.currentTarget.disabled = true; for (const x of sib) { try { await loadBundle(x.id); } catch (err) {} } render(); } }, `Compare the ${sib.length} tasks`)));
+  const L = b.dla.heads.length, H = b.dla.heads[0].length, strong = got.map(g => { const mx = maxAbs(g.dla.heads); return g.dla.heads.map(row => row.map(v => Math.abs(v) >= 0.2 * mx)); });
+  const me = got.indexOf(b), count = (l, h) => strong.reduce((a, st) => a + (st[l][h] ? 1 : 0), 0), cells = [], tally = { all: 0, some: 0, mine: 0, other: 0 };
+  for (let l = L - 1; l >= 0; l--) { cells.push(el("div", { class: "lab" }, "L" + l));
+    for (let h = 0; h < H; h++) { const c = count(l, h), mineOn = me >= 0 && strong[me][l][h], kind = c === 0 ? "none" : c === got.length ? "all" : mineOn && c === 1 ? "mine" : mineOn ? "some" : "other"; if (kind !== "none") tally[kind]++;
+      const who = got.map((g, i) => strong[i][l][h] ? sib[i].title.split("·").pop().trim() : null).filter(Boolean);
+      cells.push(el("div", { class: "cell", style: `height:16px;min-width:12px;display:flex;align-items:center;justify-content:center;font-size:9px;background:${kind === "all" ? "var(--ink)" : kind === "some" ? "var(--accent)" : kind === "mine" ? "var(--pos)" : kind === "other" ? "var(--line)" : "transparent"};color:${kind === "all" ? "var(--bg)" : kind === "some" ? "var(--accent-ink)" : "var(--ink)"};border:1px solid ${kind === "none" ? "var(--line)" : "transparent"}`, title: `head ${l}.${h}: ${who.length ? "strong in " + who.join("; ") : "not strong in any task"}` }, kind === "all" ? "●" : kind === "some" ? c : "")); } }
+  const sw = (bg, txt) => el("span", { style: "display:inline-flex;align-items:center;gap:5px;margin-right:12px" }, el("span", { style: `display:inline-block;width:12px;height:12px;border-radius:2px;background:${bg};border:1px solid var(--line)` }), txt), total = tally.all + tally.some + tally.mine + tally.other;
+  return panel(`Shared across tasks? · ${got.length} tasks on ${b.model.name.split("/").pop()}`, `A head counts as strong on a task when it writes at least a fifth as much as that task's strongest head. Tasks compared: ${sib.map(x => x.title.split("·").pop().trim()).join("; ")}.`,
+    el("div", { class: "scroll" }, el("div", { class: "heat", style: `grid-template-columns:auto repeat(${H},minmax(12px,1fr));max-width:${Math.max(280, 30 + H * 34)}px` }, cells)),
+    el("div", { class: "legend", style: "flex-wrap:wrap" }, sw("var(--ink)", `strong in all ${got.length} tasks (${tally.all})`), sw("var(--accent)", `strong in this and another (${tally.some})`), sw("var(--pos)", `this task only (${tally.mine})`), sw("var(--line)", `other tasks only (${tally.other})`)),
+    el("div", { class: "note" }, total ? `${tally.all} of the ${total} heads that matter anywhere ${tally.all === 1 ? "matters" : "matter"} in every task${tally.all ? ": a shared answer-writing core" : ""}. ${tally.mine} ${tally.mine === 1 ? "is" : "are"} specific to this task.` + (tally.all === 0 ? " Here each task is written by its own heads." : "") : "No head stands out on any task."));
 }
 function mapGallery(b) {
   const sweeps = S.index.filter(x => x.kind === "sweep"), have = sweeps.filter(x => S.cache[x.id]);
