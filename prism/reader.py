@@ -246,7 +246,7 @@ def universal_features(got: dict, bins: int = BINS) -> torch.Tensor:
     return torch.nn.functional.interpolate(f.transpose(1, 2), size=bins, mode="linear", align_corners=True).transpose(1, 2)
 
 
-def cross_model(runs: list, data: list, seed: int = 0, early_bins: int = 9, epochs: int = 120) -> dict:
+def cross_model(runs: list, data: list, seed: int = 0, early_bins: int = BINS, epochs: int = 120) -> dict:
     """Leave one model out: train a single reader on the universal features of the other models, test it on a model
     it has never seen. ``runs`` is a list of ``dict(name=..., got=collect(...))``."""
     ti = {n: i for i, n in enumerate(NAMES)}

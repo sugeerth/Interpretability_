@@ -144,5 +144,10 @@
   "id": "bench",
   "title": "Benchmarks",
   "kind": "bench"
+ },
+ {
+  "id": "reader",
+  "title": "Activation reader",
+  "kind": "reader"
  }
 ]

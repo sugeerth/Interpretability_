@@ -22,6 +22,20 @@ Measured here:
 | One unit inside one expert | Granite MoE, indirect object: switching off unit 279 of layer-22 expert 15 alone raises the answer's probability from 0.46 to 0.95. |
 | Council | 3 judges + chair on that example: 27 of 29 claims pass the grounding check; verdict 6 supported, 2 partly, 0 unsupported. |
 
+### 2026-12-02 (later): a learned reader of activations, tool calls across models, large layouts
+
+Method references: [LatentQA](https://arxiv.org/abs/2412.08686) and [Activation Oracles](https://arxiv.org/abs/2512.15674) train a decoder model to answer questions about activations. The reader here is a far smaller version of that idea (a 2-layer transformer with fixed questions).
+
+| Question | Result (held-out wordings, 99 requests per model) |
+|---|---|
+| Does a reader of the first three quarters of the model know the right tool? | Qwen2.5-0.5B 76%, Llama 3.2 1B 84%, SmolLM2-360M 92%; shuffled-label controls 32-44%. |
+| Does adding its opinion to the model's own scores help? | Yes on all three: 77 to 84%, 75 to 86%, 62 to 91%. Second steps of two-step tasks: 37 to 80%, 40 to 83%, 53 to 100%. Guidance also broke 6, 3 and 2 calls that were right. |
+| Can it name the tool planned next, at the first decision? | 60%, 37%, 67% against 33% chance. But a probe trained on wordings that name the first step first scores 27%, 33%, 40% on wordings that name the second step first: at chance. What is read is mostly word order, not an order-independent plan. |
+| Does one reader transfer to a model it has never seen (model-independent signals)? | No. It is worse than the unseen model's own choice in all three folds (55/66/42% vs 69/69/63%) and guidance does not help reliably. Two training models are not enough, and the shared signals are thin. |
+| Tool calls on seven chat models | Right tool on 11-12 of 12 single requests everywhere, equations exact. Of 9 wrong calls (mostly second steps), 5 are repaired by switching off one part. |
+| Large layouts without weights | 15 of 21 pass, Kimi K3 (text backbone), GLM-5.3, DeepSeek-V3.2, MiniMax M3, gpt-oss and Qwen3.8 among them. |
+| Attribution benchmark, 15 examples on 10 models | Relevance propagation reaches 97% of the exact method's deletion score; integrated gradients 59%; gradient x input 47%, below random order (49%). |
+
 ## 2026-12-01 (later) — mixture-of-experts and newer architectures (no new survey)
 
 | Model | Task | Components sum vs model output | Notes |
