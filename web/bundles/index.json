@@ -63,20 +63,23 @@
   "id": "granite-moe-capital",
   "title": "Granite 3.0 MoE (1B, 32 experts) \u00b7 Eiffel Tower \u2192 Paris",
   "kind": "sweep",
-  "model": "ibm-granite/granite-3.0-1b-a400m-base"
+  "model": "ibm-granite/granite-3.0-1b-a400m-base",
+  "analyst": true
  },
  {
   "id": "granite-moe-ioi",
   "title": "Granite 3.0 MoE (1B, 32 experts) \u00b7 indirect object",
   "kind": "sweep",
   "model": "ibm-granite/granite-3.0-1b-a400m-base",
-  "council": true
+  "council": true,
+  "analyst": true
  },
  {
   "id": "m-qwen35-08b-base",
   "title": "Qwen3.5-0.8B-Base \u00b7 indirect object",
   "kind": "sweep",
-  "model": "Qwen/Qwen3.5-0.8B-Base"
+  "model": "Qwen/Qwen3.5-0.8B-Base",
+  "analyst": true
  },
  {
   "id": "m-smollm2-135m",

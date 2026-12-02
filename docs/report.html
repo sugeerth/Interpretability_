@@ -69,6 +69,7 @@ footer { border-top: 1px solid var(--rule); padding-top: 12px; color: var(--mute
         <tr><td>Decisions</td><td>Why this tool call; if wrong, which parts pushed it and what single change repairs it</td><td><code>prism scan</code></td></tr>
         <tr><td>Training</td><td>Under LoRA and RL: which weights move, which calls get fixed or broken, what the tuning left behind</td><td><code>build_tuning.py</code></td></tr>
         <tr><td>Reader</td><td>A small transformer that reads activations and guides the model's choice</td><td><code>build_reader.py</code></td></tr>
+        <tr><td>Analyst</td><td>An agent (planner, tools, gateway, memory, trace) that turns each explanation into a test and runs it within a budget</td><td><code>prism analyst</code></td></tr>
         <tr><td>Council</td><td>Three LLM judges and a chair explain the measurements; every claim is checked mechanically</td><td><code>/api/council</code></td></tr>
       </table></div>
 
@@ -80,7 +81,8 @@ footer { border-top: 1px solid var(--rule); padding-top: 12px; color: var(--mute
         <li><b>Vendor family is a weak guide to internals.</b> Same-family models are barely more alike than strangers (<span class="num">0.14</span> vs <span class="num">−0.05</span>). The closest pair is the two hybrids, Qwen3.5 and LFM3 (<span class="num">0.81</span>), from different vendors.</li>
         <li><b>Tool calls are exact sums, and errors are often local.</b> Seven chat models pick the right tool on 11–12 of 12 single requests. Of 9 wrong calls, <span class="num">5</span> are repaired by switching off one part.</li>
         <li><b>A learned reader improves the agent.</b> Adding its opinion to the model's own scores lifts held-out tool accuracy <span class="num">77→89%</span>, <span class="num">75→84%</span>, <span class="num">62→82%</span> on three models, mostly on second steps.</li>
-        <li><b>Supervised tuning fixes what RL does not.</b> On the mixture-of-experts agent, rank-4 LoRA (445k trainable numbers) takes held-out accuracy <span class="num">72.5→92.5%</span> and second steps <span class="num">38→100%</span>. Reinforcement from the same start reaches <span class="num bad">77.5%</span> and over-calls one tool (false positives <span class="num bad">2→7</span>). In both, the router adapters move most, in layers 18–22, and about <span class="num">7%</span> of chosen experts change.</li>
+        <li><b>Supervised tuning fixes what RL does not.</b> On the mixture-of-experts agent, rank-4 LoRA (445k trainable numbers) takes held-out accuracy <span class="num">72.5→92.5%</span> and second steps <span class="num">38→100%</span>. Reinforcement from the same start reaches <span class="num bad">77.5%</span> and over-calls one tool (false positives <span class="num bad">2→7</span>). In both, the router adapters move most, in layers 18–22, and about <span class="num">7%</span> of chosen experts change. Side effects of the supervised run are small: loss on ordinary text rises by <span class="num">0.015</span>, and wrong calls made with over 90% confidence drop from <span class="num">9 to 0</span>.</li>
+        <li><b>An agent can test explanations, not just state them.</b> The analyst turns each credited part into a switch-it-off test. On Qwen3.5 and Granite, <span class="num">15 of 20</span> claims were confirmed, 3 were weaker than the exact sum predicted, and <span class="num bad">2 were refuted</span>: parts credited as helping that hurt when removed.</li>
         <li><b>LLM judges can be held to the evidence.</b> On the Granite example, <span class="num">27 of 29</span> council claims pass the mechanical check that every cited fact exists and every quoted number appears in it.</li>
       </ol>
     </section>
@@ -93,6 +95,7 @@ footer { border-top: 1px solid var(--rule); padding-top: 12px; color: var(--mute
         <li><b>Real large models.</b> Layout checks use random weights. GPU loading is written and not run; nothing here measures Kimi or GLM themselves.</li>
         <li><b>Image generation.</b> Diffusion models are not supported; nothing here applies to them yet.</li>
         <li><b>Small circuits.</b> Keeping 90% of a behaviour takes <span class="num">8–22%</span> of a model's parts on every model tried, so there is no compact wiring diagram to show.</li>
+        <li><b>Reading what a fine-tune did from the model alone.</b> The activation-difference read-out named none of the tuned behaviour here (0 of 40 words), unlike the published result on narrower fine-tunes.</li>
         <li><b>Scale of evidence.</b> Tuning runs are 30 steps and 40 test requests; the council was run once; agent tasks use four tools.</li>
       </ul>
 
@@ -100,7 +103,7 @@ footer { border-top: 1px solid var(--rule); padding-top: 12px; color: var(--mute
       <ul>
         <li><a href="https://arxiv.org/abs/2508.21258">Relevance patching</a> replaces gradients with relevance-propagation coefficients at the same cost. <span class="tag in">used</span></li>
         <li><a href="https://arxiv.org/abs/2412.08686">LatentQA</a> and <a href="https://arxiv.org/abs/2512.15674">Activation Oracles</a> (ICML 2026) train a model to answer questions about activations. <span class="tag in">small version</span></li>
-        <li><a href="https://arxiv.org/abs/2510.13900">Narrow fine-tuning leaves readable traces</a> in activation differences (ICLR 2026). <span class="tag in">used</span></li>
+        <li><a href="https://arxiv.org/abs/2510.13900">Narrow fine-tuning leaves readable traces</a> in activation differences (ICLR 2026). <span class="tag no">tried, did not reproduce</span></li>
         <li><a href="https://neurips.cc/virtual/2026/poster/154446">LoRA's effect is sparse across layers and parts</a> (NeurIPS 2026); <a href="https://arxiv.org/abs/2502.11812">circuits keep nodes, change edges</a> under fine-tuning. <span class="tag in">measured here</span></li>
         <li><a href="https://arxiv.org/abs/2606.26474">RL-induced tool use traced to one crosscoder feature</a> (ICML 2026 workshop). <span class="tag no">not yet</span></li>
         <li>Are experts specialists? <a href="https://arxiv.org/abs/2604.02178">Yes, at expert level</a> versus <a href="https://arxiv.org/abs/2604.09780">routing reflects geometry</a>. Our Granite profiles (a small corpus) lean toward the second. <span class="tag in">measured here</span></li>
@@ -119,7 +122,7 @@ footer { border-top: 1px solid var(--rule); padding-top: 12px; color: var(--mute
 
   <footer>
     <span>Live demo: <a href="https://sugeerth.github.io/prism/">sugeerth.github.io/prism</a></span>
-    <span>Code: <a href="https://github.com/sugeerth/Interpretability_/pull/1">draft pull request</a>, 62 tests</span>
+    <span>Code: <a href="https://github.com/sugeerth/Interpretability_/pull/1">draft pull request</a>, 63 tests</span>
     <span>Every number above was measured in this project; none is quoted from a paper.</span>
   </footer>
 </div>
