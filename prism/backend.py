@@ -94,7 +94,7 @@ class WhiteBoxModel:
         b0 = self.blocks[0]
         # The sequence mixer of a block. Newer models interleave attention with other mixers (Qwen3.5's gated
         # delta net "linear attention", LFM's short convolutions): each is read at the same sites as attention.
-        self._attn = lambda b: _first(b, ["attn", "self_attn", "attention", "self_attention", "linear_attn", "conv"])
+        self._attn = lambda b: _first(b, ["attn", "self_attn", "attention", "self_attention", "linear_attn", "conv", "sparse_attn", "indexed_attn", "attn_hc"])
         self._mlp = lambda b: _first(b, ["mlp", "feed_forward", "ffn", "block_sparse_moe", "moe"])
         self._attn_proj = lambda b: _first(self._attn(b), ["c_proj", "o_proj", "out_proj", "dense", "attention.out_proj"])
         self._mlp_proj = lambda b: _first(self._mlp(b), ["c_proj", "down_proj", "fc2", "dense_4h_to_h", "w2"])
@@ -120,19 +120,40 @@ class WhiteBoxModel:
         # mlp_out == neurons @ mlp_proj_matrix holds exactly and every neuron-level method applies unchanged.
         self.resid_mult = float(getattr(cfg, "residual_multiplier", 1.0) or 1.0)     # block outputs are scaled by this before being added
         self.logit_scale = float(getattr(cfg, "logits_scaling", 1.0) or 1.0)         # logits are divided by this
+        if any(self._attn(b) is None or self._mlp(b) is None for b in self.blocks):
+            bad = next(b for b in self.blocks if self._attn(b) is None or self._mlp(b) is None)
+            raise ValueError(f"block layout not recognised in {type(model).__name__}: children are {[n for n, _ in bad.named_children()]}")
         ex = getattr(self._mlp(b0), "experts", None)
-        self.is_moe = ex is not None and hasattr(ex, "down_proj") and hasattr(ex, "gate_up_proj")
+        def known_moe(b):                       # the Granite / Mixtral expert layout: gate_up_proj [E, 2I, d], down_proj [E, d, I], no biases
+            e = getattr(self._mlp(b), "experts", None)
+            return (hasattr(e, "down_proj") and hasattr(e, "gate_up_proj") and e.gate_up_proj.dim() == 3 and e.gate_up_proj.shape[-1] == self.d_model
+                    and e.down_proj.shape[1] == self.d_model and not any("bias" in n for n, _ in e.named_parameters())
+                    and len(list(self._mlp(b).children())) == 2)          # router + experts only: no shared expert on the side
+        self.is_moe = all(known_moe(b) for b in self.blocks) and len({tuple(self._mlp(b).experts.down_proj.shape) for b in self.blocks}) == 1
+        dense = [self._mlp_proj(b) for b in self.blocks]
+        uniform_dense = all(d is not None for d in dense) and len({_in_out_matrix(d).shape[0] for d in dense}) == 1 and not any(hasattr(self._mlp(b), "experts") for b in self.blocks)
+        # Anything else (dense and expert layers mixed, expert layouts not known unit by unit): each feed-forward layer is
+        # read through its *output coordinates* instead of its hidden units. Every sum stays exact; what is lost is the
+        # per-hidden-unit view inside those layers.
+        self.coarse_mlp = not self.is_moe and not uniform_dense
         self._router = lambda b: next(c for n, c in self._mlp(b).named_children() if n != "experts")
         if self.is_moe:
             self.n_experts, self.d_expert = ex.down_proj.shape[0], ex.down_proj.shape[2]
             self.top_k = getattr(cfg, "num_experts_per_tok", None)
             self.d_mlp = self.n_experts * self.d_expert
+        elif self.coarse_mlp:
+            self.d_mlp = self.d_model
         else:
             self.d_mlp = _in_out_matrix(self._mlp_proj(b0)).shape[0]
-        self.d_z = _in_out_matrix(self._attn_proj(b0)).shape[0]
-        widths = {_in_out_matrix(self._attn_proj(b)).shape[0] for b in self.blocks}
-        if len(widths) != 1 or self.d_z % self.n_heads:
-            raise ValueError(f"sequence mixers of different widths in one model ({sorted(widths)}) are not supported yet")
+        projs = [self._attn_proj(b) for b in self.blocks]
+        widths = {_in_out_matrix(p).shape[0] for p in projs if p is not None and getattr(p, "weight", None) is not None and p.weight.dim() == 2}
+        # Same fallback for the sequence mixers: when a mixer has no single output projection (low-rank or grouped
+        # outputs) or mixers differ in width, "heads" become equal groups of the mixer's output coordinates.
+        self.coarse_attn = any(p is None or getattr(p, "weight", None) is None or p.weight.dim() != 2 for p in projs) or len(widths) != 1 \
+            or next(iter(widths)) % self.n_heads != 0
+        if self.coarse_attn and self.d_model % self.n_heads:
+            raise ValueError(f"cannot split {self.d_model} output coordinates into {self.n_heads} groups")
+        self.d_z = self.d_model if self.coarse_attn else next(iter(widths))
 
     # ------------------------------------------------------------------ load
     @classmethod
@@ -157,7 +178,9 @@ class WhiteBoxModel:
         return dict(name=self.name, n_layers=self.n_layers, n_heads=self.n_heads, d_model=self.d_model,
                     d_mlp=self.d_mlp, **(dict(moe=dict(n_experts=self.n_experts, top_k=self.top_k, d_expert=self.d_expert)) if self.is_moe else {}), n_params=sum(p.numel() for p in self.model.parameters()),
                     arch=type(self.model).__name__, access="open-weights",
-                    **(dict(layer_types=self.layer_types) if self.is_hybrid else {}))
+                    **(dict(layer_types=self.layer_types) if self.is_hybrid else {}),
+                    **(dict(mlp_units="output coordinates") if self.coarse_mlp else {}),
+                    **(dict(head_units="groups of output coordinates") if self.coarse_attn else {}))
 
     # ---------------------------------------------------------------- tokens
     def encode(self, text: str) -> torch.Tensor:
@@ -339,7 +362,15 @@ class WhiteBoxModel:
         for l, b in enumerate(self.blocks):
             if "resid_pre" in sites_used:
                 handles.append(b.register_forward_pre_hook(pre_block(l), with_kwargs=True))
-            if "z" in sites_used:
+            if "z" in sites_used and self.coarse_attn:
+                def coarse_z(mod, args, res, l=l):
+                    is_tuple = isinstance(res, tuple)
+                    t = edit("z", l, res[0] if is_tuple else res)
+                    if "z" in want:
+                        keep(out.z, t)
+                    return (t,) + tuple(res[1:]) if is_tuple else t
+                handles.append(self._attn(b).register_forward_hook(coarse_z))
+            elif "z" in sites_used:
                 handles.append(self._attn_proj(b).register_forward_pre_hook(pre_proj("z", l, out.z)))
             if self.is_moe and sites_used & {"neurons", "moe", "moe_weights"}:
                 stash = {}
@@ -347,6 +378,14 @@ class WhiteBoxModel:
                 handles.append(self._router(b).register_forward_hook(moe_router(l, b, stash)))
                 if ("neurons", l) in by:
                     handles.append(self._mlp(b).register_forward_hook(moe_rebuild(l, stash)))
+            elif self.coarse_mlp and "neurons" in sites_used:
+                def coarse(mod, args, res, l=l):
+                    is_tuple = isinstance(res, tuple)
+                    t = edit("neurons", l, res[0] if is_tuple else res)
+                    if "neurons" in want:
+                        keep(out.neurons, t)
+                    return (t,) + tuple(res[1:]) if is_tuple else t
+                handles.append(self._mlp(b).register_forward_hook(coarse))
             elif "neurons" in sites_used:
                 handles.append(self._mlp_proj(b).register_forward_pre_hook(pre_proj("neurons", l, out.neurons)))
             for site, mod, pn, store, scales in (("attn_out", self._attn(b), self._attn_post(b), out.attn_out, out.attn_scale),
@@ -434,12 +473,14 @@ class WhiteBoxModel:
         return out if sc is None else out * sc.unsqueeze(-2)
 
     def attn_proj_matrix(self, layer: int) -> torch.Tensor:
+        if self.coarse_attn:
+            return torch.eye(self.d_model, device=self.device, dtype=next(self.model.parameters()).dtype)
         return _in_out_matrix(self._attn_proj(self.blocks[layer]))    # [H*d_head, d]
 
     def mlp_in_matrix(self, layer: int) -> Optional[torch.Tensor]:
         """Input weights of the MLP neurons as [d, d_mlp], or None if the layout is not recognised
         (gated MLPs have two input projections; the ungated one is returned)."""
-        if self.is_moe:
+        if self.is_moe or self.coarse_mlp:
             return None
         mod = _first(self._mlp(self.blocks[layer]), ["c_fc", "up_proj", "fc1", "dense_h_to_4h", "fc_in"])
         return None if mod is None else _in_out_matrix(mod)
@@ -448,4 +489,6 @@ class WhiteBoxModel:
         if self.is_moe:                                               # experts' output weights stacked: [E * d_expert, d]
             dp = self._mlp(self.blocks[layer]).experts.down_proj      # [E, d, d_expert]
             return dp.permute(0, 2, 1).reshape(-1, dp.shape[1])
+        if self.coarse_mlp:                                           # units are the layer's output coordinates
+            return torch.eye(self.d_model, device=self.device, dtype=next(self.model.parameters()).dtype)
         return _in_out_matrix(self._mlp_proj(self.blocks[layer]))     # [d_mlp, d]

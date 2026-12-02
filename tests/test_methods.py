@@ -314,3 +314,15 @@ def test_health_scan(model):
     finally:
         with torch.no_grad():
             w.weight[:, :5] = old_w; w.bias[:5] = old_b
+
+
+def test_layouts_of_large_model_families_without_weights():
+    """Toy-size random copies of frontier layouts (expert layers mixed with dense ones, low-rank attention, gated
+    delta nets, attention sinks) satisfy the same identities. Configs are built locally: no network."""
+    import transformers as T
+    from prism.compat import check_model, report, shrink_config, toy_model
+    for cls in ("DeepseekV3Config", "GptOssConfig", "Qwen3_5TextConfig", "Glm4MoeConfig", "KimiLinearConfig"):
+        cfg = shrink_config(getattr(T, cls)())
+        m = toy_model(cfg, cls)
+        res = check_model(m.name, prompt="the layout check prompt", model=m)
+        assert res["ok"], report(res)

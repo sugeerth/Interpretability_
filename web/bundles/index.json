@@ -134,5 +134,15 @@
   "id": "health",
   "title": "Health probe",
   "kind": "health"
+ },
+ {
+  "id": "layouts",
+  "title": "Large models: layout checks",
+  "kind": "layouts"
+ },
+ {
+  "id": "bench",
+  "title": "Benchmarks",
+  "kind": "bench"
  }
 ]

@@ -38,6 +38,7 @@ def main(argv=None) -> int:
     ck = sub.add_parser("check", help="verify that every method holds on a Hugging Face causal LM")
     ck.add_argument("models", nargs="+", help="model ids, e.g. HuggingFaceTB/SmolLM2-135M")
     ck.add_argument("-o", "--out", help="write the JSON results here")
+    ck.add_argument("--layout", action="store_true", help="check the architecture only: config from the Hub, toy-size random weights (for models too large to load)")
     sc = sub.add_parser("scan", help="the whole examination of one model: self-check, health probe, sweep, tool calls, council")
     sc.add_argument("model"); sc.add_argument("--prompt"); sc.add_argument("--target"); sc.add_argument("--contrast"); sc.add_argument("--corrupt")
     sc.add_argument("-o", "--out", help="write the full JSON report here")
@@ -69,10 +70,10 @@ def main(argv=None) -> int:
         return 0
     if a.cmd == "check":
         import json
-        from .compat import check_model, report
+        from .compat import check_model, check_structure, report
         res = []
         for name in a.models:
-            res.append(check_model(name)); print(report(res[-1]), flush=True)
+            res.append(check_structure(name) if a.layout else check_model(name)); print(report(res[-1]), flush=True)
         if a.out:
             open(a.out, "w").write(json.dumps(res, indent=1))
         return 0 if all(x["ok"] for x in res) else 1

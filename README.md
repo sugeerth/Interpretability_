@@ -115,6 +115,30 @@ Every expert unit is also an ordinary neuron (`expert e · unit j`), so neuron p
 Known limit: automatic circuit discovery is weak on the newer models (the found circuit keeps 4–15% of the behaviour on
 Llama 3.2, Qwen3 and Granite, against about 90% on GPT-2); the per-component results above do not depend on it.
 
+### Models too large to load: layout checks without weights
+
+```bash
+prism check --layout moonshotai/Kimi-K3 zai-org/GLM-5.3 openai/gpt-oss-120b
+```
+
+Reads only the configuration file, builds a toy-size random-weight copy with the same layout using the library's
+built-in class (a repository's own code is never run), and runs the same adds-up checks. 15 of 21 large open models
+pass: Kimi K3 and K3.1-Pro (text backbone), Kimi K2.5, K2.6 and Kimi-Linear, GLM-5.3 and GLM-4.7, DeepSeek-V3.2,
+MiniMax M3 and M2.7, Qwen3.8 and the Qwen3.5 MoE, gpt-oss 20B and 120B, Granite 4.2. Not yet: DeepSeek-V4 (hash-routed
+experts), Mistral Large 4, GLM-5.3-Flash, Llama 4, Gemma 4, ERNIE 5.5; each with its reason in the Models tab.
+A pass means the architecture is read correctly. It says nothing about what the real model computes; that needs the
+weights and a GPU (`PRISM_DTYPE=bfloat16 PRISM_DEVICE_MAP=auto`), which has not been run.
+
+Where a model mixes dense and expert feed-forward layers, or its attention has no single output projection, units
+fall back to output coordinates (and heads to groups of them). Sums stay exact; the per-hidden-unit view is lost there.
+
+### Benchmarks
+
+`scripts/build_benchmark.py` gathers the comparable numbers from every stored result (Models tab, bottom). Across 15
+examples on 10 models, relevance propagation recovers 97% of the exact method's deletion score and is the best cheap
+attribution on 10 of 15; integrated gradients 59%; gradient x input 47%, below random order (49%). `prism bench`
+scores discovered circuits against the published ones on GPT-2; `prism fleet` health-probes many models side by side.
+
 ## Attribution, graded
 
 `prism/attribution.py` runs five ways of crediting the input tokens (exact token swaps, relevance propagation,

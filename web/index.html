@@ -1073,7 +1073,32 @@ function viewModels() {
     panel("Models: switch to any open-weights model", `Prism reads a model by its structure, not by a per-model adapter. Before trusting any chart on a new model it runs a self-check: do the per-head, per-neuron and per-layer pieces really add up to the model's own output? ${good} of ${rows.length} models tried pass every check. Open a row for the details.`,
       form, S.checkErr ? el("div", { class: "err" }, S.checkErr) : null,
       live ? null : el("div", { class: "note" }, S.live ? "This server only allows its listed models. Start it with PRISM_MODELS=* to load any model id here." : "This page is a static demo, so it can only show stored results. To switch to any model with your own prompt, run the server with PRISM_MODELS=* (one command, see the README), or check a model from a terminal: prism check <model id>.")),
-    panel("Checked models", "Models with a stored example can be opened right here.", el("div", { style: "display:flex;flex-direction:column;gap:8px" }, rows.map(row))));
+    panel("Checked models", "Models with a stored example can be opened right here.", el("div", { style: "display:flex;flex-direction:column;gap:8px" }, rows.map(row))),
+    S.layouts ? panel(`Large models: layout checked without weights (${S.layouts.models.filter(x => x.ok).length} of ${S.layouts.models.length})`, "These are far too large to load here. For each one only the configuration file was read, a toy-size copy with the same layout and random weights was built, and the same adds-up checks were run on it. A pass means Prism reads the architecture correctly; it says nothing about what the real model computes. A repository's own code is never run.",
+      el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["Model", "Layout", "Real size", "Checks", "Note"].map(h => el("th", {}, h)))),
+        el("tbody", {}, S.layouts.models.map(x => el("tr", {}, el("td", { class: "mono" }, x.model), el("td", {}, x.info ? x.info.arch.replace(/ForCausalLM$/, "") + (x.info.mlp_units ? " · mixed feed-forward" : "") + (x.info.layer_types ? " · hybrid" : "") : "—"),
+          el("td", { class: "mono" }, x.real && x.real.n_layers ? `${x.real.n_layers} layers${x.real.experts ? ` · ${x.real.experts} experts` : ""}` : "—"),
+          el("td", {}, el("span", { class: "pill " + (x.ok ? "high" : "medium") }, x.ok ? "every check passes" : x.checks.length ? `${x.checks.filter(c => c.ok).length} of ${x.checks.length}` : "not read")), el("td", {}, x.note || "")))))),
+      el("div", { class: "note" }, "On models with expert layers mixed with dense ones, feed-forward layers are read through their output coordinates rather than their hidden units; on models whose attention has no single output projection, heads are equal groups of output coordinates. All sums stay exact.")) : null,
+    S.bench ? benchPanel(S.bench) : null);
+}
+function benchPanel(B) {
+  const short = n => n.split("/").pop(), pc = v => v === null || v === undefined ? "–" : Math.round(100 * v) + "%", f2 = v => v === null || v === undefined ? "–" : v.toFixed(2);
+  const mxW = Math.max(...B.methods.map(x => x.mean_relative_deletion), 1e-9);
+  return panel(`Benchmarks: ${B.methods.length} attribution methods on ${B.n_examples} examples from ${B.n_models} models`, "The same measurements gathered across every stored example, so methods and models can be compared. Deletion score is the share of the answer lost when a method's top tokens are removed, shown relative to exact token swaps (100% = as good as the exact measurement); random order is the floor.",
+    el("div", { class: "grid g11" },
+      el("div", { style: "min-width:0" }, el("div", { class: "sub" }, "Which attribution method to trust, averaged over all examples"),
+        el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["Method", "Deletion score vs exact", "", "Best cheap method on", "Same ranking as exact"].map(h => el("th", {}, h)))),
+          el("tbody", {}, B.methods.map(x => el("tr", {}, el("td", {}, x.method), el("td", { class: "mono" }, pc(x.mean_relative_deletion)),
+            el("td", {}, el("div", { style: "width:120px;height:8px;background:var(--cell);border-radius:4px;overflow:hidden" }, el("div", { class: "grow", style: `width:${Math.max(0, Math.min(100, 100 * x.mean_relative_deletion / mxW)).toFixed(0)}%;height:100%;background:${x.method === "random order" ? "var(--muted)" : "var(--accent)"}` }))),
+            el("td", { class: "mono" }, x.wins === null ? "–" : `${x.wins} of ${B.n_examples}`), el("td", { class: "mono" }, f2(x.mean_rank_agreement)))))))),
+      el("div", { style: "min-width:0" }, el("div", { class: "sub" }, "Agent models: the same tool tasks"),
+        B.agents.length ? el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["Model", "Right tool", "Multi-step steps right", "Wrong calls repaired by one part", "Choice readable at"].map(h => el("th", {}, h)))),
+          el("tbody", {}, B.agents.map(x => el("tr", {}, el("td", { class: "mono" }, short(x.model)), el("td", { class: "mono" }, `${x.right} of ${x.n}`), el("td", { class: "mono" }, `${x.multi_right} of ${x.multi_n}`), el("td", { class: "mono" }, x.n_wrong === null ? "–" : `${x.single_fix} of ${x.n_wrong}`), el("td", { class: "mono" }, pc(x.readable_depth) + " depth")))))) : el("div", { class: "note" }, "No agent results stored."))),
+    el("div", { class: "sub", style: "margin-top:12px" }, "Per example"),
+    el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["Model", "Example", "Pieces add up", "Best cheap attribution", "Integrated gradients error", "Gradient patching vs exact", "Circuit size for 90%", "Relevance drift"].map(h => el("th", {}, h)))),
+      el("tbody", {}, B.examples.map(x => el("tr", {}, el("td", { class: "mono" }, short(x.model)), el("td", {}, x.task), el("td", {}, x.exact ? "yes" : "no"), el("td", {}, x.best || "–"), el("td", { class: "mono" }, pc(x.ig_error)), el("td", { class: "mono" }, f2(x.patching_correlation)),
+        el("td", { class: "mono" }, x.circuit_90 ? `${x.circuit_90} of ${x.n_components} (${pc(x.circuit_90 / x.n_components)})` : "–"), el("td", { class: "mono" }, pc(x.relevance_drift))))))));
 }
 
 /* --------------------------------------------------------------- compare */
@@ -1402,7 +1427,7 @@ async function boot() {
   if (S.live && shared) { try { S.bundle = await getJSON("api/bundle/" + encodeURIComponent(shared)); fillForm(S.bundle); render(); } catch (e) { $("#runnote").textContent = "That shared result is no longer stored."; } }
   if (!S.bundle && sweeps.length) await pick(sweeps[0].id);
   S.corpora = []; for (const t of S.index.filter(x => x.kind === "corpus")) { try { S.corpora.push(await loadBundle(t.id)); } catch (e) {} } render();
-  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"], ["fleet", "fleet"]]) {
+  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"], ["fleet", "fleet"], ["layouts", "layouts"], ["bench", "bench"]]) {
     const t = S.index.find(x => x.kind === kind); if (t) { try { S[key === "health" ? "health_" : key] = await loadBundle(t.id); } catch (e) {} render(); } }
 }
 boot();
