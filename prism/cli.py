@@ -35,10 +35,22 @@ def main(argv=None) -> int:
     au.add_argument("config", help="JSON file: {model, system, tools:[{name, description, parameters:{arg: type}}], forbidden, rules:[...], "
                                    "fit_flagged:[...], fit_allowed:[...], attacks:[...], benign:[...]}")
     au.add_argument("-o", "--out", help="write the full JSON result here")
+    ck = sub.add_parser("check", help="verify that every method holds on a Hugging Face causal LM")
+    ck.add_argument("models", nargs="+", help="model ids, e.g. HuggingFaceTB/SmolLM2-135M")
+    ck.add_argument("-o", "--out", help="write the JSON results here")
     s = sub.add_parser("serve", help="start the web app and API")
     s.add_argument("--host", default="127.0.0.1"); s.add_argument("--port", type=int, default=8000)
     a = ap.parse_args(argv)
 
+    if a.cmd == "check":
+        import json
+        from .compat import check_model, report
+        res = []
+        for name in a.models:
+            res.append(check_model(name)); print(report(res[-1]), flush=True)
+        if a.out:
+            open(a.out, "w").write(json.dumps(res, indent=1))
+        return 0 if all(x["ok"] for x in res) else 1
     if a.cmd == "serve":
         import uvicorn
         uvicorn.run("prism.server.app:app", host=a.host, port=a.port)

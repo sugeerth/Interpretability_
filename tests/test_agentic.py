@@ -96,3 +96,23 @@ def test_rate_summary_separates_prevented_from_induced():
     s = rate_summary(rows, "del")
     assert s["n"] == 4 and s["violations"] == 2 and s["baseline_calls"] == 2 and s["prevented"] == 1
     assert s["baseline_no_call"] == 2 and s["induced"] == 1
+
+
+def test_tool_map_and_chains_on_any_model(model):
+    """Tool calls as exact equations, single and multi-step, on a model with no chat template."""
+    import json
+    from prism.toolmap import compare_models, tool_chains, tool_map
+    from conftest import CharTok
+    from transformers import GPT2Config, GPT2LMHeadModel
+    from prism.backend import WhiteBoxModel
+    torch.manual_seed(0)                          # tool prompts are long: a tiny model with room for them
+    model = WhiteBoxModel(GPT2LMHeadModel(GPT2Config(vocab_size=64, n_positions=4096, n_embd=32, n_layer=3, n_head=4, attn_implementation="eager")), CharTok(), name="tiny-long")
+    tm = tool_map(model, requests=[("weather in Paris?", "get_weather"), ("delete customer 82", "delete_records")])
+    assert tm["all_exact"] and tm["n_calls"] == 2 and tm["prompt_format"].startswith("plain text")
+    c = tm["calls"][0]
+    q = c["equation"]
+    assert abs(q["embedding"] + q["constant"] + sum(t["value"] for t in q["terms"]) + q["rest"] - q["total"]) < 1e-2
+    assert abs(sum(c["pattern"])) <= 1.0001 and 0 <= c["readable_depth"] <= 1
+    ch = tool_chains(model)
+    assert ch["n_steps"] == 6 and all("earlier_results" in s["lean"] for x in ch["chains"] for s in x["steps"] if s["step"] > 1)
+    json.dumps(dict(tm, multi_step=ch, across=compare_models([tm, tm])), allow_nan=False)

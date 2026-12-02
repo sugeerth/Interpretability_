@@ -80,7 +80,13 @@ class Workspace:
             stage("predictions", lambda: M.predictions(m, task))
             stage("logit_lens", lambda: M.logit_lens(m, task))
             stage("input_attribution", lambda: M.input_attribution(m, task))
+            if isinstance(b.get("input_attribution"), dict) and "replacement" in b["input_attribution"]:
+                from .attribution import attribution_suite
+                stage("attribution", lambda: attribution_suite(m, task, b["input_attribution"]))
             stage("dla", lambda: M.direct_logit_attribution(m, task))
+            if isinstance(b.get("dla"), dict):
+                from .attribution import neuron_to_prediction
+                stage("neuron_paths", lambda: neuron_to_prediction(m, task, b["dla"]["neurons"][:6]))
             for n in b["dla"]["neurons"][:8]:               # weight-level reading of the top neurons
                 prof = M.neuron_profile(m, n["layer"], n["index"], k=6)
                 n.update(reads=prof["reads"], promotes=prof["promotes"], suppresses=prof["suppresses"])
@@ -110,7 +116,7 @@ class Workspace:
                     stage("head_patching", lambda: M.head_patching(m, task, cids, candidates=cand))
                     if circuit:
                         from .circuit import discover_circuit
-                        stage("circuit", lambda: discover_circuit(m, task, cids, steps=3, n_random=3))
+                        stage("circuit", lambda: discover_circuit(m, task, cids, steps=3, n_random=3, method="auto"))
                 else:
                     b["patching"] = dict(error=f"corrupted prompt has {cids.shape[1]} tokens, clean has {task.ids.shape[1]}; "
                                                "they must match for position-wise patching")
@@ -193,6 +199,18 @@ def summarize(b: dict) -> list:
                          ", ".join(f"{l}.{h} ({v:+.2f})" for v, l, h in pos) + "; pushing against: " +
                          ", ".join(f"{l}.{h} ({v:+.2f})" for v, l, h in neg) +
                          f". Attention total {sum(d['attn']):+.2f}, MLP total {sum(d['mlp']):+.2f}."))
+    if "methods" in (b.get("attribution") or {}):
+        at = b["attribution"]
+        ms = [x for x in at["methods"] if x["method"] != "token swap (exact)"]
+        ex = next(x for x in at["methods"] if x["method"] == "token swap (exact)")
+        fl = at["flow"]
+        out.append(dict(title="Which attribution method to believe here", evidence="attribution",
+                        text=f"Deletion test (remove each method's top tokens, up to {at['deleted_per_step']}, and measure the share of the answer lost): " +
+                             ", ".join(f"{x['method']} {x['deletion_score']:.2f}" for x in sorted(ms, key=lambda x: -x["deletion_score"])) +
+                             f"; exact token swaps {ex['deletion_score']:.2f}; random order {at['random_deletion_score']:.2f}. Best cheap method on this prompt: {at['best']}. "
+                             + (f"The answer's relevance moves to the final position at layer {fl['handover_layer']}. " if fl["handover_layer"] is not None else "")
+                             + f"Layer-by-layer totals drift by at most {100 * fl['relevance']['conservation_error']:.0f}% under relevance propagation and "
+                               f"{100 * fl['gradient']['conservation_error']:.0f}% under plain gradients."))
     if "effect" in (b.get("moe") or {}):
         mo = b["moe"]
         cells = sorted(((v, l, e) for l, row in enumerate(mo["effect"]) for e, v in enumerate(row)), key=lambda x: -abs(x[0]))[:4]
@@ -205,8 +223,10 @@ def summarize(b: dict) -> list:
     if isinstance(b.get("attention"), list) and b["attention"]:
         out.append(dict(title="Where the key heads look", evidence="attention",
                         text="From the final position: " + "; ".join(
-                            f"head {a['layer']}.{a['head']} ({a['dla']:+.2f}) attends to {a['attends_to'][0]['token']!r} "
-                            f"({a['attends_to'][0]['weight']:.2f})" for a in b["attention"][:4]) + "."))
+                            (f"head {a['layer']}.{a['head']} ({a['dla']:+.2f}) attends to {a['attends_to'][0]['token']!r} "
+                             f"({a['attends_to'][0]['weight']:.2f})" if a["attends_to"] else
+                             f"unit {a['layer']}.{a['head']} ({a['dla']:+.2f}) sits in a {a.get('kind', 'non-attention')} layer, which has no attention pattern")
+                            for a in b["attention"][:4]) + "."))
     if "heads" in (b.get("head_patching") or {}):
         hp = sorted(((v, l, h) for l, row in enumerate(b["head_patching"]["heads"]) for h, v in enumerate(row) if v is not None), key=lambda x: -abs(x[0]))[:6]
         dla_top = {(l, h) for _, l, h in sorted(((abs(v), l, h) for l, row in enumerate(b["dla"]["heads"]) for h, v in enumerate(row)), reverse=True)[:6]}
@@ -234,7 +254,8 @@ def summarize(b: dict) -> list:
         f = c["faithfulness"]
         big = f["curve"][-1] if f["curve"] else None
         out.append(dict(title="Circuit (who talks to whom)", evidence="circuit",
-                        text=f"Edge attribution finds {len(c['edges'])} edges on paths from the input to the output through "
+                        text=(f"Two ways of scoring edges were tried (integrated gradients and relevance patching) and the one whose circuit measured as more faithful was kept: {c['method']}. "
+                              if c.get("method_chosen") else "") + f"Edge attribution finds {len(c['edges'])} edges on paths from the input to the output through "
                              f"{f['circuit_nodes']} of {c['n_components']} components. Strongest internal edges: " +
                              ", ".join(f"{e['src'][1:] if e['src'][0] == 'a' else e['src']}→{e['dst'][1:] if e['dst'][0] == 'a' else e['dst']} ({e['weight']:+.2f})" for e in strongest) +
                              f". Faithfulness: with only those components on clean inputs and everything else corrupted, {100 * f['value']:.0f}% of the behaviour survives" +

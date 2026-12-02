@@ -73,3 +73,72 @@ def moe_analysis(m: WhiteBoxModel, task: Task, k_neurons: int = 3, verify: int =
     return dict(n_experts=E, top_k=m.top_k, d_expert=I, layers=layers, effect=effect, usage=usage, verification=checks,
                 reconstruction_error=r(recon, 5),
                 load_balance=r(float((torch.tensor(usage).std(-1) / (torch.tensor(usage).mean(-1) + 1e-9)).mean()), 3))
+
+
+CORPUS = [
+    "The Eiffel Tower is located in the city of Paris, the capital of France.",
+    "In 1969 Neil Armstrong walked on the Moon; the mission cost about 25 billion dollars.",
+    "def add(a, b):\n    return a + b\n\nprint(add(2, 3))",
+    "She said, \"I can't believe it!\" and then laughed quietly.",
+    "Water boils at 100 degrees Celsius and freezes at 0 degrees.",
+    "When Tom and John went to the store, John gave a drink to Tom.",
+    "SELECT name, email FROM customers WHERE id = 4417;",
+    "The quick brown fox jumps over the lazy dog near the river bank.",
+    "Dr. Maria Lopez of Stanford University published the results on Monday, March 3rd.",
+    "If x = 3 and y = 4, then x^2 + y^2 = 25, so the hypotenuse is 5.",
+    "Berlin, Madrid, Rome and Lisbon are all capital cities in Europe.",
+    "He was happy, she was sad; the weather was cold but the soup was hot.",
+]
+
+
+def _kind(tok: str) -> str:
+    t = tok.strip()
+    if not t:
+        return "whitespace"
+    if t.isdigit() or any(ch.isdigit() for ch in t):
+        return "number"
+    if not any(ch.isalnum() for ch in t):
+        return "punctuation or symbol"
+    if t[0].isupper():
+        return "capitalised word"
+    return "word start" if tok[:1] in (" ", "Ġ", "▁") else "word piece"
+
+
+def expert_profiles(m: WhiteBoxModel, layers: list, texts: list = CORPUS, top_tokens: int = 8) -> dict:
+    """What does each expert take? Route a small mixed corpus and summarise, for the given layers, the
+    tokens each expert receives with the most weight and the kinds of token it is over-represented on."""
+    seen = {l: {} for l in layers}                       # layer -> expert -> list of (weight, token, kind)
+    base, n_tok = {}, 0
+    for text in texts:
+        ids = m.encode(text)
+        c = m.forward(ids, cache=["moe"])
+        toks = m.str_tokens(ids)
+        for t, tok in enumerate(toks):
+            k = _kind(tok)
+            base[k] = base.get(k, 0) + 1
+            n_tok += 1
+            for l in layers:
+                for e, w in zip(c.moe[l]["index"][0, t].tolist(), c.moe[l]["weights"][0, t].tolist()):
+                    seen[l].setdefault(e, []).append((w, tok, k))
+    out = []
+    for l in layers:
+        rows = []
+        for e in range(m.n_experts):
+            got = seen[l].get(e, [])
+            if not got:
+                rows.append(dict(expert=e, share=0.0, tokens=[], over=[]))
+                continue
+            mass = sum(w for w, _, _ in got)
+            kinds = {}
+            for w, _, k in got:
+                kinds[k] = kinds.get(k, 0.0) + w
+            over = sorted(((kinds[k] / mass) / (base[k] / n_tok), k, kinds[k] / mass) for k in kinds)[::-1]
+            best = {}
+            for w, tok, _ in sorted(got, reverse=True):
+                best.setdefault(tok, w)
+                if len(best) >= top_tokens:
+                    break
+            rows.append(dict(expert=e, share=r(len(got) / n_tok, 3), tokens=[dict(token=t, weight=r(w, 3)) for t, w in best.items()],
+                             over=[dict(kind=k, lift=r(x, 2), share=r(s, 2)) for x, k, s in over[:2] if x > 1.2]))
+        out.append(dict(layer=l, experts=rows))
+    return dict(n_tokens=n_tok, n_texts=len(texts), top_k=m.top_k, layers=out, token_kinds={k: r(v / n_tok, 3) for k, v in base.items()})

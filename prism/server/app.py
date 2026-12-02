@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import queue
 import threading
 import time
@@ -63,9 +64,26 @@ def limit(request: Request) -> None:
     q.append(now)
 
 
+ANY_MODEL = "*" in ALLOWED          # PRISM_MODELS=* lets visitors load any Hugging Face causal LM (use on a private server)
+if ANY_MODEL:
+    ALLOWED = [m for m in ALLOWED if m != "*"] or ["gpt2"]
+_MODEL_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)?$")
+
+
+def allowed(model: str) -> bool:
+    return model in ALLOWED or (ANY_MODEL and bool(_MODEL_ID.match(model)) and ".." not in model)
+
+
 def check(model: str, *prompts: Optional[str]) -> None:
-    if model not in ALLOWED:
-        raise HTTPException(400, f"model {model!r} is not enabled on this server; available: {ALLOWED}")
+    if not allowed(model):
+        raise HTTPException(400, f"model {model!r} is not enabled on this server; available: {ALLOWED}"
+                                 + ("" if ANY_MODEL else " (start the server with PRISM_MODELS=* to allow any model)"))
+    try:
+        ws.model(model)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(400, f"could not load {model!r}: {type(e).__name__}: {str(e)[:200]}")
     m = ws.model(model)
     for p in prompts:
         if p and m.encode(p).shape[1] > MAX_TOKENS:
@@ -115,9 +133,32 @@ class AgentReq(SweepReq):
 
 @app.get("/api/health")
 def health():
-    return dict(ok=True, models=ALLOWED, loaded=list(ws.models), device=ws.device, llm_agent=has_llm(),
+    return dict(ok=True, models=ALLOWED, any_model=ANY_MODEL, loaded=list(ws.models), device=ws.device, llm_agent=has_llm(),
                 openai=bool(os.environ.get("OPENAI_API_KEY")), max_tokens=MAX_TOKENS,
                 sae_layers={m: ws.sae_layers(m) for m in ALLOWED})
+
+
+@app.post("/api/council")
+def council_route(req: SweepReq, request: Request):
+    """Three LLM judges and a chair explain the sweep from its measurements (needs an API key)."""
+    limit(request)
+    check(req.model, req.prompt, req.corrupt)
+    from ..judge import council, provider_llm
+    llm = provider_llm()
+    if llm is None:
+        raise HTTPException(400, "the council needs ANTHROPIC_API_KEY or OPENAI_API_KEY on the server")
+    b = store.get_or_compute(dict(kind="sweep", **req.model_dump()), lambda: ws.sweep(
+        req.prompt, req.model, req.target or None, req.contrast or None, req.corrupt or None))
+    return cached(["council", req.model_dump()], lambda: dict(council(b, llm), judge="language model via the server's API key"))
+
+
+@app.get("/api/check/{model:path}")
+def check_route(model: str, request: Request):
+    """Self-check: does every method hold on this model? (see prism/compat.py)"""
+    limit(request)
+    check(model)
+    from ..compat import check_model
+    return cached(["check", model], lambda: check_model(model, model=ws.model(model)))
 
 
 @app.post("/api/sweep")
@@ -166,7 +207,7 @@ def dose(req: DoseReq, request: Request):
 
 @app.get("/api/atlas/{model:path}")
 def atlas_route(model: str):
-    if model not in ALLOWED:
+    if not allowed(model):
         raise HTTPException(404, "model not enabled")
     from ..atlas import atlas
 

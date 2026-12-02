@@ -148,7 +148,12 @@ def direct_logit_attribution(m: WhiteBoxModel, task: Task, top_neurons: int = 25
     heads = torch.stack([(c.z[l][0, -1] * (m.attn_proj_matrix(l) @ da(l))).view(H, -1).sum(-1) for l in range(m.n_layers)])
     neuron = torch.stack([c.neurons[l][0, -1] * (m.mlp_proj_matrix(l) @ dm(l)) for l in range(m.n_layers)])   # [L,d_mlp]
     top = neuron.abs().flatten().topk(top_neurons).indices
+    # a bias in the final norm adds the same amount whatever the components do; reported so the books balance
+    nb = getattr(m.final_norm, "bias", None)
+    w = task.readout_weights(c.logits[0, -1])
+    const = float(nb @ (sum(v * m.W_U()[t] for t, v in w.items()) / m.logit_scale)) if nb is not None else 0.0
     return dict(
+        constant=r(const),
         embed=r(float(embed)), attn=r(attn), mlp=r(mlp), heads=r(heads, 3),
         neurons=[dict(layer=int(i // m.d_mlp), index=int(i % m.d_mlp), dla=r(float(neuron.flatten()[i])),
                       act=r(float(c.neurons[int(i // m.d_mlp)][0, -1, int(i % m.d_mlp)]))) for i in top],
@@ -367,6 +372,9 @@ def attention_patterns(m: WhiteBoxModel, task: Task, heads: list) -> list:
     out = []
     for l, h in heads:
         row = c.attn[l][0, h, -1]
+        if m.layer_types[l] != "attention":      # a non-attention mixer: no pattern to read
+            out.append(dict(layer=l, head=h, kind=m.layer_types[l], pattern=r(row, 3), entropy=None, attends_to=[]))
+            continue
         top = row.topk(min(3, row.numel()))
         out.append(dict(layer=l, head=h, pattern=r(row, 3), entropy=r(float(-(row * row.clamp_min(1e-9).log()).sum())),
                         attends_to=[dict(pos=int(i), token=toks[int(i)], weight=r(float(v), 3)) for v, i in zip(top.values, top.indices)]))

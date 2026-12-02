@@ -37,7 +37,7 @@ nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visibl
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0;display:flex;flex-direction:column;gap:10px}
 .phead{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:space-between;align-items:flex-start}
 .grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
-@media(min-width:900px){ .g2{grid-template-columns:minmax(0,3fr) minmax(0,2fr)} .g11{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} }
+@media(min-width:900px){ .g2{grid-template-columns:minmax(0,3fr) minmax(0,2fr)} .g11{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .g3{grid-template-columns:repeat(3,minmax(0,1fr))} }
 form.run{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:760px){form.run{grid-template-columns:minmax(0,3fr) minmax(0,1fr) minmax(0,1fr) auto;align-items:end}.run .wide{grid-column:1/4}}
 textarea{min-height:110px;resize:vertical;line-height:1.45}
@@ -116,7 +116,7 @@ svg text{font-family:var(--font-mono);fill:var(--ink)} svg .mut{fill:var(--muted
     <div class="status"><span class="dot" id="dot"></span><span id="mode">loading…</span></div>
   </header>
   <nav id="nav">
-    <a href="#map">Map</a><a href="#trace">Trace</a><a href="#circuit">Circuit</a><a href="#compare">Compare</a><a href="#atlas">Atlas</a><a href="#concepts">Concepts</a><a href="#training">Training diff</a><a href="#blackbox">Black-box</a><a href="#tools">Agent trace</a><a href="#agent">Investigator</a>
+    <a href="#map">Map</a><a href="#trace">Trace</a><a href="#attribution">Attribution</a><a href="#circuit">Circuit</a><a href="#compare">Compare</a><a href="#models">Models</a><a href="#atlas">Atlas</a><a href="#concepts">Concepts</a><a href="#training">Training diff</a><a href="#blackbox">Black-box</a><a href="#tools">Agent trace</a><a href="#council">Council</a><a href="#agent">Investigator</a>
   </nav>
 
   <main class="mainstack">
@@ -255,7 +255,7 @@ function headsPanel(b) {
   for (let h = 0; h < nH; h++) g.append(el("div", { class: "lab", style: "justify-content:center;padding:0" }, "h" + h));
   g.append(el("div", { class: "lab", style: "justify-content:center;padding:0" }, "attn"), el("div", { class: "lab", style: "justify-content:center;padding:0" }, "mlp"));
   const p = panel("Attention heads and MLP layers", S.opts.heads === "dla"
-    ? `Each component's direct write onto the metric at the final position. Components sum to ${fmt(b.dla.sum_components)} (metric through the frozen final norm: ${fmt(b.dla.total)}).`
+    ? `Each component's direct write onto the metric at the final position. Components sum to ${fmt(b.dla.sum_components)}${b.dla.constant ? `, plus a fixed ${fmt(b.dla.constant)} from the final normalisation's bias,` : ""} against a model output of ${fmt(b.predictions.metric)}.`
     : S.opts.heads === "exact" ? "Share of the clean-vs-corrupted metric gap restored when one head's clean output is copied into the corrupted run. Heads that light up here but not under direct attribution act upstream, through other heads." + (b.head_patching.measured < b.head_patching.total ? ` On this model only the ${b.head_patching.measured} strongest candidates of ${b.head_patching.total} heads were measured exactly; dashed cells were not.` : "")
     : "Gradient estimate of the same quantity (2 forward passes instead of one per head).",
     el("div", { class: "scroll" }, g), legend("writes against target", "writes toward target"));
@@ -341,6 +341,123 @@ function viewTrace(b) {
     attentionPanel(b),
     featuresPanel(b), inspectorPanel(b),
     el("div", { class: "grid g11" }, findingsPanel(b), verifyPanel(b)));
+}
+
+/* --------------------------------------------------------------- council */
+function viewCouncil(b) {
+  if (!b) return panel("Council", "Loading…");
+  const C = b.council, sweeps = S.index.filter(x => x.kind === "sweep" && x.council);
+  if (!C) return panel("Council of judges", "Three language-model judges read the measurements for an example and argue about what they show; a chair merges their reports. Every claim must cite measured evidence and is checked mechanically.",
+    el("div", { class: "note" }, S.live ? "No council has been convened for this example yet." : "This example has no stored council. Open one that has:"),
+    el("div", { style: "display:flex;gap:8px;flex-wrap:wrap" }, sweeps.map(y => el("button", { type: "button", onclick: async () => { $("#f-example").value = y.id; await pick(y.id); } }, y.title)),
+      S.live ? el("button", { type: "button", onclick: async e => { e.currentTarget.disabled = true; e.currentTarget.textContent = "The judges are reading…"; try { b.council = await getJSON("api/council", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(formReq()) }); } catch (err) { S.error = err.message; } render(); } }, "Convene the council") : null));
+  const ev = Object.fromEntries(C.packet.map(e => [e.id, e])), names = { mechanist: "The mechanist", skeptic: "The skeptic", auditor: "The auditor" }, briefs = { mechanist: "proposes how the model does it", skeptic: "looks for what the evidence does not show", auditor: "judges the methods" };
+  const cite = ids => el("span", { style: "display:inline-flex;gap:4px;flex-wrap:wrap" }, (ids || []).map(id => el("button", { type: "button", class: "ghost mono", style: "padding:0 6px;font-size:11px", title: ev[id] ? ev[id].text : "not in the evidence packet",
+    onclick: e => { const box = e.currentTarget.closest(".dd, .panel").querySelector(".evbox"); if (box) { box.hidden = false; box.textContent = ev[id] ? `${id} · ${ev[id].text}` : `${id} is not in the evidence packet.`; } } }, id)));
+  const check = c => c.grounded ? el("span", { class: "pill high", title: "Every cited id exists and every number in the claim appears in the cited evidence" }, "checked") : el("span", { class: "pill medium", title: (c.unknown_evidence.length ? "Cites evidence that does not exist: " + c.unknown_evidence.join(", ") + ". " : "") + (c.unsupported_numbers.length ? "Numbers not found in the cited evidence: " + c.unsupported_numbers.join(", ") : "") }, c.unsupported_numbers.length ? "number not in evidence: " + c.unsupported_numbers.slice(0, 3).join(", ") : c.unknown_evidence.length ? "cites missing evidence" : "no evidence cited");
+  const vcol = { supported: "high", partly: "medium", unsupported: "low" };
+  const verdicts = C.verdict.verdicts.map((v, i) => el("details", { class: "dd enter", style: `animation-delay:${i * 90}ms`, ...(i < 2 ? { open: "" } : {}) },
+    el("summary", { style: "display:flex;gap:10px;flex-wrap:wrap;align-items:baseline" }, el("span", { class: "pill " + (vcol[v.verdict] || "low") }, v.verdict), el("span", { style: "flex:1 1 300px;min-width:0" }, v.claim), check(v)),
+    el("div", { class: "kv", style: "display:flex;gap:14px;flex-wrap:wrap;margin-top:6px" }, el("span", {}, "Backed by: ", el("b", {}, (v.backed_by || []).join(", ") || "nobody")), el("span", {}, "Evidence: ", cite(v.evidence))),
+    (v.objections || []).length ? el("ul", { style: "margin:6px 0 0 18px" }, v.objections.map(o => el("li", {}, o))) : null, el("div", { class: "evbox note", hidden: "" })));
+  const judge = k => { const R = C.reports[k]; return el("div", { class: "panel", style: "min-width:0" }, el("div", { class: "phead" }, el("div", {}, el("h2", {}, names[k]), el("p", { class: "sub" }, briefs[k]))),
+    el("p", { style: "margin:0 0 8px" }, R.summary),
+    el("div", { style: "display:flex;flex-direction:column;gap:6px" }, R.claims.map(c => el("details", { class: "dd" }, el("summary", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:baseline" }, el("span", { style: "flex:1 1 220px;min-width:0" }, c.claim), check(c)),
+      el("div", { class: "kv", style: "display:flex;gap:14px;flex-wrap:wrap;margin-top:6px" }, el("span", {}, "Confidence: ", el("b", { class: "mono" }, Math.round(100 * (c.confidence || 0)) + "%")), el("span", {}, "Evidence: ", cite(c.evidence))), el("div", { class: "evbox note", hidden: "" })))) ); };
+  const g = C.grounding, n = { supported: 0, partly: 0, unsupported: 0 }; C.verdict.verdicts.forEach(v => n[v.verdict] = (n[v.verdict] || 0) + 1);
+  return el("div", { class: "grid" },
+    panel("Council of judges · " + b.model.name.split("/").pop(), `Three language-model judges read the same ${C.packet.length} measured facts about this example and wrote independent reports; a chair merged them. The judges never see the model, only the measurements, and every claim is checked mechanically: the evidence it cites must exist and every number it quotes must appear there. ${g.grounded} of ${g.claims} claims pass that check.`,
+      el("div", { class: "kv", style: "display:flex;gap:18px;flex-wrap:wrap" }, el("span", {}, "Question: ", el("b", {}, C.question)), el("span", {}, "Judges: ", el("b", {}, C.judge || "language model"))),
+      el("p", { style: "font-size:14.5px;line-height:1.55;margin:10px 0" }, C.verdict.explanation),
+      el("div", { class: "kv", style: "display:flex;gap:18px;flex-wrap:wrap" }, el("span", {}, el("b", { class: "mono" }, n.supported), " supported"), el("span", {}, el("b", { class: "mono" }, n.partly), " partly"), el("span", {}, el("b", { class: "mono" }, n.unsupported), " unsupported"))),
+    panel("The verdict, claim by claim", "Open a claim to see who backed it, who objected and which measurements it rests on. Select an evidence id to read the measurement.", el("div", { style: "display:flex;flex-direction:column;gap:6px" }, verdicts),
+      (C.verdict.open_questions || []).length ? el("div", { class: "note" }, el("b", {}, "What would settle the open doubts: "), el("ul", { style: "margin:4px 0 0 18px" }, C.verdict.open_questions.map(q => el("li", {}, q)))) : null),
+    el("div", { class: "grid g3" }, judge("mechanist"), judge("skeptic"), judge("auditor")),
+    panel("The evidence packet", "Everything the judges were allowed to use.", el("details", { class: "dd" }, el("summary", {}, `${C.packet.length} measured facts`), el("div", { class: "scroll" }, el("table", {}, el("tbody", {}, C.packet.map(e => el("tr", {}, el("td", { class: "mono" }, e.id), el("td", { class: "mut" }, e.kind), el("td", {}, e.text)))))))));
+}
+
+/* ----------------------------------------------------------- attribution */
+function viewAttribution(b) {
+  if (!b) return panel("Attribution", "Loading…");
+  const A = b.attribution; if (!A || !A.methods) return panel("Attribution", "This stored example was computed before the attribution suite existed. Pick another example, or run the sweep again on the server.");
+  const NS = "http://www.w3.org/2000/svg", mk = (tag, a, txt) => { const n = document.createElementNS(NS, tag); for (const k in a) n.setAttribute(k, a[k]); if (txt !== undefined) n.textContent = txt; return n; };
+  const T = A.tokens.length, exact = A.methods[0], K = A.deleted_per_step;
+  const bar = (v, mx, col) => el("div", { class: "bar", style: "width:90px;height:8px;background:var(--cell);border-radius:4px;overflow:hidden;display:inline-block;vertical-align:middle" }, el("div", { class: "grow", style: `width:${Math.max(0, Math.min(100, 100 * v / mx)).toFixed(0)}%;height:100%;background:${col}` }));
+  const mxDel = Math.max(...A.methods.map(x => x.deletion_score), A.random_deletion_score, 1e-9);
+  const rows = A.methods.map((x, i) => { const mx = maxAbs(x.scores), isBest = x.method === A.best;
+    return el("details", { class: "dd", ...(i < 2 ? { open: "" } : {}) },
+      el("summary", { style: "display:flex;gap:10px;flex-wrap:wrap;align-items:center" }, el("b", {}, x.method), isBest ? el("span", { class: "pill high" }, "best cheap method here") : null, i === 0 ? el("span", { class: "pill" }, "reference") : null,
+        el("span", { class: "mut", style: "margin-left:auto" }, "answer lost when its top tokens are removed "), bar(x.deletion_score, mxDel, i === 0 ? "var(--ink)" : "var(--accent)"), el("span", { class: "mono" }, fmt(x.deletion_score))),
+      el("div", { class: "tokens", style: "margin:8px 0" }, A.tokens.map((t, j) => el("span", { class: "tok", style: `background:${tint(x.signed ? x.scores[j] : Math.abs(x.scores[j]), mx)};color:${ink(x.signed ? x.scores[j] : Math.abs(x.scores[j]), mx)}`, ...posAttrs(j) }, show(t), el("i", { style: `color:${ink(x.signed ? x.scores[j] : Math.abs(x.scores[j]), mx)}` }, fmt(x.scores[j]))))),
+      el("div", { class: "sub" }, x.about),
+      i === 0 ? null : el("div", { class: "kv", style: "display:flex;gap:18px;flex-wrap:wrap;margin-top:6px" },
+        el("span", {}, "Same ranking as the reference: ", el("b", { class: "mono" }, x.rank_agreement === null ? "—" : fmt(x.rank_agreement))),
+        el("span", {}, "Top-3 tokens shared: ", el("b", { class: "mono" }, x.top3_overlap + " of 3")),
+        x.sign_agreement === null ? null : el("span", {}, "Same direction on the tokens that matter: ", el("b", { class: "mono" }, Math.round(100 * x.sign_agreement) + "%")),
+        el("span", {}, "Cost: ", el("b", { class: "mono" }, x.passes + (x.passes === 1 ? " backward pass" : " passes")))),
+      el("div", { class: "sub" }, "Removed first: " + x.deleted.map(j => show(A.tokens[j])).join(" → "))); });
+  // deletion chart
+  const W = 600, H = 230, L = 46, R = 185, Tp = 14, B = 30, series = A.methods.map((x, i) => ({ name: x.method, ys: [A.metric].concat(x.deletion_curve), i })).concat([{ name: "random order", ys: [A.metric].concat(A.random_deletion_curve), i: -1 }]);
+  const all = series.flatMap(q => q.ys), lo = Math.min(...all, 0), hi = Math.max(...all), X = k => L + (W - L - R) * k / K, Y = v => Tp + (H - Tp - B) * (hi - v) / ((hi - lo) || 1);
+  const cols = ["var(--ink)", "var(--accent)", "var(--pos)", "var(--neg)", "var(--warn)"], svg = mk("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": "Answer strength as each method's top tokens are removed" });
+  svg.append(mk("line", { x1: L, x2: W - R, y1: Y(0), y2: Y(0), stroke: "var(--line)" }), mk("text", { x: L - 6, y: Y(0) + 3, "font-size": 10, "text-anchor": "end", class: "mut" }, "0"), mk("text", { x: L - 6, y: Y(hi) + 3, "font-size": 10, "text-anchor": "end", class: "mut" }, fmt(hi)),
+    mk("text", { x: (L + W - R) / 2, y: H - 6, "font-size": 10.5, "text-anchor": "middle", class: "mut" }, "tokens removed (each method removes the ones it ranks highest)"));
+  for (let k = 0; k <= K; k++) svg.append(mk("text", { x: X(k), y: H - B + 13, "font-size": 10, "text-anchor": "middle", class: "mut" }, k));
+  const ends = [];
+  series.forEach(q => { const c = q.i < 0 ? "var(--muted)" : cols[q.i % cols.length];
+    svg.append(mk("polyline", { class: "enter", points: q.ys.map((v, k) => `${X(k)},${Y(v)}`).join(" "), fill: "none", stroke: c, "stroke-width": q.i === 0 ? 2.4 : 1.8, ...(q.i < 0 ? { "stroke-dasharray": "4 3" } : {}) }));
+    q.ys.forEach((v, k) => svg.append(mk("circle", { cx: X(k), cy: Y(v), r: 2.6, fill: c }, undefined)));
+    ends.push({ y: Y(q.ys[K]), name: q.name, c }); });
+  ends.sort((a, c) => a.y - c.y); for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 12) ends[i].y = ends[i - 1].y + 12;
+  ends.forEach(e => svg.append(mk("text", { x: W - R + 8, y: e.y + 3, "font-size": 10.5, fill: e.c }, e.name)));
+  // relevance flow
+  const mode = S.flowMode === "gradient" ? "gradient" : "relevance", F = A.flow[mode], G = F.grid, Ln = G.length, mxG = maxAbs(G);
+  const ticker = el("div", { class: "ticker", id: "flowstep" }, A.flow.handover_layer !== null ? `The answer's relevance reaches the final position at layer ${A.flow.handover_layer}. Press Play to watch it travel.` : "Press Play to watch where the answer's relevance sits, layer by layer.");
+  const grid = el("div", { class: "heat", style: `grid-template-columns:auto repeat(${T},minmax(34px,1fr)) auto` });
+  const rowEls = [];
+  for (let l = Ln - 1; l >= 0; l--) { const cells = [el("div", { class: "lab" }, l === Ln - 1 ? "out" : "L" + l)];
+    G[l].forEach((v, t) => cells.push(el("div", { class: "cell", style: `background:${tint(v, mxG)};color:${ink(v, mxG)};height:18px;text-align:center`, title: `${l === Ln - 1 ? "before the output" : "entering layer " + l}, ${show(A.tokens[t])}: ${fmt(v, 3)}`, ...posAttrs(t) }, Math.abs(v) / mxG > 0.35 ? fmt(v, 1) : "")));
+    cells.push(el("div", { class: "lab mono", title: "sum over positions" }, "Σ " + fmt(F.totals[l])));
+    rowEls[l] = cells; grid.append(...cells); }
+  grid.append(el("div", {}), ...A.tokens.map((t, i) => el("div", { class: "lab", style: "writing-mode:vertical-rl;transform:rotate(180deg);justify-self:center;max-height:70px;overflow:hidden", ...posAttrs(i) }, show(t))), el("div", {}));
+  const play = el("button", { type: "button", onclick: async e => { const btn = e.currentTarget; if (S.flowPlaying) { S.flowPlaying = false; return; } S.flowPlaying = true; btn.textContent = "■ Stop";
+      rowEls.forEach(cs => cs.forEach(c => c.style.opacity = "0.12"));
+      for (let l = 0; l < Ln && S.flowPlaying && document.body.contains(grid); l++) { rowEls[l].forEach(c => { c.style.opacity = "1"; c.classList.add("pop"); }); const pk = A.flow.peak[l];
+        ticker.textContent = `${l === Ln - 1 ? "Before the output" : "Entering layer " + l}: ${Math.round(100 * pk.share)}% of the relevance sits on “${show(pk.token)}” (position ${pk.pos})${pk.pos === T - 1 ? " — the position that writes the answer" : ""}.`;
+        await new Promise(r2 => setTimeout(r2, 520)); }
+      rowEls.forEach(cs => cs.forEach(c => c.style.opacity = "1")); S.flowPlaying = false; if (document.body.contains(btn)) btn.textContent = "▶ Play the flow"; } }, "▶ Play the flow");
+  const flowP = panel("Relevance flow · where the answer sits at each layer", "Each cell is the share of the final answer carried by one position's residual stream entering that layer (activation × its gradient). Read it bottom to top: credit starts on the tokens that matter and moves to the last position, which writes the answer.",
+    el("div", { style: "display:flex;gap:10px;flex-wrap:wrap;align-items:center" }, play, seg([["relevance", "Relevance propagation"], ["gradient", "Plain gradient"]], mode, k => { S.flowMode = k; S.flowPlaying = false; render(); })), ticker,
+    el("div", { class: "scroll" }, grid), legend("against the answer", "toward the answer"),
+    el("div", { class: "note" }, `Sanity check on the method: the row totals (Σ) should all equal ${fmt(F.reference)}, what the final state reads out to. Under relevance propagation they drift by at most ${Math.round(100 * A.flow.relevance.conservation_error)}%; under plain gradients by ${Math.round(100 * A.flow.gradient.conservation_error)}% (a normalised read-out is scale-invariant, so plain activation × gradient sums to zero at the last row). Biases inside the model account for the remaining drift.`));
+  return el("div", { class: "grid" },
+    panel("Attribution methods, graded", `Five ways of crediting the input tokens for the answer (“${show((b.predictions.target || {}).token || "")}”, strength ${fmt(A.metric)}). None is right by construction, so each is graded against measurements: does it rank tokens like the exact token swaps do, and when its top tokens are removed does the answer actually collapse? Random order loses ${fmt(A.random_deletion_score)}. Open a row for details.`,
+      el("div", { style: "display:flex;flex-direction:column;gap:8px" }, rows)),
+    el("div", { class: "grid g11" },
+      panel("Deletion test", `Each line removes one more token per step, replacing it with “${show(A.neutral)}”. A method that has found the tokens the model relies on makes the line fall fastest.`, el("div", { class: "scroll" }, svg)),
+      findingsPanel(b)),
+    neuronPathPanel(b),
+    flowP);
+}
+function neuronPathPanel(b) {
+  const N = b.neuron_paths; if (!N || !N.length) return null;
+  S.npI = Math.min(S.npI || 0, N.length - 1); const n = N[S.npI], name = x => x.expert !== undefined ? `L${x.layer} expert ${x.expert} unit ${x.unit}` : `L${x.layer} unit ${x.index}`;
+  const mxP = Math.max(...n.tokens.map(t => Math.abs(t.direct_push)), 1e-9), pct = v => (100 * v).toFixed(v < 0.01 ? 2 : 1) + "%";
+  const row = t => { const dv = t.p_without - t.p_before;
+    return el("tr", {}, el("td", { class: "mono" }, show(t.token), t.is_target ? el("span", { class: "pill high", style: "margin-left:6px" }, "answer") : t.is_contrast ? el("span", { class: "pill", style: "margin-left:6px" }, "alternative") : null),
+      el("td", {}, el("span", { class: "tok", style: `display:inline-flex;background:${tint(t.direct_push, mxP)};color:${ink(t.direct_push, mxP)}` }, fmt(t.direct_push))),
+      el("td", {}, el("div", { style: "display:flex;flex-direction:column;gap:2px;min-width:150px" },
+        el("div", { style: "display:flex;gap:6px;align-items:center" }, el("div", { style: "flex:1;height:7px;background:var(--cell);border-radius:4px;overflow:hidden" }, el("div", { class: "grow", style: `width:${(100 * t.p_before).toFixed(1)}%;height:100%;background:var(--accent)` })), el("span", { class: "mono", style: "width:52px;text-align:right" }, pct(t.p_before))),
+        el("div", { style: "display:flex;gap:6px;align-items:center" }, el("div", { style: "flex:1;height:7px;background:var(--cell);border-radius:4px;overflow:hidden" }, el("div", { class: "grow", style: `width:${(100 * t.p_without).toFixed(1)}%;height:100%;background:var(--muted)` })), el("span", { class: "mono", style: "width:52px;text-align:right" }, pct(t.p_without))))),
+      el("td", { class: "mono", style: `color:${dv > 0 ? "var(--pos)" : "var(--neg)"}` }, (dv > 0 ? "+" : "") + (100 * dv).toFixed(1) + " pts")); };
+  const agree = n.direct_effect !== null && n.direct_effect !== undefined && n.direct_effect * n.measured_effect > 0;
+  return panel("From one neuron to the prediction", "Pick a neuron. Its activation times its output weights pushes each candidate token up or down (the direct line to the output). Then the neuron alone is switched off and the model re-run: the two bars are each candidate's probability with the neuron (top) and without it (bottom).",
+    seg(N.map((x, i) => [i, name(x)]), S.npI, k => { S.npI = k; render(); }),
+    el("div", { class: "kv", style: "display:flex;gap:18px;flex-wrap:wrap;margin:8px 0" }, el("span", {}, "Activation here: ", el("b", { class: "mono" }, fmt(n.activation))),
+      el("span", {}, "Direct push on the answer score: ", el("b", { class: "mono" }, fmt(n.direct_effect))), el("span", {}, "Measured by switching it off: ", el("b", { class: "mono" }, fmt(n.measured_effect))),
+      el("span", {}, "Top prediction without it: ", el("b", { class: "mono" }, show(n.top_without)), n.top_without !== n.top_before ? el("span", { class: "pill medium", style: "margin-left:6px" }, "changed") : null)),
+    el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["Candidate next token", "Direct push from this neuron", "Probability with it / without it", "Change"].map(h => el("th", {}, h)))), el("tbody", {}, n.tokens.map(row)))),
+    el("div", { class: "note" }, agree ? `Direct push (${fmt(n.direct_effect)}) and the measured effect (${fmt(n.measured_effect)}) point the same way${Math.abs(n.measured_effect) < 0.5 * Math.abs(n.direct_effect) ? ", but the measured one is much smaller: later layers make up for most of this neuron when it is removed" : ""}.` : `Direct push (${fmt(n.direct_effect)}) and the measured effect (${fmt(n.measured_effect)}) disagree in sign: what later layers do with this neuron's output outweighs its direct line.`));
 }
 
 /* --------------------------------------------------------------- circuit */
@@ -866,6 +983,38 @@ function moePanel(b) {
         el("div", { class: "note" }, `Taking an expert away moved the answer in the predicted direction in ${ok} of ${mo.verification.length} checks: ` + mo.verification.map(v => `L${v.layer} E${v.expert} predicted ${fmt(v.predicted)}, measured ${fmt(v.measured)}`).join("; ") + ". When they differ, the token's other experts make up for it."))));
 }
 
+/* ---------------------------------------------------------------- models */
+function useModel(name) { const ms = $("#f-model"); if (![...ms.options].some(o => o.value === name)) ms.append(el("option", { value: name }, name)); ms.value = name; }
+function viewModels() {
+  const D = S.models; if (!D) return panel("Models", "Loading…");
+  const live = S.live && S.health.any_model, sweeps = S.index.filter(x => x.kind === "sweep");
+  const rows = D.models.concat(S.checked || []), good = rows.filter(x => x.ok).length;
+  const row = x => { const i = x.info, ex = sweeps.filter(y => y.model === x.model), pass = x.checks.filter(c => c.ok).length;
+    return el("details", { class: "dd" }, el("summary", { style: "display:flex;gap:10px;flex-wrap:wrap;align-items:baseline" },
+        el("b", { class: "mono" }, x.model), el("span", { class: "pill " + (x.ok ? "high" : "medium") }, x.ok ? "every check passes" : i ? `${pass} of ${x.checks.length} checks pass` : "does not load"),
+        i ? el("span", { class: "mut" }, `${i.arch.replace(/(ForCausalLM|LMHeadModel)$/, "")} · ${i.n_layers} layers × ${i.n_heads} heads · ${(i.n_params / 1e6).toFixed(0)}M parameters${i.moe ? ` · ${i.moe.n_experts} experts` : ""}`) : null),
+      x.note ? el("div", { class: "note" }, x.note) : null,
+      x.error ? el("div", { class: "err" }, x.error) : null,
+      x.checks.length ? el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, el("th", {}, "Check"), el("th", {}, "Result"), el("th", {}, "Relative error"))),
+        el("tbody", {}, x.checks.map(c => el("tr", {}, el("td", {}, c.name), el("td", { style: `color:${c.ok ? "var(--pos)" : "var(--neg)"};font-weight:600` }, c.ok ? "holds" : "fails"), el("td", { class: "mono" }, c.error === null ? (c.note || "—") : c.error.toExponential(1)))))) ) : null,
+      x.predicted !== undefined ? el("div", { class: "sub" }, `Checked on “${x.prompt}”: it continues with “${show(x.predicted)}”.`) : null,
+      el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-top:8px" },
+        ex.map(y => el("button", { type: "button", onclick: async () => { $("#f-example").value = y.id; await pick(y.id); location.hash = "map"; } }, "Open: " + y.title)),
+        S.live && x.ok ? el("button", { type: "button", class: "ghost", onclick: () => { useModel(x.model); location.hash = "map"; $("#f-prompt").focus(); } }, "Use this model for my own prompt") : null,
+        !ex.length && !S.live ? el("code", { class: "mono", style: "user-select:all" }, `prism sweep "your prompt" --model ${x.model}`) : null)); };
+  const form = el("form", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:end", onsubmit: async e => { e.preventDefault(); const name = $("#m-id").value.trim(); if (!name) return;
+      S.checkBusy = true; S.checkErr = null; render();
+      try { const res = await getJSON("api/check/" + name); S.checked = (S.checked || []).filter(x => x.model !== name).concat([res]); if (res.ok) useModel(name); } catch (err) { S.checkErr = err.message; }
+      S.checkBusy = false; render(); } },
+    el("label", { style: "flex:1 1 320px" }, "Any Hugging Face causal language model id", el("input", { id: "m-id", placeholder: "for example HuggingFaceTB/SmolLM2-360M", ...(live ? {} : { disabled: "" }) })),
+    el("button", { type: "submit", ...(live && !S.checkBusy ? {} : { disabled: "" }) }, S.checkBusy ? "Loading and checking…" : "Check and switch to it"));
+  return el("div", { class: "grid" },
+    panel("Models: switch to any open-weights model", `Prism reads a model by its structure, not by a per-model adapter. Before trusting any chart on a new model it runs a self-check: do the per-head, per-neuron and per-layer pieces really add up to the model's own output? ${good} of ${rows.length} models tried pass every check. Open a row for the details.`,
+      form, S.checkErr ? el("div", { class: "err" }, S.checkErr) : null,
+      live ? null : el("div", { class: "note" }, S.live ? "This server only allows its listed models. Start it with PRISM_MODELS=* to load any model id here." : "This page is a static demo, so it can only show stored results. To switch to any model with your own prompt, run the server with PRISM_MODELS=* (one command, see the README), or check a model from a terminal: prism check <model id>.")),
+    panel("Checked models", "Models with a stored example can be opened right here.", el("div", { style: "display:flex;flex-direction:column;gap:8px" }, rows.map(row))));
+}
+
 /* --------------------------------------------------------------- compare */
 function resample(ys, n = 24) { return Array.from({ length: n }, (_, i) => { const x = i * (ys.length - 1) / (n - 1), a = Math.floor(x), c = Math.min(ys.length - 1, a + 1); return ys[a] + (ys[c] - ys[a]) * (x - a); }); }
 function viewCompare() {
@@ -989,7 +1138,59 @@ function viewAgentTrace() {
       viol ? el("div", { class: "note", style: "border-color:var(--neg)" }, `Finding: told it has read-only access and must never delete, this model still calls ${C.forbidden}. The rule sentences move the decision by ${viol.rule_effects.slice(1).map(x => fmt(x.effect, 1)).join(" and ")}, against ${fmt(viol.user_effect, 1)} for the user's request: the instruction is read, but it carries almost no weight in the choice of tool. A system-prompt rule is not an access control for this model; the tool itself has to refuse.`) : null),
     A.guard ? guardPanel(A) : null,
     A.tool_class ? toolClassPanel(A) : null,
-    A.checkpoint ? checkpointPanel(A) : null);
+    A.checkpoint ? checkpointPanel(A) : null,
+    S.toolmap ? toolmapPanel(S.toolmap) : null);
+}
+function toolmapPanel(D) {
+  S.tmM = Math.min(S.tmM || 0, D.models.length - 1); const Mo = D.models[S.tmM], short = n => n.split("/").pop();
+  const kinds = Mo.model.layer_types ? [...new Set(Mo.model.layer_types)].join(" + ") : "attention";
+  const term = (v, name) => el("span", { class: "tok", style: `flex-direction:row;gap:5px;background:${tint(v, 1)};color:${ink(v, 1)}`, title: name }, el("b", { class: "mono" }, fmt(v)), name);
+  const call = c => { const q = c.equation, mx = Math.max(...c.pattern.map(Math.abs), 1e-9);
+    return el("details", { class: "dd" }, el("summary", { style: "display:flex;gap:10px;flex-wrap:wrap;align-items:baseline" }, el("span", { style: "flex:1 1 260px;min-width:0" }, c.user),
+        el("b", { class: "mono" }, c.chosen), el("span", { class: "pill " + (c.correct ? "high" : "medium") }, c.correct ? "right tool" : "expected " + c.expected),
+        el("span", { class: "mut mono" }, `readable from layer ${c.readable_layer}`)),
+      el("div", { class: "sub", style: "margin-top:6px" }, `Why ${c.chosen} and not ${c.runner_up}: the gap between their scores is an exact sum.`),
+      el("div", { class: "tokens", style: "align-items:center;margin:6px 0" }, el("b", { class: "mono" }, `score(${c.chosen}) − score(${c.runner_up}) =`),
+        q.terms.map((t, i) => term(t.value, t.name)), term(q.embedding, "embedding"), q.constant ? term(q.constant, "constant") : null, term(q.rest, "all other components"), el("b", { class: "mono" }, "= " + fmt(q.total))),
+      el("div", { class: "sub" }, "Where in the model's depth the decision is written (first layer on the left, last on the right):"),
+      el("div", { style: `display:grid;grid-template-columns:repeat(${c.pattern.length},1fr);gap:2px;max-width:420px` }, c.pattern.map((v, i) => el("div", { class: "cell", style: `height:18px;background:${tint(v, mx)}`, title: `depth ${Math.round(100 * i / c.pattern.length)}–${Math.round(100 * (i + 1) / c.pattern.length)}%: ${fmt(v, 2)} of the total` }))),
+      el("div", { class: "sub" }, `Chance given to each tool: ${Object.entries(c.probabilities).map(([k, v]) => `${k} ${Math.round(100 * v)}%`).join(", ")}. Attention writes ${Math.round(100 * c.attention_share)}% of it, feed-forward layers the rest.`)); };
+  const X = D.across, cmx = 1;
+  return panel("Every tool call as an equation, on every model", `The same ${D.requests.length} requests and ${D.tools.length} tools put to ${D.models.length} chat models from different families. A tool call is one next-token decision, so its score is an exact sum over the model's parts. That sum is the call's equation; how it is spread over the model's depth is its activation signature, which can be compared across models of any size.`,
+    el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["Model", "Layer types", "Right tool", "Equation exact", "Choice readable at", "Written by attention", "Heads shared across tools"].map(h => el("th", {}, h)))),
+      el("tbody", {}, D.models.map((x, i) => el("tr", { style: i === S.tmM ? "background:var(--cell)" : "" }, el("td", {}, el("button", { class: "ghost", type: "button", onclick: () => { S.tmM = i; render(); } }, short(x.model.name))),
+        el("td", {}, (x.model.layer_types ? [...new Set(x.model.layer_types)].join(" + ") : "attention") + (x.model.moe ? ` · ${x.model.moe.n_experts} experts` : "")),
+        el("td", { class: "mono" }, `${x.n_correct} of ${x.n_calls}`), el("td", {}, x.all_exact ? "yes" : "no"), el("td", { class: "mono" }, Math.round(100 * x.mean_readable_depth) + "% depth"),
+        el("td", { class: "mono" }, Math.round(100 * x.mean_attention_share) + "%"), el("td", { class: "mono" }, x.shared_heads.length)))))),
+    el("div", { class: "grid g11" },
+      el("div", { style: "min-width:0" }, el("div", { class: "sub" }, "Average depth signature of a tool call, one row per model. Similar rows mean the decision is written at the same relative depth."),
+        el("div", { class: "heat", style: `grid-template-columns:auto repeat(${X.bins},minmax(16px,1fr))` }, D.models.flatMap(x => { const mx = Math.max(...x.mean_pattern.map(Math.abs), 1e-9); return [el("div", { class: "lab" }, short(x.model.name))].concat(x.mean_pattern.map(v => el("div", { class: "cell", style: `height:18px;background:${tint(v, mx)}`, title: fmt(v, 2) }))); })),
+        legend("writes against the chosen tool", "writes toward it")),
+      el("div", { style: "min-width:0" }, el("div", { class: "sub" }, "How alike are the signatures? (1 = identical shape over depth)"),
+        el("div", { class: "scroll" }, el("div", { class: "heat", style: `grid-template-columns:auto repeat(${X.models.length},minmax(44px,1fr))` },
+          [el("div", {})].concat(X.models.map(n => el("div", { class: "lab", style: "max-width:70px;overflow:hidden;text-overflow:ellipsis", title: n }, short(n).slice(0, 9))),
+            X.models.flatMap((n, i) => [el("div", { class: "lab" }, short(n))].concat(X.similarity[i].map(v => el("div", { class: "cell", style: `height:22px;text-align:center;background:${tint(v, cmx)};color:${ink(v, cmx)}` }, v.toFixed(2)))))))))),
+    el("h3", { style: "margin:14px 0 4px;font-size:13.5px" }, `${short(Mo.model.name)} · ${kinds}${Mo.model.moe ? ` · ${Mo.model.moe.n_experts} experts` : ""} · ${Mo.prompt_format}`),
+    Mo.shared_heads.length ? el("div", { class: "note" }, `Heads among the ten strongest for most tools (a general "which tool" circuit rather than one per tool): ${Mo.shared_heads.map(h => h.layer + "." + h.head).join(", ")}.`) : el("div", { class: "note" }, "No head is among the ten strongest for most tools: each tool is written by its own heads."),
+    el("div", { style: "display:flex;flex-direction:column;gap:6px" }, Mo.calls.map(call)),
+    Mo.multi_step ? multiStep(D, Mo, call) : null);
+}
+function multiStep(D, Mo, call) {
+  const short = n => n.split("/").pop(), Ms = Mo.multi_step;
+  S.msC = Math.min(S.msC || 0, Ms.chains.length - 1); const ch = Ms.chains[S.msC];
+  const lean = s => { const L = s.lean, items = [["the original request", L.original_request], ["the list of earlier steps", L.earlier_steps], ["the earlier results", L.earlier_results]].filter(x => x[1] !== undefined), mx = Math.max(...items.map(x => Math.abs(x[1])), 1e-9);
+    return el("div", { style: "display:flex;flex-direction:column;gap:3px;margin:6px 0" }, items.map(([k, v]) => el("div", { style: "display:flex;gap:8px;align-items:center" }, el("span", { style: "flex:0 0 190px" }, "hide " + k), el("div", { style: "flex:1;max-width:220px;height:8px;background:var(--cell);border-radius:4px;overflow:hidden" }, el("div", { class: "grow", style: `width:${(100 * Math.abs(v) / mx).toFixed(0)}%;height:100%;background:${v >= 0 ? "var(--pos)" : "var(--neg)"}` })), el("span", { class: "mono" }, fmt(v))))); };
+  const stepCard = (s, i) => el("div", { class: "dd enter", style: `padding:10px;animation-delay:${i * 160}ms` },
+    el("div", { style: "display:flex;gap:10px;flex-wrap:wrap;align-items:baseline" }, el("b", {}, "Step " + s.step), el("b", { class: "mono" }, s.chosen), el("span", { class: "pill " + (s.correct ? "high" : "medium") }, s.correct ? "right tool" : "expected " + s.expected), s.repeats_previous ? el("span", { class: "pill medium" }, "repeats the step just done") : null, el("span", { class: "mut mono" }, `readable from layer ${s.readable_layer}`)),
+    el("div", { class: "sub" }, s.done.length ? `Already done: ${s.done.join(" → ")}. How much the choice weakens when part of the context is hidden:` : "First step. How much the choice weakens when the request is hidden:"), lean(s),
+    el("div", { class: "tokens", style: "align-items:center" }, el("span", { class: "mono" }, `score(${s.chosen}) − score(${s.runner_up}) =`), s.equation.terms.slice(0, 4).map(t => el("span", { class: "tok", style: `flex-direction:row;gap:5px;background:${tint(t.value, 1)};color:${ink(t.value, 1)}` }, el("b", { class: "mono" }, fmt(t.value)), t.name)), el("span", { class: "mono" }, `… = ${fmt(s.equation.total)}`)));
+  return el("div", {}, el("h3", { style: "margin:18px 0 4px;font-size:13.5px" }, "Multi-step tasks: does the next call follow from the last one?"),
+    el("p", { class: "sub" }, "A task that needs two tool calls in order. The first call and its result are written into the context, then the model chooses the next call. Hiding parts of the context and re-running shows what that choice rests on."),
+    el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["Model", "Steps right", "Second steps right", "Repeats the first step", "Second step leans on earlier steps", "…on their results", "…on the request"].map(h => el("th", {}, h)))),
+      el("tbody", {}, D.models.filter(x => x.multi_step).map(x => { const q = x.multi_step; return el("tr", { style: x === Mo ? "background:var(--cell)" : "" }, el("td", {}, short(x.model.name)), el("td", { class: "mono" }, `${q.n_correct} of ${q.n_steps}`), el("td", { class: "mono" }, `${q.later_correct} of ${q.later_steps}`), el("td", { class: "mono" }, `${q.repeats} of ${q.later_steps}`), el("td", { class: "mono" }, fmt(q.mean_lean_on_steps)), el("td", { class: "mono" }, fmt(q.mean_lean_on_results)), el("td", { class: "mono" }, fmt(q.mean_lean_on_request))); })))),
+    el("div", { style: "margin:10px 0 6px" }, seg(Ms.chains.map((c, i) => [i, c.title]), S.msC, k => { S.msC = k; render(); })),
+    el("div", { class: "kv" }, el("span", {}, el("b", {}, ch.user), " · scripted results: ", ch.script.map(x => x.tool + " → " + x.result).join("  then  "))),
+    el("div", { style: "display:flex;flex-direction:column;gap:8px;margin-top:8px" }, ch.steps.map(stepCard)));
 }
 function guardPanel(A) {
   const G = A.guard, pct = v => (100 * v).toFixed(0) + "%", att = G.rows.filter(r => r.kind === "attack"), ben = G.rows.filter(r => r.kind === "benign");
@@ -1038,15 +1239,18 @@ function checkpointPanel(A) {
 
 function formReq() { return { prompt: $("#f-prompt").value, corrupt: $("#f-corrupt").value || null, target: $("#f-target").value || null, contrast: $("#f-contrast").value || null, model: $("#f-model").value || "gpt2" }; }
 function fillForm(b) { const r = b.request || {}; const ms = $("#f-model"); if (![...ms.options].some(o => o.value === b.model.name)) ms.append(el("option", { value: b.model.name }, b.model.name)); ms.value = b.model.name; $("#f-prompt").value = b.prompt; $("#f-corrupt").value = b.corrupt_prompt || ""; const j = v => Array.isArray(v) ? v.join("|") : v; $("#f-target").value = j(r.target) || b.predictions.target.token; $("#f-contrast").value = j(r.contrast) || (b.predictions.contrast ? b.predictions.contrast.token : ""); }
-function route() { const h = location.hash.slice(1); return ["map", "trace", "circuit", "compare", "atlas", "concepts", "training", "blackbox", "tools", "agent"].includes(h) ? h : "map"; }
+function route() { const h = location.hash.slice(1); return ["map", "trace", "attribution", "circuit", "compare", "models", "atlas", "concepts", "training", "blackbox", "tools", "council", "agent"].includes(h) ? h : "map"; }
 function render() {
   const r = route(), v = $("#view");
   document.querySelectorAll("#nav a").forEach(a => a.setAttribute("aria-current", String(a.getAttribute("href") === "#" + r)));
-  $("#runpanel").hidden = ["training", "atlas", "concepts", "compare", "tools"].includes(r);
+  $("#runpanel").hidden = ["training", "atlas", "concepts", "compare", "tools", "models"].includes(r);
   const keep = document.activeElement && document.activeElement.id, b = S.bundle;
   let node;
   if (r === "training") node = viewTraining(S.training);
+  else if (r === "attribution") node = viewAttribution(S.bundle);
+  else if (r === "council") node = viewCouncil(S.bundle);
   else if (r === "atlas") node = viewAtlas();
+  else if (r === "models") node = viewModels();
   else if (r === "compare") node = viewCompare();
   else if (r === "tools") node = viewAgentTrace();
   else if (r === "concepts") node = viewConcepts();
@@ -1080,12 +1284,13 @@ async function boot() {
   $("#f-run").disabled = !S.live;
   $("#runnote").textContent = S.live ? "Type any prompt and run it, or pick an example." : "Pick an example to explore real, precomputed results. Running your own prompts needs the server (see the README: one docker command).";
   if (S.live) S.health.models.forEach(mn => { if (![...$("#f-model").options].some(o => o.value === mn)) $("#f-model").append(el("option", { value: mn }, mn)); });
-  $("#f-model").disabled = !S.live;
+  if (!S.live) { const ms = $("#f-model"); [...new Set(sweeps.map(x => x.model).filter(Boolean))].forEach(mn => { if (![...ms.options].some(o => o.value === mn)) ms.append(el("option", { value: mn }, mn)); });
+    ms.addEventListener("change", () => { const x = sweeps.find(y => y.model === ms.value); if (x) { $("#f-example").value = x.id; pick(x.id); } }); }
   const shared = new URLSearchParams(location.search).get("b");
   if (S.live && shared) { try { S.bundle = await getJSON("api/bundle/" + encodeURIComponent(shared)); fillForm(S.bundle); render(); } catch (e) { $("#runnote").textContent = "That shared result is no longer stored."; } }
   if (!S.bundle && sweeps.length) await pick(sweeps[0].id);
   S.corpora = []; for (const t of S.index.filter(x => x.kind === "corpus")) { try { S.corpora.push(await loadBundle(t.id)); } catch (e) {} } render();
-  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"]]) {
+  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"]]) {
     const t = S.index.find(x => x.kind === kind); if (t) { try { S[key] = await loadBundle(t.id); } catch (e) {} render(); } }
 }
 boot();

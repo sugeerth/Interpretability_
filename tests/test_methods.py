@@ -224,3 +224,73 @@ def test_mixture_of_experts_architectures():
         assert torch.allclose(same, m.forward(t.ids).logits, atol=1e-4)
         ea = edge_attribution(m, t, m.encode("jello world"), steps=4)
         assert ea["sequential"] and ea["scores"].abs().sum() > 0
+
+
+def test_relevance_rules_keep_values_and_change_gradients(model):
+    """RelP gradient rules: same outputs, different (finite) gradients; softmax is restored afterwards."""
+    import torch.nn.functional as F
+    from prism.circuit import edge_attribution
+    t = M.make_task(model, "hello world", "a", "b")
+    before = F.softmax
+    plain = model.forward(t.ids, grad=True)
+    ruled = model.forward(t.ids, grad=True, rules=True)
+    assert F.softmax is before
+    assert torch.allclose(plain.logits, ruled.logits, atol=1e-4)
+    g0, = torch.autograd.grad(t.metric(plain.logits).sum(), plain.embeds)
+    g1, = torch.autograd.grad(t.metric(ruled.logits).sum(), ruled.embeds)
+    assert torch.isfinite(g1).all() and g1.abs().sum() > 0 and not torch.allclose(g0, g1, atol=1e-6)
+    ea = edge_attribution(model, t, model.encode("jello world"), steps=1, method="relp")
+    assert ea["method"] == "relp" and torch.isfinite(ea["scores"]).all() and ea["scores"].abs().sum() > 0
+
+
+def test_self_check_passes_on_supported_layouts(model):
+    from prism.compat import check_model, report
+    for m in (model, _tiny_moe("granite"), _tiny_moe("mixtral")):
+        res = check_model(m.name, prompt="hello world", model=m)
+        assert res["ok"], report(res)
+    bad = check_model("no-such-org/no-such-model-xyz")
+    assert not bad["ok"] and "error" in bad
+
+
+def test_final_norm_bias_is_reported(model):
+    """With a bias in the final norm, components + constant = the model's output."""
+    with torch.no_grad():
+        model.final_norm.bias.normal_(0, 0.5)
+    try:
+        t = M.make_task(model, "hello world", "a", "b")
+        d = M.direct_logit_attribution(model, t)
+        assert abs(d["constant"]) > 1e-4 and abs(d["total"] + d["constant"] - M.predictions(model, t)["metric"]) < 1e-2
+    finally:
+        with torch.no_grad():
+            model.final_norm.bias.zero_()
+
+
+def test_attribution_suite(model):
+    import json
+    from prism.attribution import attribution_suite
+    t = M.make_task(model, "hello world again", "a", "b")
+    a = attribution_suite(model, t, n_random=2)
+    json.dumps(a, allow_nan=False)
+    names = [x["method"] for x in a["methods"]]
+    assert names[0] == "token swap (exact)" and "relevance propagation" in names and a["best"] in names[1:]
+    T = t.ids.shape[1]
+    assert all(len(x["scores"]) == T and len(x["deletion_curve"]) == a["deleted_per_step"] for x in a["methods"])
+    f = a["flow"]
+    assert len(f["relevance"]["grid"]) == model.n_layers + 1 and len(f["relevance"]["grid"][0]) == T
+    # the last row is the final state's read-out; with no biases in the final norm it equals the model's output
+    assert abs(f["relevance"]["totals"][-1] - a["metric"]) < 1e-2
+    # plain gradients cannot do this: a normalised read-out is scale-invariant, so activation · gradient sums to zero there
+    assert abs(f["gradient"]["totals"][-1]) < 1e-3
+
+
+def test_neuron_to_prediction(model):
+    from prism.attribution import neuron_to_prediction
+    t = M.make_task(model, "hello world", "a", "b")
+    d = M.direct_logit_attribution(model, t)
+    out = neuron_to_prediction(model, t, d["neurons"][:2])
+    n = out[0]
+    assert len(out) == 2 and any(x["is_target"] for x in n["tokens"]) and any(x["is_contrast"] for x in n["tokens"])
+    # the direct push on target minus contrast is the neuron's direct logit attribution
+    tg, cn = next(x for x in n["tokens"] if x["is_target"]), next(x for x in n["tokens"] if x["is_contrast"])
+    assert abs((tg["direct_push"] - cn["direct_push"]) - d["neurons"][0]["dla"]) < 2e-3
+    assert abs(n["metric_before"] - n["metric_without"] - n["measured_effect"]) < 1e-3

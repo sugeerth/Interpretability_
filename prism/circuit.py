@@ -37,8 +37,13 @@ def _names(m: WhiteBoxModel) -> list:
     return ["emb"] + [f"a{l}.{h}" for l in range(m.n_layers) for h in range(m.n_heads)] + [f"m{l}" for l in range(m.n_layers)]
 
 
-def edge_attribution(m: WhiteBoxModel, task: Task, corrupt_ids: torch.Tensor, steps: int = 5) -> dict:
-    """Score every edge. Returns {"scores": [U,V] tensor, "pos": [U,V] argmax position, names...}."""
+def edge_attribution(m: WhiteBoxModel, task: Task, corrupt_ids: torch.Tensor, steps: int = 5, method: str = "eap-ig") -> dict:
+    """Score every edge. Returns {"scores": [U,V] tensor, "pos": [U,V] argmax position, names...}.
+
+    ``method``: "eap-ig" integrates plain gradients along the corrupt-to-clean path; "relp" uses the
+    relevance-propagation gradient rules of relevance patching (see ``WhiteBoxModel.relevance_rules``);
+    with ``steps=1`` that is one backward pass on the clean run, as in the RelP paper."""
+    rules = method == "relp"
     if corrupt_ids.shape != task.ids.shape:
         raise ValueError("clean and corrupted prompts must tokenize to the same length")
     L, H, dh = m.n_layers, m.n_heads, m.d_z // m.n_heads
@@ -61,9 +66,9 @@ def edge_attribution(m: WhiteBoxModel, task: Task, corrupt_ids: torch.Tensor, st
     G = torch.zeros(L * H + L + 1, T, d)
     sequential = None
     for s in range(steps):
-        alpha = (s + 0.5) / steps
+        alpha = 1.0 if rules and steps == 1 else (s + 0.5) / steps
         x = (e_cor + alpha * (e_clean - e_cor)).requires_grad_(True)
-        c = m.forward(embeds=x, cache=sites, grad=True)
+        c = m.forward(embeds=x, cache=sites, grad=True, rules=rules)
         metric = task.metric(c.logits).sum()
         grads = torch.autograd.grad(metric, [c.resid_final] + c.z + c.mlp_out, retain_graph=True)
         G[-1] += grads[0][0]
@@ -88,7 +93,7 @@ def edge_attribution(m: WhiteBoxModel, task: Task, corrupt_ids: torch.Tensor, st
     valid = up_key[:, None] < dn_key[None, :]
     scores = scores * valid
     return dict(scores=scores, pos=(per_pos.abs() * valid[..., None]).argmax(-1), up=_names(m), down=_names(m)[1:] + ["out"],
-                clean_metric=m_clean, corrupt_metric=m_cor, sequential=bool(sequential), steps=steps)
+                clean_metric=m_clean, corrupt_metric=m_cor, sequential=bool(sequential), steps=steps, method=method)
 
 
 def curve_metrics(curve: list, n_components: int) -> dict:
@@ -169,9 +174,15 @@ def faithfulness(m: WhiteBoxModel, task: Task, corrupt_ids: torch.Tensor, keep: 
     return (val - m_cor) / ((m_clean - m_cor) or 1e-9)
 
 
-def discover_circuit(m: WhiteBoxModel, task: Task, corrupt_ids: torch.Tensor, n_edges: int = 60, steps: int = 5, **kw) -> dict:
+def discover_circuit(m: WhiteBoxModel, task: Task, corrupt_ids: torch.Tensor, n_edges: int = 60, steps: int = 5, method: str = "eap-ig", **kw) -> dict:
     """Edge attribution -> circuit -> faithfulness curve against random baselines, for one prompt pair."""
-    return _build(m, [(task, corrupt_ids, edge_attribution(m, task, corrupt_ids, steps))], n_edges, **kw)
+    if method == "auto":
+        # two proposals, one judge: score edges both ways and keep whichever circuit measures as more faithful
+        got = {k: _build(m, [(task, corrupt_ids, edge_attribution(m, task, corrupt_ids, steps, k))], n_edges, **kw) for k in ("eap-ig", "relp")}
+        area = {k: max(v["ranking_areas"].values()) for k, v in got.items()}
+        best = max(area, key=area.get)
+        return dict(got[best], method_areas={k: round(v, 4) for k, v in area.items()}, method_chosen=best)
+    return _build(m, [(task, corrupt_ids, edge_attribution(m, task, corrupt_ids, steps, method))], n_edges, **kw)
 
 
 def corpus_circuit(m: WhiteBoxModel, pairs: list, n_edges: int = 60, steps: int = 5, progress=None, **kw) -> dict:
@@ -290,7 +301,7 @@ def _build(m, items, n_edges, sizes=None, n_random: int = 5, seed: int = 0, thre
         stab_out = dict(n_boot=stab["n_boot"], edge_jaccard=stab["edge_jaccard"], stable_edges=sum(f >= 0.9 for f in fr),
                         unstable_edges=sum(f < 0.5 for f in fr), n_edges=len(fr))
     return dict(
-        method=f"EAP-IG ({ea['steps']} steps)", ranking=ranking, ranking_areas={n: tried[n]["area"] for n in tried}, ranking_gaps={n: tried[n]["gap"] for n in tried}, sequential=ea["sequential"], n_components=len(comp), n_prompts=len(items),
+        method=("Relevance patching" if ea.get("method") == "relp" else "EAP-IG") + f" ({ea['steps']} step{'s' if ea['steps'] != 1 else ''})", ranking=ranking, ranking_areas={n: tried[n]["area"] for n in tried}, ranking_gaps={n: tried[n]["gap"] for n in tried}, sequential=ea["sequential"], n_components=len(comp), n_prompts=len(items),
         clean_metric=r(sum(it[2]["clean_metric"] for it in items) / len(items)),
         corrupt_metric=r(sum(it[2]["corrupt_metric"] for it in items) / len(items)),
         nodes=[dict(id=n, kind="emb" if n == "emb" else "out" if n == "out" else "head" if n[0] == "a" else "mlp",
