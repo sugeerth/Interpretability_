@@ -177,6 +177,17 @@ signals does not transfer to a model it has never seen.
 measurements. The judges never see the model. Every claim must cite evidence ids and is checked mechanically: cited
 ids must exist and every number quoted must appear in the cited evidence.
 
+## Three ways to use it as an app
+
+| | What you get | How |
+|---|---|---|
+| Installable web app | The explorer with every stored result, on a phone home screen or as a desktop window; works offline | Open the public page and choose "Install" / "Add to Home Screen" |
+| Live app | Type your own prompts, switch to any model | `docker build -t prism . && docker run -p 7860:7860 -e PRISM_MODELS='*' prism`, or a Hugging Face Space (`deploy/hf-space/README.md`) |
+| Command line | Everything, scriptable | `pip install -e .` then `prism scan MODEL` |
+
+The installable app is built by `scripts/build_static.py --site URL` (manifest, icons and an offline cache). The Docker
+image has not been built in this project's test environment.
+
 ## Deploying it for everyone
 
 | Target | What users get | How |

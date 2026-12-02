@@ -32,8 +32,8 @@ for f in (dist / "bundles").glob("*.json"):       # tokens that are partial UTF-
     f.write_text(f.read_text().replace("�", "□"))
 if a.site:
     title = "Prism: see inside a language model"
-    desc = ("Interactive interpretability explorer: follow one prediction through Gemma 3, GPT-2, Qwen and Pythia, "
-            "from input tokens through attention heads to the output.")
+    desc = ("Interpretability explorer for open language models: follow a prediction from input tokens through "
+            "heads, experts and neurons to the output, with every claim checked.")
     assert 70 <= len(desc) <= 165, len(desc)
     head = f'''<!doctype html>
 <html lang="en">
@@ -54,6 +54,11 @@ if a.site:
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="{title}">
 <meta name="twitter:image" content="{a.site}{a.card}">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b1a4b">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Prism">
 '''
     page = re.sub(r"<!doctype html>\s*<meta charset[^>]*>\s*<meta name=\"viewport\"[^>]*>\s*<meta name=\"claude:[^>]*>\s*", head, html, count=1)
     assert page != html
@@ -61,7 +66,27 @@ if a.site:
     page = page.replace("</style>\n", "</style>\n</head>\n<body>\n", 1) + "\n</body>\n</html>\n"
     page = page.replace("<script>\n\"use strict\";", "<script>window.PRISM_STATIC = true;</script>\n<script>\n\"use strict\";", 1)   # no API on a static host
     assert "PRISM_STATIC = true" in page
+    # Installable app: a manifest, and a service worker that keeps the page and its results available offline.
+    page = page.replace("</body>", """<script>if ("serviceWorker" in navigator) { window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {})); }</script>
+</body>""", 1)
     (dist / "index.html").write_text(page)
+    (dist / "manifest.webmanifest").write_text(json.dumps(dict(
+        name="Prism: see inside a language model", short_name="Prism", description=desc, start_url="./", scope="./", display="standalone",
+        background_color="#f5f6fa", theme_color="#1b1a4b",
+        icons=[dict(src="icon-192.png", sizes="192x192", type="image/png", purpose="any maskable"), dict(src="icon-512.png", sizes="512x512", type="image/png", purpose="any maskable")]), indent=1))
+    files = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png"] + sorted("bundles/" + f.name for f in (dist / "bundles").glob("*.json"))
+    import hashlib                                  # noqa: E402
+    version = hashlib.sha256("".join(hashlib.sha256((dist / f).read_bytes()).hexdigest() for f in files[1:]).encode()).hexdigest()[:12]
+    (dist / "sw.js").write_text("""// Prism offline cache. A new build gets a new cache name, so old results are dropped on update.
+const CACHE = "prism-%s";
+const FILES = %s;
+self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
+self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("prism-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener("fetch", e => {
+  if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); } return r; })));
+});
+""" % (version, json.dumps(files)))
 else:
     (dist / "artifact.html").write_text(body)
 print("built", dist, sum(f.stat().st_size for f in dist.rglob("*") if f.is_file()) // 1024, "KB")
