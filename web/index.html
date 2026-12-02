@@ -555,6 +555,48 @@ function expertWheel(b) {
     el("div", { class: "note" }, `Strongest: ${cells.map(c => `layer ${c.l} expert ${c.e} (${fmt(c.v)})`).join(", ")}. Most wedges that were used are nearly white: the routing spreads the word over ${mo.top_k} experts, but one or two per layer do the writing.`));
 }
 
+function attnGrid(b, rec, cell) {                                // every word (row) looking at every word (column)
+  const T = b.tokens.length, A = rec.attention, g = el("div", { class: "heat", style: `grid-template-columns:auto repeat(${T},${cell}px);width:max-content;min-width:0;gap:1px` });
+  for (let q = 0; q < T; q++) { g.append(el("div", { class: "lab", style: `font-size:9.5px;${q === T - 1 ? "font-weight:700" : ""}`, ...posAttrs(q) }, show(b.tokens[q]).slice(0, 8)));
+    for (let k = 0; k < T; k++) g.append(el("div", { class: "cell", style: `width:${cell}px;min-width:0;height:${cell}px;background:${k > q ? "transparent" : tint(A[q][k], 1)};${q === T - 1 ? "outline:1px solid var(--ink);outline-offset:-1px;" : ""}`, title: k > q ? "" : `“${show(b.tokens[q])}” looks at “${show(b.tokens[k])}”: ${Math.round(100 * A[q][k])}%` })); }
+  return g;
+}
+function headInside(b, l, h, compact) {
+  const rec = ((b.internals || {}).heads || []).find(x => x.layer === l && x.head === h); if (!rec) return null;
+  if (!rec.available) return el("div", { class: "note" }, el("b", {}, "Inside this part: "), rec.why + ".");
+  const T = b.tokens.length, mx = maxAbs(rec.effect_by_source), pill = { "copies the word it reads": "high", "suppresses the word it reads": "medium" }[rec.behaviour] || "low";
+  const bars = el("div", { style: "display:flex;flex-direction:column;gap:2px" }, rec.effect_by_source.map((v, j) => Math.abs(v) < 0.03 * mx ? null : el("div", { style: "display:flex;gap:6px;align-items:center", ...posAttrs(j) }, el("span", { class: "mono", style: "flex:0 0 78px;font-size:11px;overflow:hidden;white-space:nowrap" }, show(b.tokens[j]).slice(0, 10)),
+    el("div", { style: "flex:1;height:8px;background:var(--cell);border-radius:4px;overflow:hidden" }, el("div", { class: "grow", style: `width:${(100 * Math.abs(v) / mx).toFixed(0)}%;height:100%;background:${v >= 0 ? "var(--pos)" : "var(--neg)"}` })), el("span", { class: "mono", style: "flex:0 0 46px;text-align:right;font-size:11px" }, fmt(v)))));
+  return el("details", { class: "dd", open: "" }, el("summary", {}, el("b", {}, compact ? "Inside this head" : `Head ${l}.${h}`), " ", el("span", { class: "pill " + pill }, rec.behaviour), compact ? null : el("span", { class: "mono mut", style: "margin-left:6px" }, fmt(rec.effect))),
+    el("div", { class: "sub", style: "margin-top:6px" }, `Its effect (${fmt(rec.effect)}), split exactly by the word it came from:`), bars,
+    el("div", { class: "sub", style: "margin-top:8px" }, "What it does with what it reads:"),
+    el("div", { style: "display:flex;flex-direction:column;gap:4px" }, rec.sources.slice(0, 3).map(sr => el("div", { style: "font-size:12.5px" }, el("b", { class: "mono" }, "“" + show(sr.token) + "”"), ` (${Math.round(100 * sr.weight)}% of its attention, ${fmt(sr.effect)}) → raises `, el("span", { class: "mono" }, sr.turns_into.slice(0, 3).map(t => "“" + show(t) + "”").join(" ")), sr.pushes_down ? el("span", { class: "mut" }, " · lowers " + sr.pushes_down.slice(0, 2).map(t => "“" + show(t) + "”").join(" ")) : null))),
+    el("div", { class: "sub", style: "margin-top:8px" }, "Every word (row) looking at every earlier word (column); the outlined row is the last word:"),
+    el("div", { class: "scroll" }, attnGrid(b, rec, compact ? Math.max(8, Math.min(14, Math.floor(250 / T))) : Math.max(9, Math.min(15, Math.floor(300 / T))))),
+    el("div", { class: "note" }, rec.exact ? `The pieces add up to this head's own output (error ${(100 * rec.split_error).toFixed(1)}%). ${Math.round(100 * rec.top_source_share)}% of its effect comes from one word.` : "The split by word does not add up cleanly on this layout; treat the bars as approximate."));
+}
+function headsInsidePanel(b) {
+  const hs = ((b.internals || {}).heads || []); if (!hs.length) return null;
+  const av = hs.filter(x => x.available), n = k => av.filter(x => x.behaviour.startsWith(k)).length;
+  return panel("Inside the strongest heads", `The ${hs.length} heads that write most, opened up. For each: which word its effect comes from (an exact split), what the head turns that word into, and its full attention pattern.` + (av.length ? ` ${n("copies")} copy the word they read, ${n("suppresses")} suppress it, ${n("turns")} turn it into something else.` : ""),
+    el("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px;align-items:start" }, hs.map(x => headInside(b, x.layer, x.head, false))));
+}
+function geometryPanel(b) {
+  const g = (b.internals || {}).residual; if (!g) return null;
+  const L = g.update_ratio.length, mini = (ys, title, fmtv, color, note, zero) => { const W = 300, H = 130, Lp = 36, B = 22, T = 8, lo = zero ? Math.min(0, ...ys) : Math.min(...ys), hi = Math.max(...ys), X = i => Lp + (W - Lp - 8) * i / Math.max(1, ys.length - 1), Y = v => T + (H - T - B) * (hi - v) / ((hi - lo) || 1), svg = fit(sv("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": title }));
+    [lo, hi].forEach(v => svg.append(sv("line", { x1: Lp, x2: W - 8, y1: Y(v), y2: Y(v), stroke: "var(--line)", "stroke-width": 0.6 }), sv("text", { x: Lp - 5, y: Y(v) + 3, "font-size": 9.5, "text-anchor": "end", class: "mut" }, fmtv(v))));
+    svg.append(sv("polyline", { class: "enter", points: ys.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" "), fill: "none", stroke: color, "stroke-width": 2 }));
+    ys.forEach((v, i) => svg.append(tipOn(sv("circle", { cx: X(i).toFixed(1), cy: Y(v).toFixed(1), r: 3, fill: color, stroke: "var(--panel)", "stroke-width": 1 }), `${i === ys.length - 1 && ys.length === L + 1 ? "before the output" : "layer " + i}: ${fmtv(v)}`)));
+    svg.append(sv("text", { x: Lp, y: H - 6, "font-size": 9.5, class: "mut" }, "first layer"), sv("text", { x: W - 8, y: H - 6, "font-size": 9.5, "text-anchor": "end", class: "mut" }, "last"));
+    return el("div", { style: "min-width:0" }, el("div", { class: "sub", style: "font-weight:600;color:var(--ink)" }, title), svg, el("div", { class: "sub" }, note)); };
+  const big = g.update_ratio.map((v, l) => [v, l]).sort((a, c) => c[0] - a[0])[0];
+  return panel("The stream the parts write into", "Every head and feed-forward layer adds its output to one running vector, the residual stream. These four charts follow that vector at the last word.",
+    el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px" },
+      mini(g.norm.map(v => Math.log10(Math.max(v, 1e-6))), "Its size (powers of ten)", v => "10^" + v.toFixed(1), "var(--accent)", `It grows ${g.growth}-fold from the first layer to the last.`),
+      mini(g.toward_final, "How close to its final direction", v => v.toFixed(2), "var(--pos)", `More than halfway there from layer ${g.settles_at} of ${L}.`, true),
+      mini(g.update_ratio, "How much each layer changes it", v => Math.round(100 * v) + "%", "var(--neg)", `Layer ${big[1]} moves it most: its output is ${Math.round(100 * big[0])}% the size of the stream it is added to.`, true),
+      mini(g.along_answer, "How far along the answer's direction", v => v.toFixed(1), "var(--accent)", "The same quantity as the score staircase, seen as a position along one direction.", true)));
+}
 function viewViews(b) {
   if (!b || !b.dla || !b.dla.heads) return panel("Views", "Loading…");
   return el("div", { class: "grid" },
@@ -562,7 +604,8 @@ function viewViews(b) {
     buildUp(b),
     el("div", { class: "grid g11" }, tokenRiver(b), headSwarm(b)),
     attentionArcs(b),
-    el("div", { class: "grid g11" }, neuronSky(b), expertWheel(b)));
+    el("div", { class: "grid g11" }, neuronSky(b), expertWheel(b)),
+    headsInsidePanel(b), geometryPanel(b));
 }
 
 /* ----------------------------------------------------------- attribution */
@@ -1091,7 +1134,7 @@ function viewMap(b) {
   const select = id => { S.mapSel = id; dim(id); gNode.querySelectorAll("[data-node]").forEach(n => n.classList.toggle("sel", n.getAttribute("data-node") === id));
     if (!id) { relLane(null); gArc.replaceChildren(); gBack.querySelectorAll("[data-band]").forEach(n => n.setAttribute("fill-opacity", Number(n.getAttribute("data-band")) % 2 ? 0.55 : 0.3)); info.replaceChildren(mapSummary(b, circ)); return; }
     gBack.querySelectorAll("[data-band]").forEach(n => n.setAttribute("fill-opacity", id[0] === "L" ? (Number(n.getAttribute("data-band")) === Number(id.slice(1)) ? 1 : 0.2) : (Number(n.getAttribute("data-band")) % 2 ? 0.55 : 0.3)));
-    if (id[0] === "a") { const [l, h] = id.slice(1).split(".").map(Number); arcs(l, h); info.replaceChildren(headCard(b, l, h, circ)); }
+    if (id[0] === "a") { const [l, h] = id.slice(1).split(".").map(Number); arcs(l, h); info.replaceChildren(headCard(b, l, h, circ)); const hi = headInside(b, l, h, true); if (hi) info.append(hi); }
     else if (id[0] === "L") { gArc.replaceChildren(); info.replaceChildren(layerCard(b, Number(id.slice(1)), circ, select)); }
     else if (id[0] === "t") { gArc.replaceChildren(); const ti = Number(id.slice(1)); (b.attention_last || []).forEach((row, l) => row.forEach((p, h) => { if (p[ti] > 0.25 && pos[`a${l}.${h}`]) { const [x1, y1] = pos[`a${l}.${h}`], [x2, y2] = pos["t" + ti]; gArc.append(mk("path", { d: `M${x1},${y1} Q${(x1 + x2) / 2},${(y1 + y2) / 2 + 20} ${x2},${y2 - 6}`, fill: "none", stroke: "var(--accent)", "stroke-width": (0.5 + 4 * p[ti]).toFixed(2), "stroke-opacity": 0.6 })); } })); info.replaceChildren(tokenCard(b, ti, select)); }
     else { gArc.replaceChildren(); info.replaceChildren(mlpCard(b, Number(id.slice(1)), circ)); }

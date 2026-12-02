@@ -334,3 +334,20 @@ def test_sequence_attribution(model):
     assert len(a["answer_tokens"]) == 3 and len(a["grid"]) == 3 and len(a["grid"][0]) == len(a["prompt_tokens"])
     assert abs(sum(a["log_prob"]) - a["total_log_prob"]) < 1e-3 and 0 <= a["first_token_share"] <= 1
     assert all(abs(sum(row[j] for row in a["grid"]) - a["total"][j]) < 1e-2 for j in range(len(a["total"])))
+
+
+def test_head_internals_split_is_exact(model):
+    """A head's effect divides exactly among the words it attends to, on GPT-2 and on a grouped-query layout."""
+    import json
+    from prism.internals import internals
+    for m in (model, _tiny_moe("granite")):
+        t = M.make_task(m, "hello world again", "a", "b")
+        d = M.direct_logit_attribution(m, t)
+        out = internals(m, t, d, n_heads=3)
+        json.dumps(out, allow_nan=False)
+        for h in out["heads"]:
+            assert h["available"] and h["exact"], h
+            assert abs(sum(h["effect_by_source"]) - d["heads"][h["layer"]][h["head"]]) < 2e-2          # the pieces add up to the head's credit
+            assert len(h["attention"]) == t.ids.shape[1] and abs(sum(h["attention"][-1]) - 1) < 0.15
+        g = out["residual"]
+        assert len(g["norm"]) == m.n_layers + 1 and abs(g["toward_final"][-1] - 1) < 1e-3 and len(g["update_ratio"]) == m.n_layers

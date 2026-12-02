@@ -88,6 +88,9 @@ class Workspace:
                 stage("sequence_attribution", lambda: sequence_attribution(m, prompt, target))
             stage("dla", lambda: M.direct_logit_attribution(m, task))
             if isinstance(b.get("dla"), dict):
+                from .internals import internals
+                stage("internals", lambda: internals(m, task, b["dla"]))
+            if isinstance(b.get("dla"), dict):
                 from .attribution import neuron_to_prediction
                 stage("neuron_paths", lambda: neuron_to_prediction(m, task, b["dla"]["neurons"][:6]))
             for n in b["dla"]["neurons"][:8]:               # weight-level reading of the top neurons
@@ -202,6 +205,18 @@ def summarize(b: dict) -> list:
                          ", ".join(f"{l}.{h} ({v:+.2f})" for v, l, h in pos) + "; pushing against: " +
                          ", ".join(f"{l}.{h} ({v:+.2f})" for v, l, h in neg) +
                          f". Attention total {sum(d['attn']):+.2f}, MLP total {sum(d['mlp']):+.2f}."))
+    hi = [h for h in ((b.get("internals") or {}).get("heads") or []) if h.get("available")]
+    if hi:
+        cnt = {}
+        for h in hi:
+            cnt[h["behaviour"]] = cnt.get(h["behaviour"], 0) + 1
+        g = b["internals"]["residual"]
+        out.append(dict(title="Inside the strongest heads", evidence="internals",
+                        text="; ".join(f"head {h['layer']}.{h['head']} ({h['effect']:+.2f}) gets {100 * h['top_source_share']:.0f}% of its effect from {h['sources'][0]['token']!r} and {h['behaviour']}"
+                                       + (f" (it becomes {h['sources'][0]['turns_into'][0]!r})" if h["behaviour"].startswith("copies") else f" (pushes down {h['sources'][0]['pushes_down'][0]!r})" if h["behaviour"].startswith("suppresses") else "")
+                                       for h in hi[:4]) +
+                             f". The split of each head's effect by source word is exact. The residual stream grows {g['growth']:.0f}-fold from first layer to last and "
+                             f"points more than halfway toward its final direction from layer {g['settles_at']}."))
     if "methods" in (b.get("attribution") or {}):
         at = b["attribution"]
         ms = [x for x in at["methods"] if x["method"] != "token swap (exact)"]
