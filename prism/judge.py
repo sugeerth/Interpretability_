@@ -161,8 +161,14 @@ def provider_llm(model: str | None = None):
     """An ``llm(prompt) -> str`` for whichever API key is set, or None."""
     if os.environ.get("ANTHROPIC_API_KEY"):
         import anthropic
-        client, name = anthropic.Anthropic(), model or os.environ.get("PRISM_JUDGE_MODEL", "claude-sonnet-5-5")
-        return lambda prompt: client.messages.create(model=name, max_tokens=2500, messages=[{"role": "user", "content": prompt}]).content[0].text
+        client, name = anthropic.Anthropic(), model or os.environ.get("PRISM_JUDGE_MODEL", "claude-opus-5-5")
+
+        def ask(prompt: str) -> str:
+            msg = client.messages.create(model=name, max_tokens=16000, messages=[{"role": "user", "content": prompt}])
+            if msg.stop_reason == "refusal":
+                raise RuntimeError("the judge model declined this request")
+            return "".join(b.text for b in msg.content if b.type == "text")       # thinking blocks may precede the text
+        return ask
     if os.environ.get("OPENAI_API_KEY"):
         import openai
         client, name = openai.OpenAI(), model or os.environ.get("PRISM_JUDGE_MODEL", "gpt-4o")

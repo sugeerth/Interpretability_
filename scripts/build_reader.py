@@ -13,15 +13,20 @@ from prism.backend import WhiteBoxModel  # noqa: E402
 from prism.reader import build_dataset, collect, cross_model, study  # noqa: E402
 
 OUT = ROOT / "web" / "bundles"
-MODELS = ["Qwen/Qwen2.5-0.5B-Instruct", "unsloth/Llama-3.2-1B-Instruct", "HuggingFaceTB/SmolLM2-360M-Instruct"]
+MODELS = ["Qwen/Qwen2.5-0.5B-Instruct", "unsloth/Llama-3.2-1B-Instruct", "HuggingFaceTB/SmolLM2-360M-Instruct",
+          "Qwen/Qwen3-0.6B", "ibm-granite/granite-3.0-1b-a400m-instruct", "Qwen/Qwen3.5-0.8B", "LiquidAI/LFM3-1.7B"]
 path = OUT / "reader.json"
 old = {x["model"]["name"]: x for x in json.loads(path.read_text())["models"]} if path.exists() else {}
 data = build_dataset()
 for name in sys.argv[1:] or MODELS:
     t0 = time.time()
+    saved = Path(f"/tmp/claude-0/reader-{name.split('/')[-1]}.pt")
     m = WhiteBoxModel.load(name)
-    got = collect(m, data, progress=lambda k, n: print(f"  {name} {k}/{n} {round(time.time() - t0)}s", flush=True))
-    torch.save(got, f"/tmp/claude-0/reader-{name.split('/')[-1]}.pt")
+    if saved.exists():                               # activations already collected: only re-fit
+        got = torch.load(saved)
+    else:
+        got = collect(m, data, progress=lambda k, n: print(f"  {name} {k}/{n} {round(time.time() - t0)}s", flush=True))
+        torch.save(got, saved)
     x = study(m, data, got=got)
     old[name] = x
     print(name, "N", x["n_examples"], "test", x["n_test"], json.dumps(x["current_tool"]), flush=True)

@@ -88,3 +88,34 @@ def test_analyst_agent_architecture(tmp_path, model):
     # an allow-list refusal is recorded and the run carries on
     lim = analyse(model.name, "hello world", "a", "b", ws=ws, gateway=Gateway(allow={"self_check", "recall", "sweep", "switch_off"}), health=True)
     assert any(r["tool"] == "health_probe" for r in lim["gateway"]["refused"]) and lim["findings"]
+
+
+def test_mcp_server_speaks_the_protocol(model, monkeypatch):
+    """initialize, tools/list and tools/call over the stdio transport, with a tool run on a tiny model."""
+    import io
+    import json
+    from prism import mcp_server as S
+    from prism.workspace import Workspace
+    ws = Workspace(); ws.register(model)
+    monkeypatch.setattr(S, "_ws", ws)
+    msgs = [dict(jsonrpc="2.0", id=1, method="initialize", params=dict(protocolVersion="2025-06-18", capabilities={}, clientInfo=dict(name="test", version="0"))),
+            dict(jsonrpc="2.0", method="notifications/initialized"),
+            dict(jsonrpc="2.0", id=2, method="tools/list"),
+            dict(jsonrpc="2.0", id=3, method="tools/call", params=dict(name="prism_check", arguments=dict(model=model.name))),
+            dict(jsonrpc="2.0", id=4, method="tools/call", params=dict(name="prism_analyst", arguments=dict(model=model.name, prompt="hello world", target="a", contrast="b", max_calls=6))),
+            dict(jsonrpc="2.0", id=5, method="tools/call", params=dict(name="no_such_tool", arguments={})),
+            dict(jsonrpc="2.0", id=6, method="tools/call", params=dict(name="prism_sweep", arguments=dict(model="no-such-org/no-such-model", prompt="x")))]
+    out = io.StringIO()
+    S.serve(io.StringIO("\n".join(json.dumps(m) for m in msgs) + "\n"), out)
+    replies = [json.loads(x) for x in out.getvalue().splitlines()]
+    assert [r["id"] for r in replies] == [1, 2, 3, 4, 5, 6]                    # the notification gets no reply
+    assert replies[0]["result"]["serverInfo"]["name"] == "prism" and "tools" in replies[0]["result"]["capabilities"]
+    tools = {t["name"]: t for t in replies[1]["result"]["tools"]}
+    assert {"prism_check", "prism_health", "prism_sweep", "prism_analyst", "prism_tool_calls", "prism_scan"} <= set(tools)
+    assert tools["prism_sweep"]["inputSchema"]["required"] == ["model", "prompt"]
+    chk = json.loads(replies[2]["result"]["content"][0]["text"])
+    assert chk["ok"] and replies[2]["result"]["isError"] is False
+    an = json.loads(replies[3]["result"]["content"][0]["text"])
+    assert an["findings"] and an["steps"][0]["tool"] == "self_check"
+    assert replies[4]["error"]["code"] == -32602
+    assert replies[5]["result"]["isError"] is True                             # a failed measurement is readable, not a crash

@@ -177,6 +177,24 @@ signals does not transfer to a model it has never seen.
 measurements. The judges never see the model. Every claim must cite evidence ids and is checked mechanically: cited
 ids must exist and every number quoted must appear in the cited evidence.
 
+## Claude Code and Codex
+
+`prism mcp` serves Prism's measurements as tools over the Model Context Protocol, so a coding agent can call them
+directly: `prism_check`, `prism_health`, `prism_sweep`, `prism_analyst`, `prism_experts` (mixture-of-experts models),
+`prism_tool_calls`, `prism_scan`.
+
+- **Claude Code**: `.mcp.json` in this repository registers the server; or `claude mcp add prism -- prism mcp`.
+  `CLAUDE.md` tells the agent how to use the tools.
+- **Codex**: add `[mcp_servers.prism]` with `command = "prism"` and `args = ["mcp"]` to `~/.codex/config.toml`.
+  `AGENTS.md` carries the same guidance.
+
+The server speaks the protocol directly (no extra dependency) and has a protocol test. It was exercised end to end
+by piping requests to `prism mcp` on Granite 3.1 MoE; it has not been driven from the Claude Code or Codex clients
+themselves in this project.
+
+The council of judges and the LLM planner use the Anthropic SDK when `ANTHROPIC_API_KEY` is set (default model
+`claude-opus-5-5`, override with `PRISM_JUDGE_MODEL`) or the OpenAI SDK when `OPENAI_API_KEY` is set.
+
 ## Three ways to use it as an app
 
 | | What you get | How |

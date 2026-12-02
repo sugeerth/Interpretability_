@@ -47,6 +47,7 @@ def main(argv=None) -> int:
     an = sub.add_parser("analyst", help="agent that turns a sweep's explanations into tests and runs them, within a budget")
     an.add_argument("model"); an.add_argument("--prompt"); an.add_argument("--target"); an.add_argument("--contrast"); an.add_argument("--corrupt")
     an.add_argument("--max-calls", type=int, default=14); an.add_argument("--memory", default=".prism/memory.json"); an.add_argument("-o", "--out")
+    sub.add_parser("mcp", help="serve Prism's measurements as tools for Claude Code, Codex and other MCP clients (stdio)")
     he = sub.add_parser("health", help="health probe: per-layer telemetry, idle and critical parts")
     he.add_argument("model"); he.add_argument("-o", "--out")
     s = sub.add_parser("serve", help="start the web app and API")
@@ -65,6 +66,10 @@ def main(argv=None) -> int:
             print(f"  [{f['status']}] {f['claim']} {f['evidence']}")
         if a.out:
             open(a.out, "w").write(json.dumps(res))
+        return 0
+    if a.cmd == "mcp":
+        from .mcp_server import serve
+        serve()
         return 0
     if a.cmd == "fleet":
         from .scan import fleet
