@@ -22,6 +22,27 @@ Measured here:
 | One unit inside one expert | Granite MoE, indirect object: switching off unit 279 of layer-22 expert 15 alone raises the answer's probability from 0.46 to 0.95. |
 | Council | 3 judges + chair on that example: 27 of 29 claims pass the grounding check; verdict 6 supported, 2 partly, 0 unsupported. |
 
+### 2026-12-03: do exact-sum credits survive being tested? Mostly for units, half the time for layers.
+
+The analyst was run on all 16 stored examples at depth 2 (four heads, three units and two whole feed-forward layers
+each, plus the top expert on mixture-of-experts models): 146 switch-off tests.
+
+| Kind of part | Tested | Behaved as credited | Right direction, under half the size | Wrong direction |
+|---|---|---|---|---|
+| Single units | 48 | 38 (79%) | 7 | 3 |
+| Heads | 64 | 39 (61%) | 15 | 10 |
+| Whole feed-forward layers | 32 | 15 (47%) | 8 | 9 |
+| Experts | 2 | 2 | 0 | 0 |
+
+Overall 94 confirmed (64%), 30 weaker, 22 refuted. Per example the confirmed count ranges from 2 of 9 (Gemma 3 270M)
+to 9 of 9 (SmolLM2-135M); GPT-2's indirect-object example has 4 of 9 refuted, in line with its known backup heads.
+Reading: direct logit attribution is a statement about what a part writes, and is a poor predictor of what removing a
+whole layer does. The map now shows the verdict as a badge on every tested part.
+
+Also added to the map: a shared-across-tasks panel. With "strong" meaning at least a fifth of the task's strongest
+head, no head is strong in all three GPT-2 tasks (22 matter somewhere) or all three Gemma 3 tasks (14); Granite MoE
+shares 1 of 11 between its two tasks.
+
 ### 2026-12-02 (night): does more data fix the cross-model reader? No.
 
 The reader study was widened from three agent models to seven (adding Qwen3-0.6B, Granite 3.0 MoE instruct,

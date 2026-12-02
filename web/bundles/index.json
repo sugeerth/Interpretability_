@@ -38,31 +38,36 @@
   "id": "greater",
   "title": "Greater-than: the war lasted from 1732 to 17 (token-set metric)",
   "kind": "sweep",
-  "model": "gpt2"
+  "model": "gpt2",
+  "analyst": true
  },
  {
   "id": "ioi-pythia",
   "title": "Same task on Pythia-70m (second model)",
   "kind": "sweep",
-  "model": "EleutherAI/pythia-70m-deduped"
+  "model": "EleutherAI/pythia-70m-deduped",
+  "analyst": true
  },
  {
   "id": "ioi-qwen",
   "title": "Same task on Qwen2.5-0.5B (no SAE needed)",
   "kind": "sweep",
-  "model": "Qwen/Qwen2.5-0.5B"
+  "model": "Qwen/Qwen2.5-0.5B",
+  "analyst": true
  },
  {
   "id": "qwen3-ioi",
   "title": "Qwen3 0.6B \u00b7 indirect object",
   "kind": "sweep",
-  "model": "Qwen/Qwen3-0.6B-Base"
+  "model": "Qwen/Qwen3-0.6B-Base",
+  "analyst": true
  },
  {
   "id": "llama32-ioi",
   "title": "Llama 3.2 1B \u00b7 indirect object",
   "kind": "sweep",
-  "model": "unsloth/Llama-3.2-1B"
+  "model": "unsloth/Llama-3.2-1B",
+  "analyst": true
  },
  {
   "id": "granite-moe-capital",
@@ -90,19 +95,22 @@
   "id": "m-smollm2-135m",
   "title": "SmolLM2-135M \u00b7 indirect object",
   "kind": "sweep",
-  "model": "HuggingFaceTB/SmolLM2-135M"
+  "model": "HuggingFaceTB/SmolLM2-135M",
+  "analyst": true
  },
  {
   "id": "m-gemma-3-270m",
   "title": "gemma-3-270m \u00b7 indirect object",
   "kind": "sweep",
-  "model": "unsloth/gemma-3-270m"
+  "model": "unsloth/gemma-3-270m",
+  "analyst": true
  },
  {
   "id": "m-lfm3-17b-base",
   "title": "LFM3 1.7B (Oct 2026, hybrid) \u00b7 indirect object",
   "kind": "sweep",
-  "model": "LiquidAI/LFM3-1.7B-Base"
+  "model": "LiquidAI/LFM3-1.7B-Base",
+  "analyst": true
  },
  {
   "id": "atlas",

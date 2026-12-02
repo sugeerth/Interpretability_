@@ -46,11 +46,23 @@ if tp.exists():
         ms = t.get("multi_step") or {}
         agents.append(dict(model=t["model"]["name"], right=t["n_correct"], n=t["n_calls"], multi_right=ms.get("n_correct"), multi_n=ms.get("n_steps"),
                            n_wrong=t.get("n_wrong"), single_fix=t.get("n_single_fix"), readable_depth=t["mean_readable_depth"]))
-bench = dict(kind="bench", n_examples=len(examples), n_models=len({e["model"] for e in examples}), methods=methods, examples=examples, agents=agents)
+# how often does a credited part behave as credited when it is switched off? (from the analyst runs stored with each example)
+tests = {}
+for x in idx:
+    if x["kind"] != "sweep":
+        continue
+    for f in ((json.loads((OUT / f"{x['id']}.json").read_text()).get("analyst") or {}).get("findings") or []):
+        if f["kind"] in ("head", "unit", "layer", "expert"):
+            t = tests.setdefault(f["kind"], dict(kind=f["kind"], confirmed=0, weaker=0, refuted=0))
+            t["confirmed" if f["status"] == "confirmed" else "refuted" if f["status"] == "refuted" else "weaker"] += 1
+for t in tests.values():
+    t["n"] = t["confirmed"] + t["weaker"] + t["refuted"]
+bench = dict(tests=sorted(tests.values(), key=lambda t: -t["confirmed"] / t["n"]), kind="bench", n_examples=len(examples), n_models=len({e["model"] for e in examples}), methods=methods, examples=examples, agents=agents)
 (OUT / "bench.json").write_text(json.dumps(bench, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
 if not any(x["kind"] == "bench" for x in idx):
     idx.append(dict(id="bench", title="Benchmarks", kind="bench"))
     (OUT / "index.json").write_text(json.dumps(idx, indent=1))
 for m in methods:
     print(m)
+print([(t["kind"], t["confirmed"], t["n"]) for t in bench["tests"]])
 print(len(examples), "examples from", bench["n_models"], "models")
