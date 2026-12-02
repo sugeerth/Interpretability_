@@ -11,14 +11,14 @@ from prism.attribution import sequence_attribution  # noqa: E402
 from prism.workspace import Workspace  # noqa: E402
 
 OUT = ROOT / "web" / "bundles"
-ids = sys.argv[1:] or ["m-qwen35-08b-base", "granite-moe-ioi", "granite-moe-capital"]
+ids = sys.argv[1:] or [x["id"] for x in json.loads((OUT / "index.json").read_text()) if x["kind"] == "sweep"]
 idx = json.loads((OUT / "index.json").read_text())
 for bid in ids:
     p = OUT / f"{bid}.json"
     b = json.loads(p.read_text())
     ws = Workspace(max_models=1)
     name = b["model"]["name"]
-    res = analyse(name, ws=ws, bundle=b, memory=Memory(str(ROOT / ".prism" / "memory.json")), gateway=Gateway(max_calls=12),
+    res = analyse(name, ws=ws, bundle=b, memory=Memory(str(ROOT / ".prism" / "memory.json")), gateway=Gateway(max_calls=16, max_seconds=1500), depth=2, health=False,
                   on_step=lambda s: print(f"  [{s['n']}] {s['tool']} {s.get('result', s.get('error', s['gateway']['reason']))}", flush=True))
     b["analyst"] = res
     rq = b["request"]

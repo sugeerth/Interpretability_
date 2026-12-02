@@ -94,7 +94,9 @@ def _verdict(predicted: float, measured: float) -> str:
 
 def analyse(model: str, prompt: Optional[str] = None, target: Optional[str] = None, contrast: Optional[str] = None, corrupt: Optional[str] = None,
             ws: Optional[Workspace] = None, bundle: Optional[dict] = None, gateway: Optional[Gateway] = None, memory: Optional[Memory] = None,
-            llm: Optional[Callable[[str], str]] = None, health: bool = True, on_step=None) -> dict:
+            llm: Optional[Callable[[str], str]] = None, health: bool = True, on_step=None, depth: int = 1) -> dict:
+    """``depth`` sets how many parts are tested: depth 1 tests the 3 strongest heads, 2 units and 1 feed-forward layer;
+    depth 2 tests 4 heads, 3 units and 2 layers."""
     ws = ws or Workspace(max_models=1)
     gw, mem = gateway or Gateway(), memory or Memory()
     m = ws.model(model)
@@ -121,7 +123,13 @@ def analyse(model: str, prompt: Optional[str] = None, target: Optional[str] = No
         return dict(predicts=p["top"][0]["token"] if p.get("top") else None, metric=p["metric"], stages=len(b.get("timings", {})), reused_stored_sweep=bundle is not None)
 
     def t_switch_off(kind: str, layer: int, index: int, predicted: float, label: str):
-        if kind == "head":
+        if kind == "layer":                       # a whole feed-forward (or expert) layer, at the position that writes the answer
+            from ..backend import Hook
+
+            def zero_last(t):
+                t = t.clone(); t[:, -1] = 0; return t
+            hook = Hook("mlp_out", layer, zero_last)
+        elif kind == "head":
             hook = M.head_hook(m, layer, index, 0.0)
         elif kind == "unit":
             hook = M.neuron_hook(layer, index, 0.0, pos=state["task"].ids.shape[1] - 1)
@@ -147,6 +155,7 @@ def analyse(model: str, prompt: Optional[str] = None, target: Optional[str] = No
                                  status="confirmed", step=len(trace) + 1, kind="layer"))
         return dict(loss=h["loss"], warnings=h["counts"]["warn"], notes=h["counts"]["note"], critical_layers=[f["layer"] for f in crit])
 
+    # a head's switch-off acts on every position, a unit's or layer's only on the last: both are stated in the claim
     TOOLS = dict(self_check=(t_self_check, "cheap"), recall=(t_recall, "cheap"), sweep=(t_sweep, "expensive"), switch_off=(t_switch_off, "cheap"), health_probe=(t_health, "moderate"))
 
     # ---------------------------------------------------------------- planner
@@ -164,11 +173,14 @@ def analyse(model: str, prompt: Optional[str] = None, target: Optional[str] = No
         b = state["bundle"]
         d = b["dla"]
         cands = []
-        heads = sorted(((v, l, h) for l, row in enumerate(d["heads"]) for h, v in enumerate(row)), key=lambda x: -abs(x[0]))[:2]
+        heads = sorted(((v, l, h) for l, row in enumerate(d["heads"]) for h, v in enumerate(row)), key=lambda x: -abs(x[0]))[:depth + 2]
+        for l, v in sorted(enumerate(d["mlp"]), key=lambda x: -abs(x[1]))[:depth]:
+            what = "expert" if b["model"].get("moe") else "feed-forward"
+            cands.append((abs(v), dict(kind="layer", layer=l, index=0, predicted=-v, label=f"The {what} layer {l}"), f"The {what} layer {l} as a whole is credited with {v:+.2f}. Silence it at the last word and see."))
         for v, l, h in heads:
             cands.append((abs(v), dict(kind="head", layer=l, index=h, predicted=-v, label=f"Head {l}.{h}"), f"The sum credits head {l}.{h} with {v:+.2f}. If that is causal, switching it off must move the score by about {-v:+.2f}."))
         de = (b["model"].get("moe") or {}).get("d_expert")
-        for n in d["neurons"][:2]:
+        for n in d["neurons"][:depth + 1]:
             lab = f"Unit {n['index'] % de} of expert {n['index'] // de} in layer {n['layer']}" if de else f"Unit {n['index']} in layer {n['layer']}"
             cands.append((abs(n["dla"]), dict(kind="unit", layer=n["layer"], index=n["index"], predicted=-n["dla"], label=lab), f"{lab} alone is credited with {n['dla']:+.2f}; a single unit that large is worth testing on its own."))
         mo = b.get("moe")
