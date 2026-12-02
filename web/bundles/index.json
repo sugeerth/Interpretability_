@@ -3,31 +3,36 @@
   "id": "gemma-capital",
   "title": "Gemma 3 1B \u00b7 Eiffel Tower \u2192 Paris",
   "kind": "sweep",
-  "model": "unsloth/gemma-3-1b-pt"
+  "model": "unsloth/gemma-3-1b-pt",
+  "analyst": true
  },
  {
   "id": "gemma-ioi",
   "title": "Gemma 3 1B \u00b7 indirect object: who gets the drink?",
   "kind": "sweep",
-  "model": "unsloth/gemma-3-1b-pt"
+  "model": "unsloth/gemma-3-1b-pt",
+  "analyst": true
  },
  {
   "id": "gemma-antonym",
   "title": "Gemma 3 1B \u00b7 opposites: hot \u2192 cold",
   "kind": "sweep",
-  "model": "unsloth/gemma-3-1b-pt"
+  "model": "unsloth/gemma-3-1b-pt",
+  "analyst": true
  },
  {
   "id": "ioi",
   "title": "Indirect object: who gets the drink?",
   "kind": "sweep",
-  "model": "gpt2"
+  "model": "gpt2",
+  "analyst": true
  },
  {
   "id": "capital",
   "title": "Factual recall: Eiffel Tower \u2192 Paris",
   "kind": "sweep",
-  "model": "gpt2"
+  "model": "gpt2",
+  "analyst": true
  },
  {
   "id": "greater",

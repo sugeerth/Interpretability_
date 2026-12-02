@@ -20,12 +20,17 @@ for bid in ids:
         continue
     ws = Workspace(max_models=1)
     name = b["model"]["name"]
+    try:
+        ws.model(name)
+    except Exception as e:                       # one model failing to load must not stop the rest
+        print(bid, "SKIPPED:", type(e).__name__, str(e)[:160], flush=True)
+        continue
     res = analyse(name, ws=ws, bundle=b, memory=Memory(str(ROOT / ".prism" / "memory.json")), gateway=Gateway(max_calls=16, max_seconds=1500), depth=2, health=False,
                   on_step=lambda s: print(f"  [{s['n']}] {s['tool']} {s.get('result', s.get('error', s['gateway']['reason']))}", flush=True))
     b["analyst"] = res
     rq = b["request"]
     m = ws.model(name)
-    if rq.get("target") and len(m.tok(rq["target"], add_special_tokens=False).input_ids) > 1 and "|" not in rq["target"]:
+    if isinstance(rq.get("target"), str) and rq["target"] and "|" not in rq["target"] and len(m.tok(rq["target"], add_special_tokens=False).input_ids) > 1:
         b["sequence_attribution"] = sequence_attribution(m, rq["prompt"], rq["target"])
         print("  whole-answer attribution:", b["sequence_attribution"]["answer_tokens"], b["sequence_attribution"]["probability"], b["sequence_attribution"]["first_token_share"], flush=True)
     p.write_text(json.dumps(b, ensure_ascii=False, separators=(",", ":"), allow_nan=False))
