@@ -28,9 +28,10 @@ Method references: [LatentQA](https://arxiv.org/abs/2412.08686) and [Activation 
 
 | Question | Result (held-out wordings, 99 requests per model) |
 |---|---|
-| Does a reader of the first three quarters of the model know the right tool? | Qwen2.5-0.5B 76%, Llama 3.2 1B 84%, SmolLM2-360M 92%; shuffled-label controls 32-44%. |
-| Does adding its opinion to the model's own scores help? | Yes on all three: 77 to 84%, 75 to 86%, 62 to 91%. Second steps of two-step tasks: 37 to 80%, 40 to 83%, 53 to 100%. Guidance also broke 6, 3 and 2 calls that were right. |
-| Can it name the tool planned next, at the first decision? | 60%, 37%, 67% against 33% chance. But a probe trained on wordings that name the first step first scores 27%, 33%, 40% on wordings that name the second step first: at chance. What is read is mostly word order, not an order-independent plan. |
+| Does a reader of the first three quarters of the model know the right tool? | Qwen2.5-0.5B 83%, Llama 3.2 1B 81%, SmolLM2-360M 79%; shuffled-label controls 21-35%. |
+| Does adding its opinion to the model's own scores help? | Yes on all three: 77 to 89%, 75 to 84%, 62 to 82%. Second steps of two-step tasks: 37 to 90%, 40 to 77%, 53 to 97%. It repaired 16, 12 and 25 wrong calls and broke 4, 3 and 5 right ones. |
+| Does it see a mistake coming? | It flags 18 of 23, 23 of 25 and 23 of 38 of the model's held-out errors, with 8 of 76, 8 of 74 and 15 of 61 false alarms. |
+| Can it name the tool planned next, at the first decision? | 67%, 57%, 53% against 33% chance. But a probe trained on wordings that name the first step first scores 29%, 27%, 19% on wordings that name the second step first: at or below chance. What is read is mostly word order, not an order-independent plan. |
 | Does one reader transfer to a model it has never seen (model-independent signals)? | No. It is worse than the unseen model's own choice in all three folds (55/66/42% vs 69/69/63%) and guidance does not help reliably. Two training models are not enough, and the shared signals are thin. |
 | Tool calls on seven chat models | Right tool on 11-12 of 12 single requests everywhere, equations exact. Of 9 wrong calls (mostly second steps), 5 are repaired by switching off one part. |
 | Large layouts without weights | 15 of 21 pass, Kimi K3 (text backbone), GLM-5.3, DeepSeek-V3.2, MiniMax M3, gpt-oss and Qwen3.8 among them. |

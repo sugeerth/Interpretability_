@@ -166,6 +166,13 @@ its score is an exact sum over heads and layers; that sum, its spread over depth
 wrong call - which parts pushed it and whether switching one of them off repairs it, are reported per call and
 compared across models. Multi-step tasks measure how much the second call rests on the first call and its result.
 
+`prism/reader.py` trains a small transformer to read an agent model's residual stream at the moment it chooses a tool
+and say which tool is right, which is planned next, and whether a mistake is coming. On held-out wordings, adding the
+reader's opinion to the model's own scores lifts tool accuracy from 77 to 89% (Qwen2.5-0.5B), 75 to 84% (Llama 3.2 1B)
+and 62 to 82% (SmolLM2-360M), most of it on the second step of two-step tasks. Two things it does not do yet: the
+"planned next tool" read-out does not survive a change of word order, and a single reader trained on model-independent
+signals does not transfer to a model it has never seen.
+
 `prism/judge.py` convenes three LLM judges (mechanist, skeptic, auditor) and a chair over a numbered packet of
 measurements. The judges never see the model. Every claim must cite evidence ids and is checked mechanically: cited
 ids must exist and every number quoted must appear in the cited evidence.

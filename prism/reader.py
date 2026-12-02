@@ -114,13 +114,14 @@ class Reader(nn.Module):
 
 def _norm(states: torch.Tensor, ref: torch.Tensor, k: int = 24) -> torch.Tensor:
     """Per layer: centre on the reference (training) examples and keep their top-k principal directions, scaled so
-    the largest has unit spread. A few hundred examples cannot support reading d raw dimensions; k directions can."""
+    the kept directions have unit spread on average. A few hundred examples cannot support reading d raw dimensions; k directions can."""
     out = []
     for l in range(states.shape[1]):
         mu = ref[:, l].mean(0, keepdim=True)
         _, sv, vt = torch.linalg.svd(ref[:, l] - mu, full_matrices=False)
         kk = min(k, vt.shape[0])
-        out.append((states[:, l] - mu) @ vt[:kk].T / (sv[0] / (len(ref) ** 0.5) + 1e-9))
+        z = (states[:, l] - mu) @ vt[:kk].T
+        out.append(z / (((ref[:, l] - mu) @ vt[:kk].T).pow(2).mean().sqrt() + 1e-9))        # unit average spread per kept direction
     return torch.stack(out, 1)
 
 

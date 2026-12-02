@@ -1289,7 +1289,7 @@ function toolmapPanel(D) {
         el("td", { class: "mono" }, Math.round(100 * x.mean_attention_share) + "%"), el("td", { class: "mono" }, x.shared_heads.length)))))),
     el("div", { class: "grid g11" },
       el("div", { style: "min-width:0" }, el("div", { class: "sub" }, "Average depth signature of a tool call, one row per model. Similar rows mean the decision is written at the same relative depth."),
-        el("div", { class: "heat", style: `grid-template-columns:auto repeat(${X.bins},minmax(16px,1fr))` }, D.models.flatMap(x => { const mx = Math.max(...x.mean_pattern.map(Math.abs), 1e-9); return [el("div", { class: "lab" }, short(x.model.name))].concat(x.mean_pattern.map(v => el("div", { class: "cell", style: `height:18px;background:${tint(v, mx)}`, title: fmt(v, 2) }))); })),
+        el("div", { class: "scroll" }, el("div", { class: "heat", style: `grid-template-columns:auto repeat(${X.bins},minmax(16px,1fr))` }, D.models.flatMap(x => { const mx = Math.max(...x.mean_pattern.map(Math.abs), 1e-9); return [el("div", { class: "lab" }, short(x.model.name))].concat(x.mean_pattern.map(v => el("div", { class: "cell", style: `height:18px;background:${tint(v, mx)}`, title: fmt(v, 2) }))); }))),
         legend("writes against the chosen tool", "writes toward it")),
       el("div", { style: "min-width:0" }, el("div", { class: "sub" }, "How alike are the signatures? (1 = identical shape over depth)"),
         el("div", { class: "scroll" }, el("div", { class: "heat", style: `grid-template-columns:auto repeat(${X.models.length},minmax(44px,1fr))` },
