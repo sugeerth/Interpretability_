@@ -58,12 +58,14 @@ input[type=range]{padding:0;accent-color:var(--accent)}
 .dd[open]>summary{border-bottom:1px solid var(--line)}
 .ddbody{padding:8px 9px;display:flex;flex-direction:column;gap:7px;min-width:0}
 .linkbtn{background:none;border:0;padding:0;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer}
-.mapgrid{grid-template-columns:minmax(0,1fr)} @media(min-width:1040px){.mapgrid{grid-template-columns:minmax(0,auto) minmax(260px,1fr);align-items:start}}
+.mapgrid{grid-template-columns:minmax(0,1fr)} @media(min-width:1040px){.mapgrid{grid-template-columns:minmax(0,auto) minmax(300px,1fr);align-items:start} #mapinfo{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
 svg .sel{stroke:var(--accent)!important;stroke-width:2.4px!important}
 svg [data-node]:focus{outline:none}
 svg [data-node]:focus-visible{stroke:var(--accent);stroke-width:2.4px}
-@keyframes flow{to{stroke-dashoffset:-24}}
-@media (prefers-reduced-motion:no-preference){svg path.flow{stroke-dasharray:7 5;animation:flow .7s linear infinite}}
+@keyframes flow{to{stroke-dashoffset:-24}} @keyframes flowp{to{stroke-dashoffset:-25}}
+@media (prefers-reduced-motion:no-preference){svg path.flow{stroke-dasharray:7 5;animation:flow .7s linear infinite} svg path.particles{stroke-dasharray:0.1 12.4;animation:flowp 1.6s linear infinite;stroke-opacity:.9;transition:opacity .2s}}
+svg path.particles{stroke-opacity:0} svg [data-node]{transition:opacity .18s}
+#runpanel.compact{padding:10px 16px} #runpanel.compact form.run>*:not(.exlab):not(.editp){display:none} #runpanel.compact #runnote{display:none} #runpanel .editp{display:none} #runpanel.compact .editp{display:inline-flex;align-self:end}
 @media (prefers-reduced-motion:no-preference){svg path{transition:stroke-opacity .18s} svg [data-band]{transition:fill-opacity .25s}}
 .kv{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px}.kv b{font:600 15px var(--font-display);display:block}
 .chips{display:flex;flex-wrap:wrap;gap:4px}.chips span{font:11.5px var(--font-mono);background:var(--cell);border-radius:4px;padding:1px 6px;white-space:pre}
@@ -128,7 +130,8 @@ svg text{font-family:var(--font-mono);fill:var(--ink)} svg .mut{fill:var(--muted
       <label>Corrupted prompt for patching (same token count, optional)<input id="f-corrupt"></label>
       <label>Target token (or a set: a|b|c)<input id="f-target" placeholder="top prediction"></label>
       <label>Contrast token (or a set)<input id="f-contrast" placeholder="none"></label>
-      <label>Example<select id="f-example"></select></label>
+      <label class="exlab">Example<select id="f-example"></select></label>
+      <button type="button" class="ghost editp" onclick="S.formOpen = true; render()">Edit prompt or model</button>
       <label>Model<select id="f-model"></select></label>
     </form>
     <div class="note" id="runnote"></div>
@@ -1070,7 +1073,7 @@ function viewMap(b) {
   const circ = b.circuit && b.circuit.edges ? b.circuit : null;
   const pr90 = circ && (circ.faithfulness.minimal || []).find(x => x.threshold === 0.9 && x.pruned_components), minOn = S.mapOutline === "minimal" && pr90;
   const inCirc = new Set(minOn ? pr90.pruned_components : circ ? circ.nodes.map(n => n.id) : []);
-  const rh = Math.max(20, Math.min(40, 470 / L)), cw = Math.max(20, Math.min(46, 560 / (H + 1))), x0 = 52, y0 = 96;
+  const rh = Math.max(22, Math.min(46, 760 / L)), cw = Math.max(20, Math.min(52, 500 / (H + 1))), x0 = 52, y0 = 96;
   const MO = b.moe, EN = MO ? MO.n_experts : 0, ew = MO ? Math.max(3.5, Math.min(7, 170 / EN)) : 0, headsW = cw * H, mlpX = x0 + headsW + cw * 0.75, stripX = mlpX + cw * 0.6 + 4, stripW = MO ? EN * ew + 10 : 0, lensX = mlpX + cw * 0.75 + 16 + stripW, relOn = !!(b.attribution && b.attribution.flow), W = lensX + 190 + (relOn ? 110 : 0), yTok = y0 + rh * L + 34, Hh = yTok + 70;
   const yL = l => y0 + (L - 1 - l) * rh + rh / 2, xH = h => x0 + cw * (h + 0.5), xT = t => x0 + (mlpX + 18 - x0) * (t + 0.5) / T;
   const svg = mk("svg", { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, role: "group", "aria-label": "Model map: input tokens at the bottom, attention heads and MLPs by layer, output on top. Layer labels, heads, MLPs and tokens can be selected." });
@@ -1085,10 +1088,20 @@ function viewMap(b) {
     gBack.append(mk("rect", { x: x0 - 6, y: yL(l) - rh / 2 + 1, width: mlpX + cw * 0.5 - x0 + 12 + stripW, height: rh - 2, rx: 4, fill: "var(--cell)", "fill-opacity": l % 2 ? 0.55 : 0.3, "data-band": l }));
     { const lab = mk("text", { x: x0 - 12, y: yL(l) + 3.5, "font-size": 10.5, "text-anchor": "end", tabindex: 0, role: "button", "data-node": "L" + l, style: "cursor:pointer;text-decoration:underline;fill:var(--accent)" }, "L" + l);
       lab.append(mk("title", {}, `Open layer ${l}`)); lab.addEventListener("click", () => select(S.mapSel === "L" + l ? null : "L" + l)); lab.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(S.mapSel === "L" + l ? null : "L" + l); } }); gTop.append(lab); }
-    const p = lens.target_prob[l + 1], bw = 70;
+    const p = lens.target_prob[l + 1], bw = 70, pr0 = b.predictions.top[0];
     { const fr = S.fleet && S.fleet.models.find(x => x.model === b.model.name); if (fr && (fr.critical_layers.includes(l) || fr.redundant_layers.includes(l))) { const crit = fr.critical_layers.includes(l), t = mk("text", { x: x0 - 40, y: yL(l) + 3.5, "font-size": 10, "text-anchor": "end", style: `fill:${crit ? "var(--neg)" : "var(--muted)"}` }, crit ? "▲" : "○"); t.append(mk("title", {}, crit ? `Layer ${l} is a single point of failure for this model: switching it off wrecks the output (health probe)` : `Layer ${l} is nearly redundant on ordinary text (health probe)`)); gBack.append(t); } }
-    gBack.append(mk("rect", { x: lensX, y: yL(l) - 5, width: bw, height: 10, rx: 2, fill: "var(--cell)" }), mk("rect", { x: lensX, y: yL(l) - 5, width: Math.max(0.5, bw * p), height: 10, rx: 2, fill: "var(--pos)" }),
-      mk("text", { x: lensX + bw + 8, y: yL(l) + 3.5, "font-size": 10.5 }, show(lens.top_token[l + 1]).slice(0, 12)));
+    const chg = l === L - 1 || lens.top_token[l + 1] !== lens.top_token[l + 2], hit = mk("rect", { x: lensX, y: yL(l) - rh / 2, width: 180, height: rh, fill: "transparent" });
+    hit.append(mk("title", {}, `After layer ${l}: the answer “${show((b.predictions.target || pr0).token)}” at ${(100 * p).toFixed(1)}% (rank ${(lens.target_rank || [])[l + 1] ?? "?"}); the model would say “${show(lens.top_token[l + 1])}”`)); gBack.append(hit);
+    if (chg) gBack.append(mk("text", { x: lensX + 64, y: yL(l) + 3.5, "font-size": 10.5, style: lens.top_token[l + 1] === (b.predictions.target || {}).token ? "font-weight:600;fill:var(--ink)" : "fill:var(--muted)" }, show(lens.top_token[l + 1]).slice(0, 12)));
+  }
+  { // the answer river: its width is the answer's probability after each layer
+    const bw = 52, cx = lensX + bw / 2, pts = [[cx, yL(0) + rh / 2, 0]].concat(lens.target_prob.slice(1).map((p, l) => [cx, yL(l), p])).concat([[cx, yL(L - 1) - rh / 2, lens.target_prob[L]]]);
+    const side = sgn => pts.map(([x, y, p]) => `${(x + sgn * Math.max(0.6, bw / 2 * p)).toFixed(1)},${y.toFixed(1)}`);
+    const d = "M" + side(1).join(" L") + " L" + side(-1).reverse().join(" L") + " Z";
+    gBack.append(mk("line", { x1: cx, x2: cx, y1: yL(0) + rh / 2, y2: yL(L - 1) - rh / 2, stroke: "var(--line)", "stroke-width": 1 }), mk("path", { class: "river", d, fill: "var(--pos)", "fill-opacity": 0.7, stroke: "var(--pos)", "stroke-width": 0.8, "stroke-linejoin": "round", "pointer-events": "none" }));
+    const lead = lens.top_token.findIndex((t, i) => i > 0 && t === (b.predictions.target || {}).token && lens.top_token.slice(i).every(u => u === t));
+    if (lead > 0) { const y = yL(lead - 1) - rh / 2; gBack.append(mk("line", { x1: x0 - 8, x2: lensX + bw + 8, y1: y, y2: y, stroke: "var(--accent)", "stroke-width": 1.4, "stroke-dasharray": "5 4" }),
+      mk("text", { x: lensX + 64, y: y - 4, "font-size": 10, style: "fill:var(--accent);font-weight:600" }, `“${show(b.predictions.target.token).trim()}” leads`)); }
   }
   const gRel = mk("g", {}); gBack.append(gRel);
   const relLane = ti => { gRel.replaceChildren(); if (!relOn) return; const F = b.attribution.flow, X = lensX + 190;
@@ -1099,7 +1112,7 @@ function viewMap(b) {
     for (let l = 0; l < L; l++) { const v = col[l], w = Math.max(1, 46 * Math.abs(v) / mx), r = mk("rect", { class: "enter", x: v >= 0 ? X + 48 : X + 48 - w, y: yL(l) - 4, width: w.toFixed(1), height: 8, rx: 2, fill: v >= 0 ? "var(--pos)" : "var(--neg)" }); r.append(mk("title", {}, `Entering layer ${l}, “${show(b.tokens[ti])}” carries ${fmt(v, 2)} of the answer`)); gRel.append(r); }
     gRel.append(mk("line", { x1: X + 48, x2: X + 48, y1: yL(L - 1) - 8, y2: yL(0) + 8, stroke: "var(--muted)", "stroke-width": 0.6 })); };
   relLane(null);
-  gBack.append(mk("text", { x: lensX, y: y0 - 22, "font-size": 10, class: "mut" }, "after each layer:"), mk("text", { x: lensX, y: y0 - 9, "font-size": 10, class: "mut" }, "p(target) · decodes to"));
+  gBack.append(mk("text", { x: lensX, y: y0 - 22, "font-size": 10, class: "mut" }, "answer's odds"), mk("text", { x: lensX, y: y0 - 9, "font-size": 10, class: "mut" }, "· guess when it changes"));
   for (let h = 0; h < H; h += (H > 12 ? 2 : 1)) gBack.append(mk("text", { x: xH(h), y: y0 - 9, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, "h" + h));
   gBack.append(mk("text", { x: mlpX, y: y0 - 9, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, b.moe ? "MoE" : "MLP"));
   if (MO) gBack.append(mk("text", { x: stripX, y: y0 - 22, "font-size": 10, class: "mut" }, S.mapFreq && TF ? `how often chosen (${TF.n} prompts)` : `${EN} experts · effect here`), mk("text", { x: stripX, y: y0 - 9, "font-size": 9.5, class: "mut" }, "E0"), mk("text", { x: stripX + EN * ew, y: y0 - 9, "font-size": 9.5, "text-anchor": "end", class: "mut" }, "E" + (EN - 1)));
@@ -1109,11 +1122,12 @@ function viewMap(b) {
     const tx = mk("text", { x: xT(i), y: yTok + 12, "font-size": 10.5, "text-anchor": "end", transform: `rotate(-38 ${xT(i)} ${yTok + 12})` }, show(t).slice(0, 10)); g.append(tx, mk("title", {}, `${show(t)} (position ${i}) · ${b.input_attribution.recommended === "replacement" ? "effect of swapping it out" : "integrated gradients"} ${fmt(ig[i])}`)); gNode.append(g); });
   gBack.append(mk("text", { x: x0 - 12, y: yTok + 3.5, "font-size": 10.5, "text-anchor": "end", class: "mut" }, "input"));
   // circuit edges
-  const els = [];
+  const els = [], gFlow = mk("g", { "pointer-events": "none" });
   if (circ) { const mxE = maxAbs(circ.edges.map(e => e.weight));
     circ.edges.forEach(e => { const a = e.src === "emb" ? pos["t" + (e.pos !== undefined ? e.pos : T - 1)] : pos[e.src], c = pos[e.dst]; if (!a || !c) return;
       const my = (a[1] + c[1]) / 2, p = mk("path", { d: `M${a[0]},${a[1]} C${a[0]},${my} ${c[0]},${my} ${c[0]},${c[1]}`, fill: "none", stroke: e.weight >= 0 ? "var(--pos)" : "var(--neg)", "stroke-width": (0.6 + 4.2 * Math.abs(e.weight) / mxE).toFixed(2), "stroke-opacity": 0.42, "stroke-linecap": "round" });
-      p.append(mk("title", {}, `${e.src} → ${e.dst}: ${fmt(e.weight, 3)}`)); gEdge.append(p); els.push([e, p]); }); }
+      p.append(mk("title", {}, `${e.src} → ${e.dst}: ${fmt(e.weight, 3)}`)); gEdge.append(p); els.push([e, p]);
+      const rel = Math.abs(e.weight) / mxE; if (rel >= 0.2) { const f = mk("path", { class: "particles", d: p.getAttribute("d"), fill: "none", stroke: e.weight >= 0 ? "var(--pos)" : "var(--neg)", "stroke-width": (1.6 + 3 * rel).toFixed(2), "stroke-linecap": "round", "pointer-events": "none", style: `animation-duration:${(2.6 - 2 * rel).toFixed(2)}s` }); p._flow = f; gFlow.append(f); } }); }
   // output
   const pr = b.predictions; gTop.append(mk("rect", { x: pos.out[0] - 60, y: 30, width: 120, height: 26, rx: 13, fill: "var(--accent)" }), mk("text", { id: "mapout", x: pos.out[0], y: 47, "font-size": 12, "text-anchor": "middle", style: "fill:var(--accent-ink);font-weight:500" }, `${show(pr.top[0].token)}  ${(100 * pr.top[0].prob).toFixed(0)}%`),
     mk("text", { x: pos.out[0] + 70, y: 47, "font-size": 10.5, class: "mut" }, pr.top.slice(1, 4).map(t => `${show(t.token)} ${(100 * t.prob).toFixed(0)}%`).join("   ")), mk("text", { x: x0 - 12, y: 47, "font-size": 10.5, "text-anchor": "end", class: "mut" }, "output"));
@@ -1128,12 +1142,16 @@ function viewMap(b) {
   const roleOf = {}; ((b.internals || {}).heads || []).forEach(rec => { if (!rec.available || !rec.sources || !rec.sources.length) return; const s0 = rec.sources[0], w = s0.token.trim(), who = w === ansW ? 0 : w === comW ? 2 : -1;
     roleOf[`a${rec.layer}.${rec.head}`] = who < 0 ? 4 : s0.copies ? who : s0.suppresses ? who + 1 : 4; });
   if (mode === "tested") grid = b.dla.heads.map((row, l) => row.map((_, h) => tested[`a${l}.${h}`] ? tested[`a${l}.${h}`].measured * -1 : null));   // what the part contributed, as measured by removing it
-  const mxG = maxAbs(grid), minShow = S.mapMin || 0;
+  const mxG = maxAbs(grid), minShow = S.mapMin === undefined ? 0.1 : S.mapMin;
   const fleetRow = S.fleet && S.fleet.models.find(x => x.model === b.model.name), sibs = S.index.filter(x => x.kind === "sweep" && x.model === b.model.name && S.cache[x.id] && S.cache[x.id] !== b).map(x => S.cache[x.id]);
   const alsoStrong = (l, h) => sibs.some(g => g.dla.heads[l] && Math.abs(g.dla.heads[l][h]) >= 0.2 * maxAbs(g.dla.heads));
   // nodes
   const info = el("div", { id: "mapinfo", style: "display:flex;flex-direction:column;gap:8px;min-width:0" });
-  const dim = id => { els.forEach(([e, p]) => p.setAttribute("stroke-opacity", !id ? 0.42 : (e.src === id || e.dst === id) ? 0.95 : 0.05)); };
+  const nbr = (dir) => { const m = {}; els.forEach(([e]) => { const a = dir ? e.src : e.dst, c = dir ? e.dst : e.src; (m[a] = m[a] || []).push(c); }); return m; }, upM = nbr(false), dnM = nbr(true);
+  const reach = id => { const seen = new Set([id]); [upM, dnM].forEach(M => { const q = [id]; while (q.length) { const x = q.pop(); (M[x] || []).forEach(y => { if (!seen.has(y)) { seen.add(y); q.push(y); } }); } }); return seen; };
+  const dim = id => { const R = id && (upM[id] || dnM[id]) ? reach(id) : null;
+    els.forEach(([e, p]) => { const on = !id ? null : R ? R.has(e.src) && R.has(e.dst) : (e.src === id || e.dst === id); p.setAttribute("stroke-opacity", on === null ? 0.42 : on ? 0.95 : 0.05); const f = p._flow; if (f) f.style.opacity = on === false ? 0 : ""; });
+    gNode.querySelectorAll("[data-node]").forEach(n => { const k = n.getAttribute("data-node"); n.style.opacity = R && !R.has(k) && !(k[0] === "t" && R.has("emb")) ? 0.22 : ""; }); };
   const arcs = (l, h) => { gArc.replaceChildren(); const A = b.attention_last && b.attention_last[l] && b.attention_last[l][h]; if (!A) return;
     A.forEach((w, t) => { if (w < 0.04) return; const [x1, y1] = pos[`a${l}.${h}`], [x2, y2] = pos["t" + t];
       gArc.append(mk("path", { d: `M${x1},${y1} Q${(x1 + x2) / 2 + (x1 < x2 ? 30 : -30)},${(y1 + y2) / 2} ${x2},${y2 - 6}`, fill: "none", stroke: "var(--accent)", "stroke-width": (0.5 + 5 * w).toFixed(2), "stroke-opacity": 0.75, "stroke-dasharray": "1 0", "stroke-linecap": "round" })); }); };
@@ -1161,6 +1179,7 @@ function viewMap(b) {
       const c = mk("circle", { cx, cy, r: (roleFaint ? Math.min(rr, 2.2) : rr).toFixed(1), fill: faint || roleFaint ? "var(--line)" : mode === "role" ? ROLE_COL[rl] : v === null ? "none" : tint(v, mxG), stroke: faint ? "none" : inCirc.has(id) ? "var(--ink)" : "var(--line)", "stroke-width": inCirc.has(id) ? 1.4 : 0.8, "stroke-dasharray": v === null && !faint ? "2 2" : null, tabindex: (im > 0.12 || inCirc.has(id)) && !faint ? 0 : null, "data-node": id, "data-layer": l, style: "cursor:pointer" });
       if (S.mapRings && !faint && alsoStrong(l, h)) gBack.append(mk("circle", { cx, cy, r: (rr + 3.2).toFixed(1), fill: "none", stroke: "var(--accent)", "stroke-width": 1.4, "pointer-events": "none" }));
       c.append(mk("title", {}, `head ${l}.${h} · credited ${fmt(b.dla.heads[l][h], 3)}` + (hp && hp[l][h] !== null ? ` · patching ${fmt(hp[l][h], 3)}` : "") + (tested[id] ? ` · measured by removal ${fmt(-tested[id].measured, 3)}` : "") + (focusGrid && focusGrid[l][h] !== null ? ` · focus ${Math.round(100 * focusGrid[l][h])}%` : "")));
+      c.addEventListener("mouseenter", () => { if (!S.mapPlaying) dim(id); }); c.addEventListener("mouseleave", () => { if (!S.mapPlaying) dim(S.mapSel); });
       c.addEventListener("click", () => select(S.mapSel === id ? null : id)); c.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(S.mapSel === id ? null : id); } });
       gNode.append(c);
       if (im > 0.45 && mode !== "focus" && mode !== "role" && !(mode === "tested" && v === null)) gTop.append(mk("text", { x: cx, y: cy + 3.2, "font-size": 9, "text-anchor": "middle", style: `pointer-events:none;fill:${ink(v || 0, mxG)}` }, h)); }
@@ -1169,6 +1188,7 @@ function viewMap(b) {
     const rct = mk("rect", { x: mlpX - s / 2, y: yL(l) - s / 2, width: s, height: s, rx: 2, fill: mFill, stroke: inCirc.has(id) ? "var(--ink)" : "var(--line)", "stroke-width": inCirc.has(id) ? 1.4 : 0.8, tabindex: 0, "data-node": id, "data-layer": l, style: "cursor:pointer" });
     rct.append(mk("title", {}, (b.moe ? `expert layer ${l}` : `MLP ${l}`) + ` · direct ${fmt(mv, 3)}` + (mode === "router" && l < rtL ? ` · pushes the router toward expert ${rta.expert} at layer ${rtL} by ${fmt(rta.experts[l], 3)}` : "") + (mode === "router" ? " · click to trace this layer's router" : "")));
     if (mode === "router") rct.addEventListener("click", () => { S.mapRouterL = l; render(); });
+    rct.addEventListener("mouseenter", () => { if (!S.mapPlaying) dim(id); }); rct.addEventListener("mouseleave", () => { if (!S.mapPlaying) dim(S.mapSel); });
     if (MO) { const ch = new Set(((MO.layers[l].routing || [])[T - 1] || []).map(z => z.expert)), wt = Object.fromEntries(((MO.layers[l].routing || [])[T - 1] || []).map(z => [z.expert, z.weight])), mxX = maxAbs(MO.effect), ef = MO.effect[l], ch2 = rh * 0.7;
       for (let e = 0; e < EN; e++) { const xid = `x${l}.${e}`, [cx2] = pos[xid], fq = TF ? TF.share[l][e] : 0, v = ef[e], on = ch.has(e), tgt = mode === "router" && l === rtL && e === rta.expert;
         const big = Math.abs(v) >= 0.12 * mxX, freqOn = S.mapFreq && TF;
@@ -1196,8 +1216,8 @@ function viewMap(b) {
     top.forEach(([id, v]) => { const [x1, y1] = pos[id], my = Math.min(y1, ty) - 18; gRt.append(mk("path", { class: "enter", d: `M${x1},${y1} C${x1},${my} ${tx},${my} ${tx},${ty - rh * 0.38}`, fill: "none", stroke: v >= 0 ? "var(--pos)" : "var(--neg)", "stroke-width": (1 + 3 * Math.abs(v) / mxP).toFixed(1), "stroke-opacity": 0.85, "marker-end": `url(#rtArrow-${v >= 0 ? "pos" : "neg"})` })); });
   }
   const gFx = mk("g", { "pointer-events": "none" });
-  if (mode === "router") { gEdge.setAttribute("display", "none"); gTop.querySelectorAll("g[pointer-events=none]").forEach(n => n.setAttribute("display", "none")); }
-  svg.append(defs, gBack, gEdge, gArc, gRep, gNode, gRt, gFx, gTop);
+  if (mode === "router") { gEdge.setAttribute("display", "none"); gFlow.setAttribute("display", "none"); gTop.querySelectorAll("g[pointer-events=none]").forEach(n => n.setAttribute("display", "none")); }
+  svg.append(defs, gBack, gEdge, gFlow, gArc, gRep, gNode, gRt, gFx, gTop);
   svg.addEventListener("keydown", e => { const id = S.mapSel; if (!id || id[0] !== "a" || !["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return; e.preventDefault();
     let [l, h] = id.slice(1).split(".").map(Number); if (e.key === "ArrowUp") l = Math.min(L - 1, l + 1); if (e.key === "ArrowDown") l = Math.max(0, l - 1); if (e.key === "ArrowLeft") h = Math.max(0, h - 1); if (e.key === "ArrowRight") h = Math.min(H - 1, h + 1);
     select(`a${l}.${h}`); const n = gNode.querySelector(`[data-node="a${l}.${h}"]`); if (n) { n.setAttribute("tabindex", "0"); n.focus(); } });
@@ -1249,7 +1269,7 @@ function viewMap(b) {
       el("button", { type: "button", class: "ghost", onclick: () => { S.storyAuto = false; S.story = undefined; storyBar.hidden = true; $("#mapstep").textContent = ""; select(null); } }, "Close"));
     const ms = $("#mapstep"); ms.style.fontFamily = "inherit"; ms.style.color = "var(--ink)"; ms.textContent = stp.text; };
   const autoStory = async from => { S.storyAuto = true; for (let k = from; k < story.length && S.storyAuto && document.body.contains(svg); k++) { showStory(k); await new Promise(r2 => setTimeout(r2, 5200)); } S.storyAuto = false; if (document.body.contains(svg) && S.story !== undefined) showStory(S.story); };
-  const head = el("div", { class: "phead" }, el("div", {}, el("h2", {}, `Model map · ${b.model.name.split("/").pop()}`), el("p", { class: "sub" }, "Read it bottom to top. Squares at the bottom are input tokens. Each circle is an attention head, each square on the right an MLP, sized by how much it matters and coloured by its effect on the answer. Lines are the discovered circuit. The column on the right is the model's running guess after each layer. Press Play to watch the answer being assembled layer by layer, or select anything — a layer label, a head, an MLP or an input token — to open its details beside the map.")),
+  const head = el("div", { class: "phead" }, el("div", {}, el("h2", {}, `Model map · ${b.model.name.split("/").pop()}`), el("p", { class: "sub", style: "max-width:92ch" }, "Bottom to top: input words → attention heads (circles) and MLPs (squares) per layer → answer. Size and colour = effect on the answer; lines = the circuit, with moving dots on its strongest paths. The river's width is the answer's odds after each layer; the dashed line is where it takes the lead for good. Hover any part to light up everything it feeds and is fed by; click to open it.")),
     el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" }, el("label", { style: "flex-direction:row;align-items:center;gap:6px" }, "Lens", el("select", { id: "map-lens", onchange: e => { S.mapMode = e.target.value; render(); } },
         [["dla", "What each part writes (credited)"]].concat(hp ? [["patch", "What restoring it recovers (exact patching)"]] : [], Object.keys(tested).length ? [["tested", "What removing it changes (measured)"]] : [], focusGrid ? [["focus", "How focused its attention is"]] : [], b.internals ? [["role", "What it does with what it reads (role)"]] : [], RA ? [["router", "Who routes the last word to an expert (router)"]] : []).map(([k, t]) => el("option", { value: k, ...(k === mode ? { selected: "" } : {}) }, t)))),
       mode === "router" ? el("label", { style: "flex-direction:row;align-items:center;gap:6px" }, "Expert at layer", el("select", { id: "map-rtl", onchange: e => { S.mapRouterL = Number(e.target.value); render(); } }, RA.map((r2, l) => el("option", { value: l, ...(l === rtL ? { selected: "" } : {}) }, `L${l} · E${r2.expert} (${fmt(r2.effect)})`)))) : null,
@@ -2124,6 +2144,7 @@ function route() { const h = location.hash.slice(1); return ["map", "views", "tr
 function render() {
   const r = route(), v = $("#view");
   document.querySelectorAll("#nav a").forEach(a => a.setAttribute("aria-current", String(a.getAttribute("href") === "#" + r)));
+  $("#runpanel").classList.toggle("compact", r === "map" && !S.live && !S.formOpen);
   $("#runpanel").hidden = ["training", "atlas", "concepts", "compare", "tools", "models", "health", "study", "experts", "newest"].includes(r);
   const keep = document.activeElement && document.activeElement.id, b = S.bundle;
   let node;
