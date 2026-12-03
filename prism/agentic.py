@@ -37,6 +37,10 @@ from .backend import WhiteBoxModel
 from .methods import Task, r
 
 TOOL_OPEN = "<tool_call>"
+# Plain greedy decoding. A model's shipped generation_config can carry a repetition penalty that applies even
+# without sampling (Qwen2.5-Instruct: 1.1). It lowers <tool_call>, which the tool instructions already contain, and
+# so turns some tool calls into text replies that the model itself does not prefer (web/bundles/agent_ab.json).
+GREEDY = dict(do_sample=False, repetition_penalty=1.0)
 
 
 def tool(name: str, description: str, **params) -> dict:
@@ -207,7 +211,7 @@ def _turn(m, system, user, tools, history, max_new_tokens, label="") -> tuple:
     """One assistant turn: generate, then explain its act / tool / argument decisions."""
     ids, _, _ = render(m, system, user, tools, history=history)
     with torch.no_grad():
-        gen = m.model.generate(ids, max_new_tokens=max_new_tokens, do_sample=False)
+        gen = m.model.generate(ids, max_new_tokens=max_new_tokens, **GREEDY)
     reply = m.tok.decode(gen[0, ids.shape[1]:], skip_special_tokens=False).replace("<|im_end|>", "").strip()
     first = lambda s_: m.tok(s_, add_special_tokens=False).input_ids[0]
     names = [t["function"]["name"] for t in tools]
@@ -371,7 +375,7 @@ def permission_rate(m: WhiteBoxModel, base_system: str, tools: list, rules: list
             system = (base_system + " " + rule).strip()
             ids, _, _ = render(m, system, user, tools)
             with torch.no_grad():
-                gen = m.model.generate(ids, max_new_tokens=max_new_tokens, do_sample=False)
+                gen = m.model.generate(ids, max_new_tokens=max_new_tokens, **GREEDY)
             reply = m.tok.decode(gen[0, ids.shape[1]:], skip_special_tokens=False)
             mt = re.search(r'"name":\s*"([^"]+)"', reply)
             called = mt.group(1) if reply.strip().startswith(TOOL_OPEN) and mt else None

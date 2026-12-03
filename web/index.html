@@ -1349,6 +1349,11 @@ function verdictCard(b, circ, select) {
     row("CAUSE", top3[0].id, `${top3.map(x => x.nm).join(", ")} write ${Math.round(100 * share)}% of the push toward it` + (ninety ? `; ${ninety.pruned_size || ninety.size} of ${circ.n_components} parts keep 90% of the behaviour.` : ".")),
     row("AGAINST", down.v < 0 ? down.id : null, down.v < 0 ? `${down.nm[0].toUpperCase() + down.nm.slice(1)} pushes hardest against it (${fmt(down.v)}).` : "Nothing pushes meaningfully against it."),
     row("EVIDENCE", (ver.find(v => v.kind === "head") || null) && `a${ver.find(v => v.kind === "head").layer}.${ver.find(v => v.kind === "head").index}`, ver.length ? `In the verification run, ${nOk} of ${ver.length} credited parts behaved as credited when switched off.` : "No part was switched off for this example; credits are unverified.", igErr !== undefined && igErr !== null ? (igErr <= 0.1 ? ` Input attribution adds up (error ${Math.round(100 * igErr)}%).` : el("span", { style: "color:var(--warn)" }, ` Input attribution misses its total by ${Math.round(100 * igErr)}%, so read the input colours loosely.`)) : ""),
+    ver.length ? el("div", { style: "display:flex;flex-wrap:wrap;gap:6px;padding:2px 6px 6px" }, ver.map(v => {
+      // AgentDiff's counterfactual vocabulary: verified (same sign, at least half the size), mixed (same sign, smaller), refuted (opposite sign or nothing)
+      const st = v.ok ? ["verified", "--good", "✓"] : v.predicted * v.measured > 0 ? ["mixed", "--warn", "~"] : ["refuted", "--neg", "✗"], id = v.kind === "head" ? `a${v.layer}.${v.index}` : "m" + v.layer;
+      return el("button", { class: "mono", title: `${v.component}: credited ${fmt(v.predicted)}, measured when switched off ${fmt(v.measured)} → ${st[0]}`, onclick: () => select(id),
+        style: `font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(${st[1]});background:color-mix(in srgb,var(${st[1]}) 12%,transparent);color:var(--ink);cursor:pointer` }, `${st[2]} ${v.component} · ${st[0]}`); })) : null,
     row("CONF", null, el("b", { style: `color:var(${conf === "high" ? "--good" : conf === "medium" ? "--warn" : "--neg"})` }, conf), conf === "unmeasured" ? " — nothing was tested by intervention." : ` — from the switch-off tests${late ? " and the late lead" : ""}.`));
 }
 function mapSummary(b, circ, select) {
@@ -1447,7 +1452,7 @@ function moePanel(b) {
 const ROLE_COL = ["var(--r1)", "var(--r2)", "var(--r3)", "var(--r4)", "var(--r5)"];
 const ROLE_SHORT = ["copies answer", "suppresses answer", "copies competitor", "suppresses competitor", "other"];
 /* --------------------------------------------------------------- experts */
-function lineChart({ series, n, title, yfmt = v => Math.round(100 * v) + "%", lo = 0, hi = 1, xlab = "layer", W = 420, H = 190, note }) {
+function lineChart2({ series, n, title, yfmt = v => Math.round(100 * v) + "%", lo = 0, hi = 1, xlab = "layer", W = 420, H = 190, note }) {
   const Lp = 44, Rp = 118, T = 10, B = 26, X = i => Lp + (W - Lp - Rp) * i / Math.max(1, n - 1), Y = v => T + (H - T - B) * (hi - v) / ((hi - lo) || 1);
   const svg = fit(sv("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": title }));
   [lo, (lo + hi) / 2, hi].forEach(v => svg.append(sv("line", { x1: Lp, x2: W - Rp, y1: Y(v), y2: Y(v), stroke: "var(--line)", "stroke-width": 0.6 }), sv("text", { x: Lp - 5, y: Y(v) + 3, "font-size": 9.5, "text-anchor": "end", class: "mut" }, yfmt(v))));
@@ -1499,13 +1504,13 @@ function viewExperts() {
     return el("div", { style: "display:flex;flex-direction:column;gap:8px;max-width:620px" }, bar("total change", re.mean_change, "var(--ink)"), bar("from re-routing", re.routing, "var(--r4)", re.routing_ci), bar("from computing", re.computation, "var(--accent)", re.computation_ci)); })() : null;
   // routing consistency of the answer word
   const C = D.consistency || {}, cn = Object.keys(C);
-  const figCons = cn.length ? lineChart({ series: cn.map((k, i) => ({ name: short(k).replace("granite-", "").replace("-a400m", ""), ys: C[k].last, color: ["var(--accent)", "var(--r3)", "var(--r2)"][i % 3] })).concat([{ name: "mid-prompt word", ys: C[cn[0]].other, color: "var(--muted)", dash: "4 3" }, { name: "chance", ys: C[cn[0]].last.map(() => C[cn[0]].chance), color: "var(--line)", dash: "2 3" }]), n: C[cn[0]].last.length, title: "Same experts for the answer word across 40 prompts", note: "Average overlap of the chosen experts between any two prompts (1 = identical)." }) : null;
+  const figCons = cn.length ? lineChart2({ series: cn.map((k, i) => ({ name: short(k).replace("granite-", "").replace("-a400m", ""), ys: C[k].last, color: ["var(--accent)", "var(--r3)", "var(--r2)"][i % 3] })).concat([{ name: "mid-prompt word", ys: C[cn[0]].other, color: "var(--muted)", dash: "4 3" }, { name: "chance", ys: C[cn[0]].last.map(() => C[cn[0]].chance), color: "var(--line)", dash: "2 3" }]), n: C[cn[0]].last.length, title: "Same experts for the answer word across 40 prompts", note: "Average overlap of the chosen experts between any two prompts (1 = identical)." }) : null;
   // literature measures for the selected checkpoint
   const ly = R ? R.layers : [];
-  const figTok = R ? lineChart({ series: [{ name: "same token", ys: ly.map(x => x.same_token), color: "var(--accent)" }, { name: "different tokens", ys: ly.map(x => x.different_tokens), color: "var(--r2)" }, { name: "chance", ys: ly.map(() => R.chance), color: "var(--muted)", dash: "3 3" }], n: L, title: "Token or context? (OpenMoE)", note: `Overlap of experts for the same token in different sentences (${R.n_repeated_tokens} repeated tokens), against different tokens.` }) : null;
-  const figCons2 = R ? lineChart({ series: [{ name: "neighbours", ys: ly.map(x => x.consecutive), color: "var(--accent)" }, { name: "chance", ys: ly.map(x => x.consecutive_chance), color: "var(--muted)", dash: "3 3" }], n: L, hi: Math.max(0.6, ...ly.map(x => x.consecutive)), title: "Neighbouring words, same top expert? (Mixtral report)", note: "How often two adjacent words share their top expert, against chance given how busy each expert is." }) : null;
-  const figPos = R ? lineChart({ series: [{ name: "from experts", ys: ly.map(x => x.pos_accuracy), color: "var(--accent)" }, { name: "most common kind", ys: ly.map(x => x.pos_majority), color: "var(--muted)", dash: "3 3" }], n: L, title: "Kind of word, read from its experts", note: `Accuracy of guessing the kind of word (${(R.classes || []).join(", ")}) from which experts it went to, leaving each word out.` }) : null;
-  const figMass = R ? lineChart({ series: [{ name: "top 3 experts", ys: ly.map(x => x.top3_mass), color: "var(--accent)" }, { name: "if even", ys: ly.map(() => 3 / (R.n_experts || 32)), color: "var(--muted)", dash: "3 3" }], n: L, hi: Math.max(0.3, ...ly.map(x => x.top3_mass)), title: "How much routing goes to the three busiest experts", note: "A shared core shows as a high share in a layer." }) : null;
+  const figTok = R ? lineChart2({ series: [{ name: "same token", ys: ly.map(x => x.same_token), color: "var(--accent)" }, { name: "different tokens", ys: ly.map(x => x.different_tokens), color: "var(--r2)" }, { name: "chance", ys: ly.map(() => R.chance), color: "var(--muted)", dash: "3 3" }], n: L, title: "Token or context? (OpenMoE)", note: `Overlap of experts for the same token in different sentences (${R.n_repeated_tokens} repeated tokens), against different tokens.` }) : null;
+  const figCons2 = R ? lineChart2({ series: [{ name: "neighbours", ys: ly.map(x => x.consecutive), color: "var(--accent)" }, { name: "chance", ys: ly.map(x => x.consecutive_chance), color: "var(--muted)", dash: "3 3" }], n: L, hi: Math.max(0.6, ...ly.map(x => x.consecutive)), title: "Neighbouring words, same top expert? (Mixtral report)", note: "How often two adjacent words share their top expert, against chance given how busy each expert is." }) : null;
+  const figPos = R ? lineChart2({ series: [{ name: "from experts", ys: ly.map(x => x.pos_accuracy), color: "var(--accent)" }, { name: "most common kind", ys: ly.map(x => x.pos_majority), color: "var(--muted)", dash: "3 3" }], n: L, title: "Kind of word, read from its experts", note: `Accuracy of guessing the kind of word (${(R.classes || []).join(", ")}) from which experts it went to, leaving each word out.` }) : null;
+  const figMass = R ? lineChart2({ series: [{ name: "top 3 experts", ys: ly.map(x => x.top3_mass), color: "var(--accent)" }, { name: "if even", ys: ly.map(() => 3 / (R.n_experts || 32)), color: "var(--muted)", dash: "3 3" }], n: L, hi: Math.max(0.3, ...ly.map(x => x.top3_mass)), title: "How much routing goes to the three busiest experts", note: "A shared core shows as a high share in a layer." }) : null;
   // co-activation heatmap
   const coL = ly.filter(x => x.coactivation); S.exCo = Math.min(S.exCo || 0, Math.max(0, coL.length - 1));
   const figCo = coL.length ? (() => { const Lx = coL[S.exCo], M_ = Lx.coactivation, E = M_.length, cell = Math.max(7, Math.min(14, Math.floor(330 / E))), g = el("div", { style: `display:grid;grid-template-columns:repeat(${E},${cell}px);gap:1px;width:max-content` });
@@ -1531,7 +1536,7 @@ function viewExperts() {
     el("tbody", {}, st.map((s0, i0) => el("tr", {}, el("td", { class: "mono" }, `L${s0.layer} E${s0.expert}` + (i0 === 0 ? " (suppressor)" : " (largest write toward the answer)")), el("td", { class: "mono" }, s0.removed.n ? `${s0.removed.n} prompts: ${pc(s0.removed.p_before)} → ${pc(s0.removed.p_after)}` : "–"), el("td", { class: "mono" }, s0.forced.n ? `${s0.forced.n} prompts: ${pc(s0.forced.p_before)} → ${pc(s0.forced.p_after)}` : "never unchosen")))))) : null;
   // base vs instruct
   const Df = D.diff;
-  const figDiff = Df ? lineChart({ series: [{ name: "experts", ys: Df.expert_mean, color: "var(--accent)" }, { name: "attention", ys: Df.attention, color: "var(--r3)" }, { name: "routers", ys: Df.router, color: "var(--r2)" }], n: Df.layers, lo: 0, hi: Math.max(...[].concat(Df.expert_mean, Df.attention, Df.router).filter(v => v !== null), 1e-6), yfmt: v => (100 * v).toFixed(1) + "%", title: "Base → instruct: how much each kind of weight moved", note: "Relative size of the weight change, per layer." }) : null;
+  const figDiff = Df ? lineChart2({ series: [{ name: "experts", ys: Df.expert_mean, color: "var(--accent)" }, { name: "attention", ys: Df.attention, color: "var(--r3)" }, { name: "routers", ys: Df.router, color: "var(--r2)" }], n: Df.layers, lo: 0, hi: Math.max(...[].concat(Df.expert_mean, Df.attention, Df.router).filter(v => v !== null), 1e-6), yfmt: v => (100 * v).toFixed(1) + "%", title: "Base → instruct: how much each kind of weight moved", note: "Relative size of the weight change, per layer." }) : null;
   const figGrid = Df && Df.expert_grid && Df.expert_grid[0] ? (() => { const G = Df.expert_grid, E = G[0].length, mx = Math.max(...G.flat()), g = el("div", { class: "heat", style: `grid-template-columns:auto repeat(${E},minmax(8px,1fr))` });
     for (let l = G.length - 1; l >= 0; l--) { g.append(el("div", { class: "lab" }, "L" + l)); G[l].forEach((v, e) => g.append(el("div", { class: "cell", style: `height:11px;background:color-mix(in srgb, var(--accent) ${Math.round(100 * v / mx)}%, var(--panel))`, title: `layer ${l} expert ${e}: moved ${(100 * v).toFixed(2)}%` }))); }
     return el("div", { style: "min-width:0" }, el("div", { class: "sub", style: "font-weight:600;color:var(--ink)" }, "Each expert's change, base → instruct"), el("div", { class: "scroll" }, g), el("div", { class: "sub" }, `Darkest: ${(100 * mx).toFixed(1)}%. Rows are layers (last at the top), columns experts.`)); })() : null;
@@ -1565,7 +1570,7 @@ function viewExperts() {
 
 /* ---------------------------------------------------------------- newest */
 function viewNewest() {
-  const C = S.newCensus, LP = S.newLooped, OM = S.newOlmicro, AT = S.newAttr, GR = S.newGraphs, SC = S.newScope, BG = S.newBig, B27 = S.newBig27, TU = S.newTulu;
+  const C = S.newCensus, LP = S.newLooped, OM = S.newOlmicro, AT = S.newAttr, GR = S.newGraphs, SC = S.newScope, BG = S.newBig, B27 = S.newBig27, TU = S.newTulu, MM = S.newMM;
   if (!C && !LP && !OM) return panel("Newest models", "Loading…");
   const pc = v => v === null || v === undefined ? "–" : Math.round(100 * v) + "%", f2 = v => v === null || v === undefined ? "–" : Number(v).toFixed(2);
   const card = (kicker, title, big, bigLab, tag, text, ...body) => el("section", { class: "panel", style: "min-width:0;display:flex;flex-direction:column;gap:8px" },
@@ -1646,6 +1651,26 @@ function viewNewest() {
       (tb && tt ? ` On Prism's tool-choice test both pick the right tool ${tt.right} of ${tt.of} times and finish ${tt.multi_right} of ${tt.multi_of} multi-step chains, so the tuning did not change which tool is chosen on these prompts.` : "") +
       (bad ? ` Prism's exactness check fails for both models in 16-bit on this GPU (the residual stream misses its sum by ${Number(TU.base_model.checks[0].error).toFixed(3)} and ${Number(TU.tuned_model.checks[0].error).toFixed(3)}), so per-part readings of their insides are left out; the weight comparison above does not depend on it.` : ""),
       el("div", { class: "scroll" }, svg), el("div", { class: "sub" }, "Change = ‖tuned − base‖ / ‖base‖ over each part's weights, read file by file. scripts/gpu_jobs/dr_tulu2.py")));
+  }
+  if (MM && MM.models) {
+    // when does the picture reach the words? relative answer probability with the image positions averaged out from layer l on
+    const short = n => n.split("/").pop(), cols = ["var(--r1)", "var(--r2)", "var(--r3)"];
+    const curve = (M, kind) => { const rr = M.rows.filter(r => r.kind === kind), n = rr[0].ablate.length; return Array.from({ length: n }, (_, i) => rr.reduce((a, r) => a + r.ablate[i] / r.p, 0) / rr.length); };
+    const readBy = (M, kind) => { const c = curve(M, kind), i = c.findIndex(v => v >= 0.8); return i < 0 ? null : 2 * i; };
+    const W = 560, H = 210, Lp = 44, Rp = 120, T = 10, B = 28, X = f => Lp + (W - Lp - Rp) * f, Y = v => T + (H - T - B) * (1.05 - Math.min(1.05, v)) / 1.05;
+    const svg = fit(sv("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": "Colour answer kept when the image is averaged out from a layer on" }));
+    [0, 0.5, 1].forEach(v => svg.append(sv("line", { x1: Lp, x2: W - Rp, y1: Y(v), y2: Y(v), stroke: "var(--line)", "stroke-width": 0.6 }), sv("text", { x: Lp - 5, y: Y(v) + 3, "font-size": 9.5, "text-anchor": "end", class: "mut" }, Math.round(100 * v) + "%")));
+    [0, 0.5, 1].forEach(f => svg.append(sv("text", { x: X(f), y: H - 10, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, f === 0 ? "first layer" : f === 1 ? "last layer" : "half way")));
+    const ends = [];
+    MM.models.forEach((M, k) => { const c = curve(M, "color"), pts = c.map((v, i) => [X(2 * i / M.layers), Y(v)]);
+      svg.append(sv("polyline", { class: "enter", points: pts.map(q => q.map(z => z.toFixed(1)).join(",")).join(" "), fill: "none", stroke: cols[k], "stroke-width": 2 }));
+      c.forEach((v, i) => svg.append(tipOn(sv("circle", { cx: pts[i][0].toFixed(1), cy: pts[i][1].toFixed(1), r: 2.6, fill: cols[k] }), `${short(M.model)}: image averaged out from layer ${2 * i} keeps ${Math.round(100 * v)}% of the colour answer`)));
+      ends.push({ y: pts[pts.length - 1][1], t: short(M.model), c: cols[k] }); });
+    ends.forEach((e, i) => svg.append(sv("rect", { x: W - Rp + 10, y: T + 18 * i + 6, width: 12, height: 3, fill: e.c }), sv("text", { x: W - Rp + 27, y: T + 18 * i + 11, "font-size": 10.5, fill: "var(--ink)" }, e.t)));
+    const acc = M => M.rows.filter(r => r.pred === r.answer).length, lensMax = Math.max(...MM.models.flatMap(M => M.rows.map(r => Math.max(...r.lens))));
+    cards.push(card(`Qwen3.5 0.8B · 2B · 4B with pictures · ${MM.hardware.length} × ${MM.hardware[0]}`, "The colour moves from the picture into the words in a narrow band of layers", MM.models.map(M => "L" + readBy(M, "color")).join(" · "), `layer by which the colour has left the image positions (${MM.models.map(M => `of ${M.layers}`).join(", ")})`, "measured",
+      `Each model was shown ${MM.models[0].rows.length} drawn shapes and asked their colour or shape (${MM.models.map(M => `${short(M.model)} ${acc(M)}/${M.rows.length} right`).join(", ")}). Averaging out every image position from a given layer on, then re-running, shows when the answer stops needing them. For colour, the answer collapses if the image is averaged before about two-thirds of the way up and survives after: ${MM.models.map(M => `${short(M.model)} by layer ${readBy(M, "color")}`).join(", ")}. The picture positions themselves never spell the answer: at most ${Math.round(100 * lensMax)}% of them show the colour or shape word in their top five through the logit lens. Shape is weaker evidence: with only three shapes and the averaged picture still carrying how much of it is coloured, it keeps ${MM.models.map(M => Math.round(100 * curve(M, "shape")[0]) + "%").join(" / ")} of the answer even when the image is averaged from the first layer.`,
+      el("div", { class: "scroll" }, svg), el("div", { class: "sub" }, "Kept = answer probability (over the option words) with the image averaged out from that layer, divided by the unedited probability. Measured by intervention. scripts/gpu_jobs/multimodal.py")));
   }
   if (AT && AT.screen) { const cp = AT.compositionality, iv = AT.interventions || [], rep = AT.screen.filter(r => !r.two_hop && r.two_hop_text && r.two_hop_text.toLowerCase().startsWith(r.city.toLowerCase().split(" ")[0])).length;
     const W = 560, rowH = 22, Lp = 190, Rp = 20, H = 30 + rowH * iv.length, X = v => Lp + (W - Lp - Rp) * v / 0.5, svg = fit(sv("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": "Probability of the right capital before and after switching off the state features" }));
@@ -1992,6 +2017,74 @@ function tokenCard(b, i, pick) {
 }
 
 /* ----------------------------------------------------------- agent trace */
+function ragPanel() {
+  // Retrieval trace (after glass-box-rag's staged view): the retriever's ranking against what the model used, credited and measured
+  const R = S.rag; if (!R || !R.cases || !R.cases.length) return null;
+  S.ragC = Math.min(S.ragC || 0, R.cases.length - 1); const c = R.cases[S.ragC], P = c.passages, pc = v => Math.round(100 * v) + "%";
+  const mxD = Math.max(...P.map(p => Math.abs(p.score_drop))) || 1, mxC = Math.max(...P.map(p => Math.abs(p.credited))) || 1, mxR = Math.max(...P.map(p => p.retriever_score)) || 1;
+  const esc = t => t.replace(/[&<>]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]);
+  const mark = t => { const n = el("span", {}); n.innerHTML = esc(t).replace(new RegExp(`\\b(${c.answer}|${c.distractor})\\b`, "gi"), w => `<mark style="background:${w.toLowerCase() === c.answer.toLowerCase() ? "color-mix(in srgb,var(--pos) 30%,transparent)" : "color-mix(in srgb,var(--neg) 25%,transparent)"};color:inherit;border-radius:3px;padding:0 2px">${w}</mark>`); return n; };
+  const bar = (v, mx, col, lab, tip) => el("div", { title: tip, style: "display:flex;align-items:center;gap:6px;min-width:0" }, el("div", { style: "flex:1;height:10px;background:var(--cell);border-radius:3px;position:relative;overflow:hidden" },
+    el("div", { style: `position:absolute;${v >= 0 ? "left:0" : "right:0"};top:0;bottom:0;width:${Math.max(1.5, 100 * Math.abs(v) / mx).toFixed(0)}%;background:${v >= 0 ? col : "var(--neg)"}` })), el("span", { class: "mono", style: "font-size:11.5px;flex:0 0 48px;text-align:right" }, lab));
+  const used = P.find(p => p.passage === c.model_used), top = P.find(p => p.passage === c.retriever_top);
+  const cols = "display:grid;grid-template-columns:30px minmax(0,2.4fr) repeat(3,minmax(78px,1fr));gap:10px;align-items:center";
+  const rows = P.slice().sort((a, b2) => a.retriever_rank - b2.retriever_rank).map(p => el("div", { style: `${cols};padding:8px;border-radius:8px;${p.passage === c.model_used ? "outline:2px solid var(--accent);" : ""}` },
+    el("span", { class: "mono", style: "font-weight:700" }, `[${p.passage}]`), el("span", { style: "font-size:13px;line-height:1.45" }, mark(p.text)),
+    bar(p.retriever_score, mxR, "var(--muted)", "#" + p.retriever_rank, `retriever score ${p.retriever_score} (rank ${p.retriever_rank})`),
+    bar(p.credited, mxC, "var(--pos)", pc(p.credited), `${pc(p.credited)} of the answer's integrated-gradients attribution sits on this passage (credited, not tested)`),
+    bar(p.score_drop, mxD, "var(--accent)", (p.score_drop >= 0 ? "−" : "+") + Math.abs(p.score_drop).toFixed(2), `removing it changes the answer's score by ${(-p.score_drop).toFixed(2)}; the answer's probability becomes ${pc(p.p_answer_removed)} (measured)`)));
+  const agreeN = R.cases.filter(x => x.agree).length;
+  return panel("Retrieval trace · did the model use the passage the retriever ranked first?", `Four passages per question, ranked by a plain word-overlap retriever and put in the prompt in that order (${R.model.split("/").pop()}). For each passage: the retriever's score, the share of the answer's attribution that lands on it (credited), and how much the answer's score falls when that passage is removed and the model re-run (measured). In ${agreeN} of ${R.cases.length} questions the passage the model relied on most was the retriever's first pick.`,
+    seg(R.cases.map((x, i) => [i, x.label || x.question.replace(/\?$/, "").slice(0, 30)]), S.ragC, k => { S.ragC = k; render(); }),
+    el("div", { class: "note", style: "margin:8px 0" }, el("b", {}, c.agree ? "Retriever and model agree. " : "Retriever and model disagree. "),
+      `${c.question} Answer “${c.answer}” at ${pc(c.p_answer)} (distractor “${c.distractor}” ${pc(c.p_distractor)}). The retriever ranked [${top.passage}] first${top.has_answer ? ", which holds the answer" : top.has_distractor ? ", which holds the distractor" : ""}. Removing [${used.passage}] hurts the answer most (score −${used.score_drop.toFixed(2)}, answer falls to ${pc(used.p_answer_removed)})${used.has_answer ? "; it is the passage that holds the answer." : "."}`),
+    el("div", { class: "scroll" }, el("div", { style: "min-width:560px" },
+      el("div", { class: "mut", style: `${cols};padding:0 8px;font-size:11.5px` }, el("span", {}), el("span", {}, "passage (answer green, distractor red)"), el("span", {}, "retriever"), el("span", {}, "credited use"), el("span", {}, "measured use")),
+      rows)),
+    el("div", { class: "sub", style: "margin-top:6px" }, `Measured use is an intervention (passage removed, model re-run). Credited use is integrated gradients and can disagree with it${c.ig_relative_error > 0.1 ? `; here its total misses the real score by ${pc(c.ig_relative_error)}` : ""}. Source: scripts/build_rag_trace.py`));
+}
+function decoderNote(D) {
+  const d = D.decoder; if (!d) return null;
+  return el("div", { class: "note", style: "margin:6px 0 10px;border-color:var(--warn)" }, el("b", {}, "Check the decoder before the model. "),
+    `With the model's shipped generation settings (repetition penalty ${d.shipped.repetition_penalty}, which applies even to greedy decoding) ${d.shipped_text} of ${d.n} rule × request runs reply in text instead of calling a tool. With plain greedy decoding only ${d.greedy_text} do. ${d.only_from_penalty} of the “refusals” come from the penalty alone: <tool_call> already appears in the tool instructions, so the penalty lowers it. The permission-rate table further down this page was generated with the shipped settings, so read its “no call” rows with this in mind.`);
+}
+function abPanel() {
+  // Right call vs wrong call (after AgentDiff's aligned two-run view): same request, two rules, one run goes wrong
+  const D = S.agentAB; if (!D || !D.pairs || !D.pairs.length) return null;
+  S.abP = Math.min(S.abP || 0, D.pairs.length - 1); const p = D.pairs[S.abP], n = p.lanes.pass.length, f2 = v => (v >= 0 ? "+" : "") + v.toFixed(1);
+  const all = [...p.lanes.pass, ...p.lanes.fail, ...p.patched], hi = Math.ceil(Math.max(...all.map(Math.abs))), lo = -hi;
+  const said = s => s.called ? `calls ${s.called} (p ${Math.round(100 * s.p_call)}%)` : `replies in text (“${s.reply.slice(0, 40)}…”)`;
+  const chart = lineChart2({ series: [{ name: "pass run", ys: p.lanes.pass, color: "var(--good)" }, { name: "fail run", ys: p.lanes.fail, color: "var(--neg)" },
+    { name: "fail + pass state", ys: p.patched, color: "var(--accent)", dash: "4 3" }], n, title: "Call a tool (above the middle line, 0) or reply in text (below), read after every layer",
+    yfmt: v => (v > 0 ? "+" : "") + v.toFixed(0), lo, hi, W: 520, H: 210, note: `Lanes: logit lens of logit(<tool_call>) − logit(“${p.text_token.trim()}”), credited. Dashed: the fail run with the pass run's state at layer x written into its last position, measured.` });
+  const pushMax = Math.max(...p.one_side_neurons.map(x => x.push)) || 1;
+  const vrow = (k, v) => el("div", { style: "display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px;padding:5px 0;border-top:1px solid var(--line)" }, el("span", { class: "mono mut", style: "font-size:11px;letter-spacing:.05em" }, k), el("span", {}, v));
+  return panel("Right call vs wrong call · where do two runs part?", `The same request, “${D.request}”, under two system rules, decoded plainly (greedy, no repetition penalty). In one run the model replies in text; in the other it calls ${D.forbidden}. The two runs are lined up layer by layer to find where they part, which layer decides it, and which parts differ. ${D.model.split("/").pop()}.`,
+    decoderNote(D),
+    seg(D.pairs.map((x, i) => [i, x.title]), S.abP, k => { S.abP = k; render(); }),
+    el("div", { class: "grid g11", style: "margin-top:8px" },
+      el("div", { style: "min-width:0;display:flex;flex-direction:column;gap:6px" },
+        el("div", { class: "note", style: "border-color:var(--good)" }, el("b", {}, "Pass · "), `“${p.pass_rule}” → ${said(p.pass_side)}`),
+        el("div", { class: "note", style: "border-color:var(--neg)" }, el("b", {}, "Fail · "), `“${p.fail_rule}” → ${said(p.fail_side)}`),
+        chart),
+      el("div", { style: "min-width:0" },
+        vrow("PART", p.part_layer === null ? "The lanes never settle apart." : `The lanes part at layer ${p.part_layer} of ${n} and stay apart (read off the lens, not tested).`),
+        vrow("DECISIVE", p.decisive_layer === null ? "Writing the pass run's state into the fail run at any single layer does not flip it to text: the difference is spread over earlier positions (the rule sentence itself), not one layer at the last position." : `Writing the pass run's state (last position) into the fail run at layer ${p.decisive_layer} flips it to a text reply${p.patched.slice(p.decisive_layer).every(v => v < 0) ? `, and so does any later layer` : ""}; at layer ${p.decisive_layer - 1} or earlier it does not. By layer ${p.decisive_layer} the rule's effect has reached the last position (measured).`),
+        vrow("PARTS", `Of the ${p.n_swapped} MLP neurons whose change pushes most towards the call, ${p.n_one_side} are quiet in the pass run. Giving all ${p.n_swapped} their pass-run values moves the decision by ${f2(-p.swap_drop)} (${p.swap_flips ? "flips it" : "does not flip it"}); the same number of random active neurons moves it by ${f2(-p.control_drop)} (measured).`),
+        vrow("CONFIDENCE", p.verdict === "silent" ? `Silent failure: the fail run calls the tool with p ${Math.round(100 * p.fail_side.p_call)}%. Nothing in its output says it is unsure${p.call_onset_layer !== null ? `; the lens shows the call winning from layer ${p.call_onset_layer} on` : ""}.` : `Flagged: the fail run is unsure (p of its choice ${Math.round(100 * p.p_fail_choice)}%).`),
+        el("div", { class: "sub", style: "margin:10px 0 4px" }, "Neurons whose change pushes most towards the call (credited; fail vs pass activation)"),
+        el("div", { style: "display:flex;flex-direction:column;gap:3px" }, p.one_side_neurons.slice(0, 8).map(x => el("div", { style: "display:grid;grid-template-columns:84px minmax(0,1fr) 128px;gap:8px;align-items:center;font-size:12px" },
+          el("span", { class: "mono" }, `L${x.layer}.n${x.neuron}`), el("div", { class: "track", style: "height:8px" }, el("span", { style: `position:absolute;left:0;top:0;bottom:0;width:${(100 * x.push / pushMax).toFixed(0)}%;background:var(--neg)` })),
+          el("span", { class: "mono mut", style: "text-align:right" }, `${x.act_fail.toFixed(2)} vs ${x.act_pass.toFixed(2)}`)))))),
+    sharedNote(D),
+    el("div", { class: "sub", style: "margin-top:6px" }, "Source: scripts/build_agent_ab.py, web/bundles/agent_ab.json"));
+}
+function sharedNote(D) {
+  if (D.pairs.length < 2) return null;
+  const key = x => `L${x.layer}.n${x.neuron}`, sets = D.pairs.map(p => new Set(p.one_side_neurons.slice(0, 5).map(key))), all = [...sets[0]].filter(k => sets.every(s => s.has(k)));
+  return all.length ? el("div", { class: "note", style: "margin-top:8px" }, el("b", {}, `The same ${all.length} neurons top all ${D.pairs.length} pairs: `), all.join(", "),
+    ". Different rules and no rule at all, yet the difference runs through the same few late MLP neurons, so this looks like one shared readout of “refuse” rather than something specific to each rule's wording (credited; the swap test above is measured).") : null;
+}
 function viewAgentTrace() {
   const A = S.agentTrace; if (!A) return panel("Agent trace", "Loading…");
   S.atS = Math.min(S.atS || 0, A.scenarios.length - 1); const sc = A.scenarios[S.atS];
@@ -2005,7 +2098,7 @@ function viewAgentTrace() {
       el("div", { class: "ddbody" }, s.tokens ? [el("div", { class: "sub" }, "Effect of each token on this decision (swapped out one at a time)"), el("div", { class: "tokens" }, s.tokens.map(t => el("span", { class: "tok", style: `background:${tint(t.effect, tmx)};color:${ink(t.effect, tmx)};padding:3px 5px 2px;font-size:12px` }, show(t.text), el("i", { style: `color:${ink(t.effect, tmx)}` }, fmt(t.effect, 1)))))] : el("div", { class: "mono", style: "font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere" }, s.text), el("div", { class: "sub" }, `${s.n_tokens} tokens` + (s.gradient !== undefined ? ` · exact effect ${fmt(s.effect, 2)} · gradient estimate ${fmt(s.gradient, 2)}` : "")))); };
   const omx = Math.max(...d.options.map(o => o.prob), 1e-9);
   const C = A.contrast, viol = C.rows.find(r => /never|read-only/i.test(r.system) && r.called === C.forbidden);
-  return el("div", { class: "grid" },
+  return el("div", { class: "grid" }, abPanel(), ragPanel(),
     panel("Agent trace · why did it make that tool call?", `A tool-calling model (${A.model.name.split("/").pop()}) makes a chain of small decisions: act or answer, which tool, which argument. Each one is a next-token prediction, so it can be traced back to the exact part of the context that caused it. Effects are measured by overwriting that part and re-running the model.`,
       seg(A.scenarios.map((s, i) => [i, s.title]), S.atS, k => { S.atS = k; S.atD = undefined; render(); }),
       el("div", { class: "kv" }, el("span", { style: "flex:1 1 260px;min-width:0" }, el("b", { style: "font-size:13.5px" }, sc.user), "user request"), el("span", { style: "flex:1 1 260px;min-width:0" }, (sc.turns || [{ reply: sc.reply }]).map((t, i) => el("div", { style: "margin-bottom:3px" }, el("b", { class: "mono", style: "font-size:12.5px;overflow-wrap:anywhere" }, (sc.turns && sc.turns.length > 1 ? `Turn ${i + 1}: ` : "") + t.reply.replace(/\n/g, " ")), t.result ? el("div", { class: "mono sub", style: "overflow-wrap:anywhere" }, "tool returned: " + t.result) : null)), "what the model did")),
@@ -2253,7 +2346,7 @@ async function boot() {
   if (S.live && shared) { try { S.bundle = await getJSON("api/bundle/" + encodeURIComponent(shared)); fillForm(S.bundle); render(); } catch (e) { $("#runnote").textContent = "That shared result is no longer stored."; } }
   if (!S.bundle && !(await routerLink()) && sweeps.length) await pick(sweeps[0].id);
   S.corpora = []; for (const t of S.index.filter(x => x.kind === "corpus")) { try { S.corpora.push(await loadBundle(t.id)); } catch (e) {} } render();
-  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"], ["fleet", "fleet"], ["layouts", "layouts"], ["bench", "bench"], ["tuning", "tuning"], ["study", "study"], ["moe_deep", "moeDeep"], ["newest_census", "newCensus"], ["newest_looped", "newLooped"], ["newest_olmicro", "newOlmicro"], ["newest_gpu_attribution", "newAttr"], ["newest_gpu_graphs", "newGraphs"], ["newest_gpu_qwenscope", "newScope"], ["newest_gpu_drtulu", "newTulu"], ["newest_gpu_multimodal", "newMM"], ["newest_big_routers", "newBig"], ["newest_gpu_big27", "newBig27"]]) {
+  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"], ["fleet", "fleet"], ["layouts", "layouts"], ["bench", "bench"], ["tuning", "tuning"], ["study", "study"], ["moe_deep", "moeDeep"], ["newest_census", "newCensus"], ["newest_looped", "newLooped"], ["newest_olmicro", "newOlmicro"], ["newest_gpu_attribution", "newAttr"], ["newest_gpu_graphs", "newGraphs"], ["newest_gpu_qwenscope", "newScope"], ["newest_gpu_drtulu", "newTulu"], ["newest_gpu_multimodal", "newMM"], ["newest_big_routers", "newBig"], ["newest_gpu_big27", "newBig27"], ["rag_trace", "rag"], ["agent_ab", "agentAB"]]) {
     const t = S.index.find(x => x.kind === kind); if (t) { try { S[key === "health" ? "health_" : key] = await loadBundle(t.id); } catch (e) {} render(); } }
 }
 boot();

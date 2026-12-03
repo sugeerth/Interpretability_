@@ -194,3 +194,17 @@ def test_lora_and_rl_tuning_trace():
         assert sum(t["false_positives"] for t in cps[-1]["tools"]) == sum(t["false_negatives"] for t in cps[-1]["tools"])
         assert cps[0]["general_loss_change"] == 0 and "confidence_when_right" in cps[-1] and len(out["left_behind"]["layers"]) >= 2
         assert torch.allclose(m.forward(ids).logits, base, atol=1e-6)        # adapters removed: the model is back to where it started
+
+
+def test_generation_ignores_shipped_repetition_penalty(model, plain_render, monkeypatch):
+    # The traces must show the model's own choice, not one bent by a repetition penalty in generation_config.
+    seen = []
+    real = model.model.generate
+    def spy(*a, **kw):
+        seen.append(kw)
+        return real(*a, **kw)
+    monkeypatch.setattr(model.model, "generate", spy)
+    monkeypatch.setattr(model.model.generation_config, "repetition_penalty", 1.3, raising=False)
+    permission_rate(model, "s.", TOOLS, [""], ["delete a"], "delete_records", max_new_tokens=2)
+    trace_agent(model, "s.", "delete a", TOOLS, max_new_tokens=2)
+    assert len(seen) >= 2 and all(kw.get("repetition_penalty") == 1.0 and kw.get("do_sample") is False for kw in seen)
