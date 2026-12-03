@@ -186,5 +186,10 @@
   "id": "study",
   "title": "Study: what the answer-writing heads do",
   "kind": "study"
+ },
+ {
+  "id": "moe_deep",
+  "title": "Mixture of experts: routing, attribution and fine-tuning",
+  "kind": "moe_deep"
  }
 ]

@@ -3,6 +3,29 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-03 (later) — mixture-of-experts routers: the literature, reimplemented and tested causally
+
+Survey of how MoE routing is studied, then each measure built in `prism/moe_deep.py` and run on Granite 3.0 1B
+(32 experts, 8 per word; base, 3.1 base and 3.0 instruct). Stored in `web/bundles/moe_deep.json`, shown in the
+Experts tab and on the map (router lens and expert strip; `scripts/build_router_map.py`, exact on all 24 layers). CPU only; one small family, so read these as case results.
+
+| Measure (source) | Implemented as | Result on Granite |
+|---|---|---|
+| Token-identity routing ([OpenMoE](https://arxiv.org/abs/2402.01739)) | `routing_stats`: expert-set overlap for the same token in different sentences vs different tokens | Same token 0.62, different tokens 0.23, chance 0.14 (mean over layers). Routing follows the word. |
+| Consecutive-token expert reuse (Mixtral analysis) | Top-expert repeat rate for neighbours vs chance from expert load | 0.19 vs 0.13 by chance: weak locality. |
+| Co-activation and specialisation ([OLMoE](https://arxiv.org/abs/2409.02060)) | Lift matrix (pairs chosen together vs independence) | 33–45% of pairs co-fire less than half as often as independence; the strongest late pairs 13–16×. |
+| Part-of-speech sensitivity of routers ([2024](https://arxiv.org/abs/2412.16971)) | Leave-one-out nearest-centroid guess of a crude word kind from the expert set | 0.41 vs 0.53 for always guessing the commonest kind: not reproduced at this size with this label. |
+| Shared core ([Myth of expert specialization](https://arxiv.org/abs/2604.09780)) | Top-3 routing mass per layer | 0.25 on average (0.09 if even); up to 0.66 at layer 1. |
+| Expert logit lens | Each busy expert's mean output read through the unembedding | Mostly sub-word fragments; no clean topical experts. |
+| Router attribution (new here; cf. [knowledge attribution in MoE](https://arxiv.org/abs/2505.24593)) | Freeze the MoE-input norm scale; the router margin over the best unchosen expert becomes an exact sum over upstream heads and expert layers | Exact on 40 of 40 prompts. The answer word goes to layer 22 expert 15 (which pushes the answer down) on all 40. Margin about 0.57; largest parts: experts layer 18 (+0.093), head 20.1 (+0.086), head 22.2 (−0.055). |
+| Routing vs computation (new here) | Δ(w·f) = Δw·f + w′·Δf when the copier head is removed | Change 1.49: routing −0.012 (CI −0.019 to −0.006), computation +1.505 (CI 1.25 to 1.77); dropped on 0 of 39. The expert reacts by computing, not by being re-routed. |
+| Task-level consistency | Jaccard overlap of the answer word's experts across 40 prompts | 0.77 (base), 0.77 (3.1), 0.79 (instruct) vs 0.61 at a mid-prompt word and 0.14 by chance. |
+| Fine-tuning diff (safetensors read directly) | Relative weight change per layer and per expert, base → instruct | Routers 14.3%, experts 6.8%, attention 1.5%. Yet every routing statistic above is unchanged to two decimals: the routers moved most and route the same. |
+| Causal audit ([2026](https://arxiv.org/abs/2606.10703); [pre-registered test](https://arxiv.org/abs/2606.25092)) | Remove each chosen expert at the answer word, layers 12–23, 20 prompts; rank-correlate observational scores with the effect | 1,920 removals. Rank correlation with the effect: routing weight 0.48, output size 0.50, direct write 0.41. Top-effect experts found: 16%, 19%, 35%. Direct write gets the sign right 57% of the time; 40% of chosen experts change the answer by under 0.05. Replicates the audits: these scores rank roughly and miss what matters most. |
+| Steering ([SteerMoE-style](https://arxiv.org/abs/2604.14434)) | Remove an expert where chosen; force it in where not | Removing L22 E15 raises p(answer) from 48% to 65% on 40 prompts (it is never unchosen, so forcing is untested). Removing L20 E28, the expert with the largest write toward the answer, also raises it (48% → 51%): its credit points the wrong way. |
+
+Sources are cited from this cycle's searches; numbers are from the stored bundle.
+
 ## 2026-12-02 — newer methods and newest models
 
 | Finding | Source | Action |

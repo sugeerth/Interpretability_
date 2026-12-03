@@ -363,3 +363,45 @@ def test_motif_study_runs_and_is_consistent(model):
     assert all(0 <= o["role"] < len(ROLES) for o in s["observations"])
     lo, hi = _boot([0.0, 1.0, 1.0, 1.0])
     assert 0 <= lo <= 0.75 <= hi <= 1
+
+
+def test_moe_router_attribution_and_reaction_split():
+    """The router score splits exactly over upstream parts; an expert's change splits exactly into routing and computation."""
+    import json
+    from prism.moe_deep import reaction_split, router_attribution, routing_consistency
+    for kind in ("granite", "mixtral"):
+        m = _tiny_moe(kind)
+        t = M.make_task(m, "hello world again", "a", "b")
+        c = m.forward(t.ids, cache=["moe"])
+        e = c.moe[2]["index"][0, -1, 0].item()
+        ra = router_attribution(m, t, 2, e)
+        json.dumps(ra, allow_nan=False)
+        assert ra["exact"] and ra["chosen"] and ra["margin"] > 0, ra
+        assert abs(sum(ra["by_layer"]) + ra["embedding"] - ra["margin"]) < 1e-2 * max(1.0, abs(ra["margin"]))
+        rs = reaction_split(m, t, 2, e, [M.head_hook(m, 0, 0, 0.0)])
+        assert rs["available"] and rs["exact"]
+        rc = routing_consistency(m, [t, M.make_task(m, "jello world", "a", "b"), M.make_task(m, "hello there", "a", "b")])
+        assert len(rc["last"]) == m.n_layers and 0 < rc["chance"] < 1
+
+
+def test_routing_stats():
+    import json
+    from prism.moe_deep import routing_stats
+    m = _tiny_moe("granite")
+    s = routing_stats(m, ["hello world, hello there.", "the cat and the dog, the end.", "hello again, world."])
+    json.dumps(s, allow_nan=False)
+    assert len(s["layers"]) == m.n_layers and s["n_repeated_tokens"] > 0
+    for x in s["layers"]:
+        assert 0 <= x["consecutive"] <= 1 and 0 <= x["pos_accuracy"] <= 1 and abs(sum(b["mass"] for b in x["busiest"])) <= 1.0001
+
+
+def test_causal_audit_and_steering():
+    import json
+    from prism.moe_deep import causal_audit, steering
+    m = _tiny_moe("granite")
+    ts = [M.make_task(m, x, "a", "b") for x in ("hello world", "jello there", "the cat sat")]
+    a = causal_audit(m, ts, [1, 2])
+    json.dumps(a, allow_nan=False)
+    assert a["n"] == 3 * 2 * m.top_k and set(a["metrics"]) == {"weight", "direct", "norm"}
+    st = steering(m, ts, 2, 0)
+    assert st["removed"]["n"] + st["forced"]["n"] == 3

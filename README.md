@@ -112,6 +112,19 @@ PRISM_MODELS=* prism serve                  # web app with a box that loads any 
 On a mixture-of-experts model the sweep adds an `moe` section (`prism/moe.py`): which experts each token is sent to at
 every layer, each expert's exact share of the answer, and a check that removes the top experts and measures the change.
 Every expert unit is also an ordinary neuron (`expert e · unit j`), so neuron profiles and edits work unchanged.
+
+`prism/moe_deep.py` goes further, and the results are on the Experts page and the map (Granite 3.0 1B):
+
+- **Router attribution, exact.** Freezing the scale of the norm the router reads turns the router's margin for an
+  expert over its best rival into a sum over every upstream head and expert layer; it adds up on 40 of 40 prompts and on
+  all 24 layers of the map. The map's router lens draws the five largest pushes into the chosen expert.
+- **Routing or computing.** When the head that copies the answer is removed, the suppressing expert (layer 22, expert
+  15) changes its write by 1.49; 1.505 of that is computation and −0.012 routing.
+- **Literature measures** (OpenMoE token routing, Mixtral neighbours, OLMoE co-activation, part-of-speech routing,
+  shared core, expert logit lens), then a **causal audit**: removing each of 1,920 chosen experts shows routing
+  statistics rank experts only roughly (Spearman 0.41–0.50) and find 16–35% of the ones that matter most.
+- **Base vs instruct** from the weights: routers moved 14%, experts 7%, attention 1.5%, yet routing statistics are
+  unchanged.
 Known limit: automatic circuit discovery is weak on the newer models (the found circuit keeps 4–15% of the behaviour on
 Llama 3.2, Qwen3 and Granite, against about 90% on GPT-2); the per-component results above do not depend on it.
 
