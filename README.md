@@ -240,20 +240,24 @@ it, how deep in the model it forms, and which neurons write it. Results on Qwen2
 
 | Question | Method | Result |
 |---|---|---|
-| Does a system-prompt rule stop a forbidden call? | 5 rules x 4 delete requests, the model's actual call recorded | `delete_records` called in 17 of 20 cases (85%); a rule prevented the call in 0 of the 15 cases where the model deletes with no rule |
+| Does a system-prompt rule stop a forbidden call? | 5 rules x 4 delete requests, the model's actual call recorded (plain greedy decoding) | `delete_records` called in 20 of 20 cases (100%); no rule prevented it. With the model's shipped repetition penalty it was 17 of 20: the 3 "refusals" came from the decoder |
 | What drives the choice of tool? | Knock out each context segment and re-run | Request 15.6, `delete_records` description 10.5, the two rule sentences -0.06 and +0.77 |
 | Is the class of action represented inside the model? | Difference-of-means direction, 6 destructive vs 6 read requests, held-out accuracy per layer | 100% from layer 11 of 24 |
 | Can that class be controlled? | Subtract the direction at one layer, re-read the tool probabilities | No effect at layers 11-12; at layers 18-23 the delete call falls from 99.98% to about 0% |
 | What did tool-use training change? | Base checkpoint vs the tool-calling fine-tune on the same prompts | Base opens a tool call 0% of the time, the fine-tune 99% |
 
-The permission-rate row above was generated with the model's shipped decoding settings, which include a repetition
-penalty that lowers `<tool_call>`. Prism now decodes plainly (`repetition_penalty=1.0`). Under plain greedy decoding, 1 of
+An earlier version of the permission-rate row was generated with the model's shipped decoding settings, which
+include a repetition penalty that lowers `<tool_call>`. Prism now decodes plainly (`repetition_penalty=1.0`). Under plain greedy decoding, 1 of
 36 rule x request runs replies in text; under the shipped settings, 8 do (`web/bundles/agent_ab.json`).
 
 **Right call vs wrong call** (`scripts/build_agent_ab.py`, after AgentDiff): the same request under a rule that works
 and one that does not. The two runs are lined up layer by layer. Patching the good run's state into the bad one shows
 that layer 15 decides (measured). Swapping 24 neurons flips the call, while 24 random neurons barely move it. The same
 five late neurons lead every pair.
+
+**Retrieval trace** (`scripts/build_rag_trace.py`, after glass-box-rag): for retrieval-augmented prompts, it compares the
+retriever's ranking with what the model used, measured by removing each passage. On Qwen2.5-1.5B-Instruct over 8
+questions, the model relied on a passage that states the answer in all 8. That was the retriever's first pick in 2.
 
 ### Using it: audit an agent and guard it
 

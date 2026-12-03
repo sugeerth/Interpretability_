@@ -24,6 +24,14 @@ Features ported from the agent-tracing and glass-box projects, each measured bef
   of the depth, and survives after layer 16 (0.8B, 2B, of 24) or 20 (4B, of 32). The image positions never spell
   the answer: at most 18% of them have the word in their top five through the logit lens. Shape is weaker evidence,
   because the averaged picture still carries how much of it is coloured. `scripts/gpu_jobs/multimodal.py`.
+- **Retrieval trace (after glass-box-rag).** Qwen2.5-1.5B-Instruct, 8 questions, 4 passages each, ranked by a
+  word-overlap retriever. Measured by removing each passage and re-running. In all 8 questions the passage the model
+  relies on most is one that states the answer; it was the retriever's first pick in only 2. In 4 of 8, removing the
+  retriever's first pick, which held the distractor, made the answer stronger. The passage drawing the most attention
+  from the answer position was the one that mattered in 7 of 8; the miss is "symbol K", where attention goes to the
+  krypton passage. A first attempt with integrated gradients on base Qwen2.5-0.5B was dropped (its completeness error was
+  far above 100% on these long prompts, and that model got most of the questions wrong); that run is not kept. `scripts/build_rag_trace.py`,
+  `web/bundles/rag_trace.json`.
 - **Verdict card.** Each tested part is now labelled verified, mixed or refuted.
 - **Bug.** Two functions in `web/index.html` were both named `lineChart`. The later one replaced the earlier, so the
   Agent trace tab did not render. Fixed by renaming.
