@@ -117,7 +117,7 @@ svg text{font-family:var(--font-mono);fill:var(--ink)} svg .mut{fill:var(--muted
     <div class="status"><span class="dot" id="dot"></span><span id="mode">loading…</span></div>
   </header>
   <nav id="nav">
-    <a href="#map">Map</a><a href="#views">Views</a><a href="#trace">Trace</a><a href="#attribution">Attribution</a><a href="#circuit">Circuit</a><a href="#compare">Compare</a><a href="#health">Health</a><a href="#models">Models</a><a href="#atlas">Atlas</a><a href="#concepts">Concepts</a><a href="#training">Training diff</a><a href="#blackbox">Black-box</a><a href="#tools">Agent trace</a><a href="#council">Council</a><a href="#study">Study</a><a href="#experts">Experts</a><a href="#agent">Investigator</a>
+    <a href="#map">Map</a><a href="#views">Views</a><a href="#trace">Trace</a><a href="#attribution">Attribution</a><a href="#circuit">Circuit</a><a href="#compare">Compare</a><a href="#health">Health</a><a href="#models">Models</a><a href="#atlas">Atlas</a><a href="#concepts">Concepts</a><a href="#training">Training diff</a><a href="#blackbox">Black-box</a><a href="#tools">Agent trace</a><a href="#council">Council</a><a href="#study">Study</a><a href="#experts">Experts</a><a href="#newest">Newest</a><a href="#agent">Investigator</a>
   </nav>
 
   <main class="mainstack">
@@ -1521,6 +1521,56 @@ function viewExperts() {
       el("li", {}, "Limits: one small MoE family (Granite 1B, three checkpoints) on CPU; a 30-sentence corpus for the router measures; the kind of word is a rough shape-based label, not a parser's part of speech."))));
 }
 
+/* ---------------------------------------------------------------- newest */
+function viewNewest() {
+  const C = S.newCensus, LP = S.newLooped, OM = S.newOlmicro;
+  if (!C && !LP && !OM) return panel("Newest models", "Loading…");
+  const pc = v => v === null || v === undefined ? "–" : Math.round(100 * v) + "%", f2 = v => v === null || v === undefined ? "–" : Number(v).toFixed(2);
+  const card = (kicker, title, big, bigLab, tag, text, ...body) => el("section", { class: "panel", style: "min-width:0;display:flex;flex-direction:column;gap:8px" },
+    el("div", { class: "mono mut", style: "font-size:11px;letter-spacing:.06em;text-transform:uppercase" }, kicker), el("h2", { style: "margin:0;text-wrap:balance" }, title),
+    el("div", { style: "display:flex;align-items:baseline;gap:10px;flex-wrap:wrap" }, el("span", { class: "mono", style: "font-size:30px;font-weight:700;color:var(--accent)" }, big), el("span", { class: "sub" }, bigLab),
+      el("span", { class: "pill", style: `border:1px solid var(${tag === "measured" ? "--good" : "--muted"});color:var(${tag === "measured" ? "--good" : "--muted"});border-radius:10px;padding:1px 8px;font-size:11.5px` }, tag === "measured" ? "measured by intervention" : "read from the weights")),
+    el("p", { style: "margin:0;line-height:1.55;max-width:70ch" }, text), ...body);
+  const cards = [];
+  if (LP && LP.summary) { const s = LP.summary, lm = LP.loop_model, bm = LP.base_model, d1 = lm.skip_pass1, d2 = lm.skip_pass2;
+    const bars = (rows, mx) => el("div", { style: "display:flex;flex-direction:column;gap:6px;max-width:520px" }, rows.map(([lab, v, col]) => el("div", { style: "display:flex;gap:8px;align-items:center" }, el("span", { style: "flex:0 0 150px;font-size:12.5px" }, lab), el("div", { style: "flex:1;height:12px;background:var(--cell);border-radius:4px;overflow:hidden" }, el("div", { class: "grow", style: `width:${Math.max(1, 100 * v / mx).toFixed(0)}%;height:100%;background:${col}` })), el("span", { class: "mono", style: "flex:0 0 64px;font-size:12px;text-align:right" }, v.toFixed(3)))));
+    const mxL = Math.max(lm.full.loss, d1.loss, d2.loss, bm.full.loss, bm.skip_8_11.loss);
+    const K = LP.control && LP.control.loss.bos, mxC = K ? Math.max(...Object.values(K)) : 1;
+    cards.push(card(`LFM3-1.7B-Looped · ${LP.date}`, K ? (K.looped > K.base ? "Running the block twice makes general text worse" : "Running the block twice helps on general text") : "The second pass mostly repeats the first, smaller",
+      K ? `${(K.looped - K.base >= 0 ? "+" : "") + (K.looped - K.base).toFixed(2)}` : f2(s.cos_pass1_pass2), K ? `loss on ${LP.control.corpus} (${LP.control.chunks} × ${LP.control.tokens_per_chunk} tokens), looped minus base` : "cosine between pass 1 and pass 2 updates", "measured",
+      `Layers 8–11 run twice, each at half strength. On ${LP.texts} hand-picked texts it looked better than the base model (loss ${lm.full.loss.toFixed(2)} against ${bm.full.loss.toFixed(2)}), but it gets fewer of ${LP.facts} facts right (${lm.full.facts_right} against ${bm.full.facts_right}).` +
+      (K ? ` On ${LP.control.corpus} the looped model is worse than the base (${K.looped.toFixed(2)} against ${K.base.toFixed(2)}), worse even than deleting the block (${K["skip 8-11"].toFixed(2)}). Halving the block alone costs little (${K["half 8-11"].toFixed(2)}), so the harm comes from the repeat itself.` : "") +
+      ` The second pass points partly the same way as the first (cosine ${f2(s.cos_pass1_pass2)}) at ${f2(s.pass2_over_pass1)}× its size.`,
+      ...(K ? [el("div", { class: "sub", style: "font-weight:600;color:var(--ink)" }, `Loss on ${LP.control.corpus} (lower is better)`),
+        bars([["base model", K.base, "var(--muted)"], ["base, block at ¾", K["0.75 8-11"], "var(--muted)"], ["base, block halved", K["half 8-11"], "var(--muted)"], ["base, block deleted", K["skip 8-11"], "var(--r3)"], ["looped model", K.looped, "var(--accent)"]], mxC)] : [
+        bars([["base model", bm.full.loss, "var(--muted)"], ["looped model", lm.full.loss, "var(--accent)"]], mxL)]),
+      el("div", { class: "sub" }, el("a", { href: "https://huggingface.co/" + LP.loop, target: "_blank", rel: "noopener" }, LP.loop), ` · Prism's exactness check: base ${bm.check_ok ? "passes" : "fails"}, looped ${lm.check_ok ? "passes" : "fails"}.`))); }
+  if (OM && OM.trajectory) { const T = OM.trajectory, med = r => { const a = r.memory.flatMap(m => m.half_life).sort((x, y) => x - y); return a[Math.floor(a.length / 2)]; }, mx = r => Math.max(...r.memory.flatMap(m => m.half_life));
+    const t0 = T[0], tl = T[T.length - 1], W = 560, H = 190, Lp = 44, Rp = 90, Tp = 10, B = 28, n = T.length, X = i => Lp + (W - Lp - Rp) * i / (n - 1), lo = Math.log10(0.5), hi = Math.log10(Math.max(...T.map(mx)) * 1.2), Y = v => Tp + (H - Tp - B) * (hi - Math.log10(Math.max(v, 0.5))) / (hi - lo);
+    const svg = fit(sv("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": "Memory half-life of linear-attention heads over training" }));
+    [1, 10, 100, 1000].filter(v => Math.log10(v) <= hi).forEach(v => svg.append(sv("line", { x1: Lp, x2: W - Rp, y1: Y(v), y2: Y(v), stroke: "var(--line)", "stroke-width": 0.6 }), sv("text", { x: Lp - 5, y: Y(v) + 3, "font-size": 9.5, "text-anchor": "end", class: "mut" }, v)));
+    let st = 0; T.forEach((r, i) => { if (r.stage !== st) { st = r.stage; svg.append(sv("line", { x1: X(i), x2: X(i), y1: Tp, y2: H - B, stroke: "var(--line)", "stroke-dasharray": "2 3" }), sv("text", { x: X(i) + 3, y: H - 10, "font-size": 9.5, class: "mut" }, "stage " + st)); } });
+    [["longest head", mx, "var(--r2)"], ["median head", med, "var(--accent)"]].forEach(([nm, fn, col]) => { svg.append(sv("polyline", { class: "enter", points: T.map((r, i) => `${X(i).toFixed(1)},${Y(fn(r)).toFixed(1)}`).join(" "), fill: "none", stroke: col, "stroke-width": 2 }));
+      T.forEach((r, i) => svg.append(tipOn(sv("circle", { cx: X(i).toFixed(1), cy: Y(fn(r)).toFixed(1), r: 2.4, fill: col }), `${r.rev}: ${nm} ${fn(r).toFixed(1)} tokens`))); svg.append(sv("text", { x: W - Rp + 6, y: Y(fn(tl)) + 3, "font-size": 10, fill: "var(--ink)" }, nm)); });
+    const SZ = OM.sizes || [];
+    cards.push(card(`Ai2 Olmicro · ${OM.n_checkpoints} training checkpoints`, "Its linear-attention heads learn to forget almost at once", med(tl).toFixed(1), `tokens: median memory half-life, end of training (start: ${med(t0).toFixed(1)})`, "read",
+      `Each linear-attention head forgets at a rate set by two of its weights. With the input-dependent part set to zero, half of what a head holds is gone after a median of ${med(tl).toFixed(1)} tokens at the end of training, against ${med(t0).toFixed(1)} at the start; the longest-remembering head reaches ${mx(tl).toFixed(0)} tokens. Long-range work is left to the ${OM.layer_types.filter(t => t === "full_attention").length} full-attention layers.` + (SZ.length ? ` Across the five sizes the median is ${SZ.map(s => `${s.size} ${s.median}`).join(", ")}.` : ""),
+      el("div", { class: "scroll" }, svg), el("div", { class: "sub" }, OM.note)));
+  }
+  const ms = C ? C.models.filter(m => !m.error) : [];
+  const table = ms.length ? el("section", { class: "panel" }, el("h2", {}, `All new models found (${ms.length})`), el("p", { class: "sub" }, `Read from each configuration file${C.updated ? ", " + C.updated : ""}. Prism runs a model only through the library's built-in code; a repository's own code is never run.`),
+    el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["Model", "Released", "Size", "Experts used per token", "What is new inside", "Prism"].map(h => el("th", {}, h)))),
+      el("tbody", {}, ms.sort((a, b) => (b.created || "").localeCompare(a.created || "")).map(m => el("tr", {}, el("td", {}, el("a", { href: "https://huggingface.co/" + m.repo, target: "_blank", rel: "noopener" }, m.repo.split("/").pop())), el("td", { class: "mono" }, m.created),
+        el("td", { class: "mono" }, m.params_b ? (m.params_b >= 100 ? Math.round(m.params_b) : m.params_b) + "B" : "–"), el("td", { class: "mono" }, m.experts ? `${m.top_k} of ${m.experts} (${(100 * m.active_share).toFixed(1)}%)` : "dense"),
+        el("td", { style: "font-size:12.5px" }, m.features.filter(x => !/experts,/.test(x)).join(" · ") || "–"),
+        el("td", { style: "font-size:12.5px" }, m.layout_check ? (m.layout_check.ok ? `layout ✓ ${m.layout_check.passed}/${m.layout_check.total}` : "layout ✕") : m.needs_repo_code ? "needs its own code: weights only" : "no built-in class yet"))))))) : null;
+  const expertModels = ms.filter(m => m.experts), share = expertModels.map(m => m.active_share);
+  return el("div", { class: "grid" },
+    el("section", { class: "panel" }, el("div", { class: "mono mut", style: "font-size:11px;letter-spacing:.06em;text-transform:uppercase" }, "Newest open models · refreshed every two days"),
+      el("h2", { style: "font-size:20px;margin:4px 0 8px;text-wrap:balance" }, "What is new inside the newest models"),
+      el("p", { style: "max-width:80ch;margin:0;line-height:1.55" }, `Each run finds the newest open-weight models, reads how they are built, and asks one question of each that it can answer.` + (expertModels.length ? ` Of ${ms.length} models this round, ${expertModels.length} are mixtures of experts, and each word uses only ${pc(Math.min(...share))}–${pc(Math.max(...share))} of their experts.` : ""))),
+    cards.length ? el("div", { class: "grid g11" }, ...cards) : null, table);
+}
 function viewStudy() {
   const D = S.study; if (!D) return panel("Study", "Loading…");
   const Ms = D.models.filter(x => x.n_observations), short = n => { const t = n.split("/").pop(); return t.length > 20 ? t.slice(0, 19) + "…" : t; }, pc = v => v === null || v === undefined ? "–" : Math.round(100 * v) + "%";
@@ -2019,11 +2069,11 @@ function checkpointPanel(A) {
 
 function formReq() { return { prompt: $("#f-prompt").value, corrupt: $("#f-corrupt").value || null, target: $("#f-target").value || null, contrast: $("#f-contrast").value || null, model: $("#f-model").value || "gpt2" }; }
 function fillForm(b) { const r = b.request || {}; const ms = $("#f-model"); if (![...ms.options].some(o => o.value === b.model.name)) ms.append(el("option", { value: b.model.name }, b.model.name)); ms.value = b.model.name; $("#f-prompt").value = b.prompt; $("#f-corrupt").value = b.corrupt_prompt || ""; const j = v => Array.isArray(v) ? v.join("|") : v; $("#f-target").value = j(r.target) || b.predictions.target.token; $("#f-contrast").value = j(r.contrast) || (b.predictions.contrast ? b.predictions.contrast.token : ""); }
-function route() { const h = location.hash.slice(1); return ["map", "views", "trace", "attribution", "circuit", "compare", "health", "models", "atlas", "concepts", "training", "blackbox", "tools", "council", "study", "experts", "agent"].includes(h) ? h : "map"; }
+function route() { const h = location.hash.slice(1); return ["map", "views", "trace", "attribution", "circuit", "compare", "health", "models", "atlas", "concepts", "training", "blackbox", "tools", "council", "study", "experts", "newest", "agent"].includes(h) ? h : "map"; }
 function render() {
   const r = route(), v = $("#view");
   document.querySelectorAll("#nav a").forEach(a => a.setAttribute("aria-current", String(a.getAttribute("href") === "#" + r)));
-  $("#runpanel").hidden = ["training", "atlas", "concepts", "compare", "tools", "models", "health", "study", "experts"].includes(r);
+  $("#runpanel").hidden = ["training", "atlas", "concepts", "compare", "tools", "models", "health", "study", "experts", "newest"].includes(r);
   const keep = document.activeElement && document.activeElement.id, b = S.bundle;
   let node;
   if (r === "training") node = el("div", { class: "grid" }, S.tuning ? tuningPanel(S.tuning) : null, viewTraining(S.training));
@@ -2034,6 +2084,7 @@ function render() {
   else if (r === "health") node = viewHealth();
   else if (r === "study") node = viewStudy();
   else if (r === "experts") node = viewExperts();
+  else if (r === "newest") node = viewNewest();
   else if (r === "compare") node = viewCompare();
   else if (r === "tools") node = viewAgentTrace();
   else if (r === "concepts") node = viewConcepts();
@@ -2073,7 +2124,7 @@ async function boot() {
   if (S.live && shared) { try { S.bundle = await getJSON("api/bundle/" + encodeURIComponent(shared)); fillForm(S.bundle); render(); } catch (e) { $("#runnote").textContent = "That shared result is no longer stored."; } }
   if (!S.bundle && sweeps.length) await pick(sweeps[0].id);
   S.corpora = []; for (const t of S.index.filter(x => x.kind === "corpus")) { try { S.corpora.push(await loadBundle(t.id)); } catch (e) {} } render();
-  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"], ["fleet", "fleet"], ["layouts", "layouts"], ["bench", "bench"], ["tuning", "tuning"], ["study", "study"], ["moe_deep", "moeDeep"]]) {
+  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"], ["fleet", "fleet"], ["layouts", "layouts"], ["bench", "bench"], ["tuning", "tuning"], ["study", "study"], ["moe_deep", "moeDeep"], ["newest_census", "newCensus"], ["newest_looped", "newLooped"], ["newest_olmicro", "newOlmicro"]]) {
     const t = S.index.find(x => x.kind === kind); if (t) { try { S[key === "health" ? "health_" : key] = await loadBundle(t.id); } catch (e) {} render(); } }
 }
 boot();

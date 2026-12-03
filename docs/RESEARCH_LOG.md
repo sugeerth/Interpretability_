@@ -3,6 +3,19 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-03 (newest models) — looped LFM3, Olmicro memory, 13-model census
+
+- **LFM3-1.7B-Looped** (layers 8–11 run twice at half strength, no retraining). On 30 hand-picked texts it beat the
+  base model (loss 3.006 vs 3.368) but got fewer of 30 facts right (26 vs 28). Control on WikiText-2 test, 48 × 256
+  tokens, with BOS: base 2.932, block at ¾ 2.950, block halved 3.004, block deleted 3.300, **looped 3.387**. Without BOS:
+  base 2.999, looped 3.888. Looping makes general text worse than deleting the block; halving alone costs little, so the
+  harm is the repeat. The earlier gain did not generalise. Measured by editing weights (`scripts/newest_looped_control.py`).
+- **Olmicro** (Gated DeltaNet), read from weights only across 24 of 212 checkpoints: median linear-attention memory
+  half-life falls from 11.8 tokens at initialisation to about 1.3 at the end. At a −2σ input push, the median is 9.9 tokens at
+  275M and 4.6 at 2.7B, so bigger models keep shorter memories in these layers.
+- **Census** of 13 new models: mixtures of experts use 1.6–6% of experts per token; sparse attention indexers
+  (top 2048) appear in three of them.
+
 ## 2026-12-03 (later) — mixture-of-experts routers: the literature, reimplemented and tested causally
 
 Survey of how MoE routing is studied, then each measure built in `prism/moe_deep.py` and run on Granite 3.0 1B
