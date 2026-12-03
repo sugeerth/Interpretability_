@@ -152,6 +152,14 @@ examples on 11 models, relevance propagation recovers 95% of the exact method's 
 attribution on 10 of 16; integrated gradients 60%; gradient x input 45%, below random order (49%). `prism bench`
 scores discovered circuits against the published ones on GPT-2; `prism fleet` health-probes many models side by side.
 
+### At scale: one map, many workers
+
+`prism scale` cuts a map into shards on a message log (a file log with Kafka semantics, Redis Streams or Kafka),
+runs any number of workers that write to an append-only Parquet store, and assembles the map from it. Delivery is
+at-least-once with idempotent writes, so a worker that dies mid-shard costs a redo, not a wrong map. Tests check the
+result equals the single-process map, including after a crash on a real Redis server. On one 4-thread box more workers
+add no speed (`web/bundles/scale_bench.json`); the design is for many GPU machines. Details: `docs/SCALE.md`.
+
 ## Attribution, graded
 
 `prism/attribution.py` runs five ways of crediting the input tokens (exact token swaps, relevance propagation,
@@ -258,6 +266,15 @@ five late neurons lead every pair.
 **Retrieval trace** (`scripts/build_rag_trace.py`, after glass-box-rag): for retrieval-augmented prompts, it compares the
 retriever's ranking with what the model used, measured by removing each passage. On Qwen2.5-1.5B-Instruct over 8
 questions, the model relied on a passage that states the answer in all 8. That was the retriever's first pick in 2.
+
+**Agent map** (`prism/agentmap.py`, `scripts/build_agent_map.py`; the Agent map tab): six multi-step tasks, each a
+request of several sentences, run on the model's own chat template with real tool-call and tool-result messages. At
+every step it records the tool the model leans to after each layer (logit lens, read), the effect of removing each
+sentence or earlier tool result on the choice (measured), and where each argument's value came from (measured). When
+the model writes prose instead of the next call, Prism records that, then writes the opening of a call and lets the
+model pick the tool ("forced", marked on the map). Qwen2.5-1.5B-Instruct acted on its own for the whole plan in 1 of 6
+tasks; forced, it followed the right plan in 5 of 6, and in the sixth it deleted an account the request said had open
+invoices. Qwen2.5-0.5B-Instruct, forced, repeated its previous tool in 5 of 6.
 
 ### Using it: audit an agent and guard it
 

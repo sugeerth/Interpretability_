@@ -50,10 +50,40 @@ def main(argv=None) -> int:
     sub.add_parser("mcp", help="serve Prism's measurements as tools for Claude Code, Codex and other MCP clients (stdio)")
     he = sub.add_parser("health", help="health probe: per-layer telemetry, idle and critical parts")
     he.add_argument("model"); he.add_argument("-o", "--out")
+    sk = sub.add_parser("scale", help="distributed maps: plan shards onto a log, run workers, assemble (file://, redis://, kafka://)")
+    sk.add_argument("action", choices=["submit", "worker", "status", "assemble"])
+    sk.add_argument("--bus", default="file://./prism-scale/log"); sk.add_argument("--store", default="./prism-scale/store")
+    sk.add_argument("--model"); sk.add_argument("--prompt"); sk.add_argument("--corrupt"); sk.add_argument("--target"); sk.add_argument("--contrast")
+    sk.add_argument("--layers-per-unit", type=int, default=2); sk.add_argument("--member", type=int, default=0); sk.add_argument("--members", type=int, default=1)
+    sk.add_argument("--idle-exit", type=float); sk.add_argument("-o", "--out")
     s = sub.add_parser("serve", help="start the web app and API")
     s.add_argument("--host", default="127.0.0.1"); s.add_argument("--port", type=int, default=8000)
     a = ap.parse_args(argv)
 
+    if a.cmd == "scale":
+        import json
+        from .scale import WORK, ParquetStore, assemble, open_bus, plan, run_id, serve
+        bus, store = open_bus(a.bus), ParquetStore(a.store)
+        if a.action == "worker":
+            print(json.dumps(serve(bus, store, member=a.member, members=a.members, idle_exit=a.idle_exit)))
+            return 0
+        spec = dict(model=a.model, prompt=a.prompt, corrupt=a.corrupt, target=a.target, contrast=a.contrast)
+        from .scale.worker import load_model
+        from .methods import make_task
+        m = load_model(a.model); T = make_task(m, a.prompt, a.target, a.contrast).ids.shape[1]
+        if a.action == "submit":
+            units = plan(spec, m.n_layers, T, m.n_heads, a.layers_per_unit)
+            for u in units:
+                bus.produce(WORK, u["unit"], u)
+            print(json.dumps(dict(run=run_id(spec), units=len(units))))
+            return 0
+        res = assemble(store, spec, m.n_layers, T, m.n_heads)
+        if a.action == "status":
+            print(json.dumps({k: v for k, v in res.items() if not isinstance(v, list) or k.endswith("workers")}))
+        else:
+            text = json.dumps(res)
+            open(a.out, "w").write(text) if a.out else print(text)
+        return 0
     if a.cmd == "analyst":
         import json
         from .agent.analyst import Gateway, Memory, analyse

@@ -65,3 +65,46 @@ def test_depth_atlas_matches_sweeps():
         assert r["handover"] == round(h / (L - 1), 3)
         if r.get("settles_layer") is not None:
             assert r["settles_layer"] < L
+
+
+def test_agent_map_consistent():
+    for name in ("agent_map", "agent_map_big"):
+        if not (B / f"{name}.json").exists():
+            continue
+        for M in load(name)["models"]:
+            for r in M["runs"]:
+                calls = [s for s in r["steps"] if s["kind"] == "call"]
+                assert r["called"] == [s["tool"] for s in calls]
+                assert r["acted"] == [s["tool"] for s in calls if not s["forced"]]
+                assert r["acted_correct"] == (r["acted"] == r["expected"])
+                for s in calls:
+                    assert len(s["shares"]) == M["layers"] and all(abs(sum(row) - 1) < 1e-2 for row in s["shares"])
+                    assert s["forced"] == (s["narrated"] is not None)
+                    for a in s["arguments"]:
+                        if a["source"]:
+                            assert max(w["effect"] for w in a["why"]) == next(w["effect"] for w in a["why"] if w["unit"] == a["source"]) > 0
+
+
+def test_agentmap_units_cover_context():
+    from prism.agentmap import _units, sentences
+    sys_, user = sentences("One. Two!"), sentences("Three? Four.")
+    hist = [{"role": "assistant", "content": ""}, {"role": "tool", "name": "t", "content": "{\"a\": 1}"}]
+    u = _units(sys_, user, hist)
+    assert [x[0] for x in u] == ["system 1", "system 2", "request 1", "request 2", "result 1 (t)"]
+    assert u[4][3]()[-1]["content"] == "{}" and hist[1]["content"] == "{\"a\": 1}"      # removal does not touch the original
+
+
+def test_scale_bench_consistent():
+    p = B / "scale_bench.json"
+    if not p.exists():
+        return
+    d = json.loads(p.read_text())
+    assert d["rows"]
+    for r in d["rows"]:
+        assert r["cells"] == r["layers"] * r["tokens"] + r["layers"] * r["heads"]
+        assert [x["workers"] for x in r["runs"]] == [1, 2, 4]
+        for x in r["runs"]:
+            assert x["max_abs_diff"] <= 0.002                        # distributed map == single-process map
+            assert sum(x["cells_per_worker"]) >= r["cells"]          # every cell computed (re-dos allowed)
+            assert len(x["cells_per_worker"]) <= x["workers"]
+            assert abs(x["speedup"] - r["single_process_s"] / x["wall_s"]) < 0.02

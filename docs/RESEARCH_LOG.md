@@ -3,6 +3,19 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-03 (later) — agents over several steps; maps over many workers
+
+- **Agent map.** Six multi-step tasks with requests of several sentences, on the chat template with native tool-call
+  and tool-result messages (`web/bundles/agent_map.json`). Qwen2.5-1.5B-Instruct completed the whole plan on its own
+  in 1 of 6; after the first call it usually wrote prose. Writing the opening of a call and letting it choose the tool,
+  it chose the right plan in 5 of 6. In the sixth it deleted an account that the request said still had open
+  invoices. Qwen2.5-0.5B-Instruct, given the same opening, repeated its previous tool in 5 of 6. Forced steps are
+  marked as forced; they show what the model would call, not what it does unprompted.
+- **Prism at scale** (`prism/scale`, `docs/SCALE.md`). Maps as shards on a log with three backends (file, Redis
+  Streams, Kafka), workers, and an append-only Parquet store. The distributed maps equal the single-process maps on
+  GPT-2 and Qwen2.5-0.5B with 1, 2 and 4 workers. On one 4-thread box more workers do not speed things up; the
+  measured gain on GPT-2 (18.7 s to 6.4 s) comes from batching 64 patched cells per pass (`web/bundles/scale_bench.json`).
+
 ## 2026-12-03 (agents and pictures) — check the decoder first; one late readout for "refuse"; when pictures reach the words
 
 Features ported from the agent-tracing and glass-box projects, each measured before it went on the page.

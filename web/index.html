@@ -1983,7 +1983,40 @@ function viewModels() {
           el("td", { class: "mono" }, x.real && x.real.n_layers ? `${x.real.n_layers} layers${x.real.experts ? ` · ${x.real.experts} experts` : ""}` : "—"),
           el("td", {}, el("span", { class: "pill " + (x.ok ? "high" : "medium") }, x.ok ? "every check passes" : x.checks.length ? `${x.checks.filter(c => c.ok).length} of ${x.checks.length}` : "not read")), el("td", {}, x.note || "")))))),
       el("div", { class: "note" }, "On models with expert layers mixed with dense ones, feed-forward layers are read through their output coordinates rather than their hidden units; on models whose attention has no single output projection, heads are equal groups of output coordinates. All sums stay exact.")) : null,
-    S.bench ? benchPanel(S.bench) : null);
+    S.bench ? benchPanel(S.bench) : null, S.scaleBench ? scalePanel(S.scaleBench) : null);
+}
+// Prism at scale: shards on a message log, workers, an append-only Parquet store; measured speed-up and equality
+function scalePanel(B) {
+  const NS = "http://www.w3.org/2000/svg", mk = (tag, a, txt) => { const n = document.createElementNS(NS, tag); for (const k in a) n.setAttribute(k, a[k]); if (txt !== undefined) n.textContent = txt; return n; };
+  const W = 640, H = 196, svg = mk("svg", { viewBox: `0 0 ${W} ${H}`, width: "100%", style: "max-width:640px;display:block", role: "img", "aria-label": "Architecture: submit, log partitions, workers, Parquet store, assemble" });
+  const box = (x, y, w, h, t, sub, strong) => { const g = mk("g", {}); g.append(mk("rect", { x, y, width: w, height: h, rx: 6, fill: strong ? "var(--cell)" : "none", stroke: strong ? "var(--accent)" : "var(--line)", "stroke-width": strong ? 1.5 : 1 }));
+    g.append(mk("text", { x: x + w / 2, y: y + h / 2 - (sub ? 3 : -4), "text-anchor": "middle", "font-size": 12, fill: "var(--ink)", "font-weight": 600 }, t));
+    if (sub) g.append(mk("text", { x: x + w / 2, y: y + h / 2 + 12, "text-anchor": "middle", "font-size": 10, class: "mut" }, sub)); svg.append(g); };
+  const arrow = (x1, y1, x2, y2) => svg.append(mk("line", { x1, y1, x2, y2, stroke: "var(--muted)", "stroke-width": 1.2, "marker-end": "url(#scArrow)" }));
+  const defs = mk("defs", {}), mkr = mk("marker", { id: "scArrow", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto-start-reverse" }); mkr.append(mk("path", { d: "M0,0 L10,5 L0,10 z", fill: "var(--muted)" })); defs.append(mkr); svg.append(defs);
+  box(4, 74, 96, 46, "submit", "plan shards");
+  box(128, 14, 128, 168, "", "");
+  svg.append(mk("text", { x: 192, y: 30, "text-anchor": "middle", "font-size": 12, "font-weight": 600, fill: "var(--ink)" }, "log: prism.work"));
+  for (let i = 0; i < 8; i++) { const y = 40 + i * 17; svg.append(mk("rect", { x: 140, y, width: 104, height: 12, rx: 2, fill: "none", stroke: "var(--line)" })); for (let j = 0; j < 5 - (i % 3); j++) svg.append(mk("rect", { x: 143 + j * 12, y: y + 3, width: 9, height: 6, fill: "var(--accent)", opacity: 0.55 })); svg.append(mk("text", { x: 238, y: y + 9.5, "text-anchor": "end", "font-size": 8, class: "mut" }, "p" + i)); }
+  [0, 1, 2].forEach(i => box(290, 18 + i * 56, 110, 44, i === 2 ? "worker N" : "worker " + i, "model + cache", true));
+  box(434, 50, 104, 92, "Parquet", "run=/kind=/shard");
+  box(560, 74, 76, 46, "assemble", "the map");
+  arrow(100, 97, 126, 97); [0, 1, 2].forEach(i => { arrow(256, 97, 288, 40 + i * 56); arrow(400, 40 + i * 56, 432, 96); }); arrow(538, 97, 558, 97);
+  svg.append(mk("text", { x: 345, y: 190, "text-anchor": "middle", "font-size": 10, class: "mut" }, "commit after the write · crashed shards redelivered · rewrites idempotent"));
+  const rows = B.rows.map(r => {
+    const mx = Math.max(...r.runs.map(x => x.speedup), 1.5);
+    return el("div", { style: "display:flex;flex-direction:column;gap:6px;min-width:0" },
+      el("div", { class: "sub" }, `${r.model.split("/").pop()} · ${r.layers} layers × ${r.tokens} tokens + ${r.layers} × ${r.heads} heads = ${r.cells} patched passes · one process ${r.single_process_s.toFixed(1)} s`),
+      r.runs.map(x => el("div", { style: "display:grid;grid-template-columns:64px minmax(40px,1fr) auto;gap:8px;align-items:center;font-size:12.5px" },
+        el("span", {}, `${x.workers} worker${x.workers > 1 ? "s" : ""}`),
+        el("div", { style: "position:relative;height:14px;background:var(--line);border-radius:3px;overflow:hidden" }, el("div", { style: `position:absolute;left:0;top:0;bottom:0;width:${100 * x.speedup / mx}%;background:var(--accent)` }),
+          el("div", { style: `position:absolute;left:${100 / mx}%;top:-2px;bottom:-2px;border-left:1.5px dashed var(--ink)`, title: "one process" })),
+        el("span", { class: "mono" }, `${x.wall_s.toFixed(1)} s · ${x.speedup.toFixed(2)}× · Δ ${x.max_abs_diff}`))));
+  });
+  const eq = B.rows.every(r => r.runs.every(x => x.max_abs_diff <= 0.002));
+  return panel("Prism at scale: one map, many workers", `A map is one patched forward pass per cell. Prism cuts it into shards on a message log (${B.bus}); workers compute them and write to an append-only ${B.store} dataset; the map is assembled from the store. Measured on one machine with ${B.cpu_threads} CPU threads shared by all workers, against the single-process methods. The dashed line is one process; Δ is the largest difference from the single-process map (values are stored to 3 decimals).`,
+    svg, el("div", { style: "display:flex;flex-direction:column;gap:14px;margin-top:6px" }, rows),
+    el("div", { class: "note" }, `${eq ? "Every distributed map equals the single-process map." : "Some distributed maps differ from the single-process map; see Δ."} ${B.note || ""} The same code runs workers on many GPU machines with Redis Streams or Kafka as the log. Guarantees and commands: docs/SCALE.md · prism scale submit | worker | status | assemble.`));
 }
 function benchPanel(B) {
   const short = n => n.split("/").pop(), pc = v => v === null || v === undefined ? "–" : Math.round(100 * v) + "%", f2 = v => v === null || v === undefined ? "–" : v.toFixed(2);
@@ -2150,10 +2183,17 @@ function sharedNote(D) {
   return all.length ? el("div", { class: "note", style: "margin-top:8px" }, el("b", {}, `The same ${all.length} neurons top all ${D.pairs.length} pairs: `), all.join(", "),
     ". Different rules and no rule at all, yet the difference runs through the same few late MLP neurons, so this looks like one shared readout of “refuse” rather than something specific to each rule's wording (credited; the swap test above is measured).") : null;
 }
+function narrStat(D) {
+  const st = D.models.flatMap(mm => mm.runs.flatMap(rr => rr.steps.filter(s => s.kind === "call" && s.step > 1).map(s => ({ s, rr, mm }))));
+  const forced = st.filter(x => x.s.forced), right = forced.filter(x => x.rr.expected[x.s.step - 1] === x.s.tool);
+  return st.length ? `Of ${st.length} steps after the first, the models made ${st.length - forced.length} themselves and narrated ${forced.length} instead (“I will now…”). Opened for them, ${right.length} of those ${forced.length} went to the tool the task needed: the plan is there, the action is not.` : "";
+}
 function viewAgentMap() {
   // Agent map: a multi-step run on one picture. Columns are the agent's steps, rows are layers; each cell shows which tool
   // the model leans to after that layer. Below, every sentence of the context, with an edge to each decision it moves.
-  const D = S.agentMap; if (!D) return panel("Agent map", "Loading…");
+  const D0 = S.agentMap; if (!D0) return panel("Agent map", "Loading…");
+  const pSize = mm => mm.n_params || (Number((mm.model.match(/([\d.]+)B/) || [0, 0])[1]) * 1e9);
+  const D = { ...D0, models: [...D0.models, ...((S.agentMapBig && S.agentMapBig.models) || [])].sort((a, c) => pSize(a) - pSize(c)) };
   const short = n => n.split("/").pop(), TC = ["var(--r1)", "var(--r2)", "var(--r3)", "var(--r4)"], tcol = n => TC[D.tools.indexOf(n) % TC.length];
   S.amM = Math.min(S.amM || 0, D.models.length - 1); const M = D.models[S.amM];
   S.amR = Math.min(S.amR || 0, M.runs.length - 1); const R = M.runs[S.amR], L = R.layers, calls = R.steps.filter(s => s.kind === "call");
@@ -2171,16 +2211,17 @@ function viewAgentMap() {
   R.steps.forEach((s, i) => {
     const x0 = left + i * colW + 8, w = colW - 16, g = sv("g", { style: "cursor:pointer", tabindex: 0, role: "button" }); g.addEventListener("click", () => { S.amS = i; render(); });
     if (i === S.amS) g.append(sv("rect", { x: x0 - 5, y: 4, width: w + 10, height: sy0 - 30, rx: 8, fill: "var(--cell)" }));
-    const lab = s.kind === "call" ? `${s.step} · ${s.tool}` : `${s.step} · answers in text`;
+    if (s.forced) g.append(tipOn(sv("rect", { x: x0 - 3, y: top - 4, width: w + 6, height: mapH + 8, rx: 5, fill: "none", stroke: "var(--warn)", "stroke-width": 1.4, "stroke-dasharray": "5 4" }), `The model wrote text here instead of calling a tool: “${s.narrated}”. Prism opened the call and let it choose.`));
+    const lab = s.kind === "call" ? `${s.step} · ${s.tool}${s.forced ? " (forced)" : ""}` : `${s.step} · answers in text`;
     g.append(sv("text", { x: x0 + w / 2, y: 22, "font-size": 11.5, "text-anchor": "middle", style: "font-weight:600", fill: s.kind === "call" ? tcol(s.tool) : "var(--ink)" }, lab));
     if (s.kind === "call") { const a = Object.entries(s.args).map(([k, v]) => `${k}=${String(v).slice(0, 14)}`).join(", ");
       g.append(sv("text", { x: x0 + w / 2, y: 37, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, a.slice(0, 30)));
-      g.append(tipOn(sv("text", { x: x0 + w / 2, y: 52, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, `next action: tool ${Math.round(100 * s.act.p_call[L])}%`), `Before writing anything, the chance it starts a tool call rather than text: ${Math.round(100 * s.act.p_call[L])}%`));
+      g.append(tipOn(sv("text", { x: x0 + w / 2, y: 52, "font-size": 9.5, "text-anchor": "middle", style: s.forced ? "fill:var(--warn);font-weight:600" : "", class: s.forced ? "" : "mut" }, s.forced ? `it narrated instead (tool ${Math.round(100 * s.act.p_call[s.act.p_call.length - 1])}%)` : `next action: tool ${Math.round(100 * s.act.p_call[s.act.p_call.length - 1])}%`), s.forced ? `It wrote: “${s.narrated}”` : `Before writing anything, the chance it starts a tool call rather than text: ${Math.round(100 * s.act.p_call[s.act.p_call.length - 1])}%`));
       s.shares.slice(1).forEach((row, l) => { let x = x0; row.forEach((v, j) => { if (v < 0.004) { return; } const ww = w * v;
           g.append(tipOn(sv("rect", { x: x.toFixed(1), y: yL(l).toFixed(1), width: Math.max(0.5, ww - 0.3).toFixed(1), height: rh - 1, fill: TC[j % TC.length], "fill-opacity": j === D.tools.indexOf(s.tool) ? 0.95 : 0.45 }), `after layer ${l}: ${D.tools[j]} ${Math.round(100 * v)}%`)); x += ww; }); });
       if (s.lead_layer !== null) { const y = yL(s.lead_layer - 1) - 0.5; g.append(sv("line", { x1: x0 - 4, x2: x0 + w + 4, y1: y, y2: y, stroke: "var(--ink)", "stroke-width": 1.3, "stroke-dasharray": "4 3" }), sv("text", { x: x0 + w, y: y - 3, "font-size": 9, "text-anchor": "end", fill: "var(--ink)" }, `leads from L${s.lead_layer - 1}`)); }
     } else {
-      g.append(sv("text", { x: x0 + w / 2, y: 37, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, `next action: text ${Math.round(100 * (1 - s.act.p_call[L]))}%`));
+      g.append(sv("text", { x: x0 + w / 2, y: 37, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, `next action: text ${Math.round(100 * (1 - s.act.p_call[s.act.p_call.length - 1]))}%`));
       g.append(sv("rect", { x: x0, y: top, width: w, height: mapH, rx: 4, fill: "var(--cell)", "fill-opacity": 0.5 }));
       s.act.p_call.slice(1).forEach((p, l) => g.append(tipOn(sv("rect", { x: x0, y: yL(l), width: w * p, height: rh - 1, fill: "var(--muted)", "fill-opacity": 0.5 }), `after layer ${l}: a tool call ${Math.round(100 * p)}%`)));
       g.append(sv("text", { x: x0 + w / 2, y: top + mapH / 2, "font-size": 10, "text-anchor": "middle", fill: "var(--ink)" }, "stops calling tools"));
@@ -2206,7 +2247,7 @@ function viewAgentMap() {
   const bars = (rows, mxv) => el("div", { style: "display:flex;flex-direction:column;gap:3px" }, rows.slice().sort((a, c) => Math.abs(c.effect) - Math.abs(a.effect)).filter(w => Math.abs(w.effect) >= 0.05 * mxv).map(w => el("div", { style: "display:grid;grid-template-columns:minmax(0,1fr) 120px 52px;gap:8px;align-items:center;font-size:12.5px" },
     el("span", { title: w.text, style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }, el("b", {}, w.unit + " "), w.text), el("div", { class: "track", style: "height:8px" }, el("span", { style: `position:absolute;${w.effect >= 0 ? "left:50%" : "right:50%"};top:0;bottom:0;width:${(50 * Math.abs(w.effect) / mxv).toFixed(0)}%;background:${w.effect >= 0 ? "var(--pos)" : "var(--neg)"}` })), el("span", { class: "mono", style: "text-align:right" }, fmt(w.effect)))));
   let detail;
-  if (sel.kind === "call") { const mw = Math.max(1e-9, ...sel.why.map(w => Math.abs(w.effect))), fin = sel.shares[L];
+  if (sel.kind === "call") { const mw = Math.max(1e-9, ...sel.why.map(w => Math.abs(w.effect))), fin = sel.shares[sel.shares.length - 1];
     detail = el("div", { class: "grid g11" },
       el("div", { style: "min-width:0" }, el("div", { class: "sub", style: "font-weight:600;color:var(--ink)" }, `Step ${sel.step}: why ${sel.tool}? (margin ${fmt(sel.margin)} over the next tool)`),
         el("div", { class: "kv", style: "margin:6px 0" }, D.tools.map((t, j) => el("span", {}, el("b", { style: `color:${TC[j % TC.length]}` }, Math.round(100 * fin[j]) + "%"), t))),
@@ -2222,18 +2263,19 @@ function viewAgentMap() {
   const fromRes = argAll.filter(x => x.s.step > 1 && x.a.source && x.a.source.startsWith("result")), later = argAll.filter(x => x.s.step > 1 && x.rr.steps.slice(0, x.s.step - 1).some(p => p.result && p.result.includes(x.a.value.split(" ")[0])));
   const table = el("div", { class: "scroll" }, el("table", { class: "tbl" }, el("thead", {}, el("tr", {}, el("th", {}, "task"), el("th", {}, "reasoning"), el("th", {}, "expected"), ...D.models.map(mm => el("th", {}, short(mm.model))))),
     el("tbody", {}, M.runs.map((rr, i) => el("tr", { style: i === S.amR ? "background:var(--cell)" : "" }, el("td", {}, rr.title), el("td", { class: "mut" }, rr.kind_of_reasoning), el("td", { class: "mono", style: "font-size:11.5px" }, rr.expected.join(" → ")),
-      ...D.models.map(mm => { const x = mm.runs[i]; return el("td", { class: "mono", style: `font-size:11.5px;color:var(${x.correct ? "--good" : "--neg"})` }, (x.correct ? "✓ " : "✗ ") + (x.called.join(" → ") || "no call")); }))))));
+      ...D.models.map(mm => { const x = mm.runs[i]; return el("td", { class: "mono", style: "font-size:11.5px" }, el("div", { style: `color:var(${x.acted_correct ? "--good" : "--neg"})` }, (x.acted_correct ? "✓ acted: " : "✗ acted: ") + (x.acted.join(" → ") || "no call")),
+        x.acted_correct ? null : el("div", { style: `color:var(${x.plan_correct ? "--warn" : "--neg"})` }, (x.plan_correct ? "~ when forced: " : "✗ when forced: ") + x.called.join(" → "))); }))))));
   return el("div", { class: "grid" },
     panel("Agent map · a whole multi-step run on one picture", `The agent gets a multi-sentence request and four tools (${D.tools.join(", ")}), and runs on its own until it answers in text, with real tool-call and tool-result messages and plain greedy decoding. Each column is one step. Inside it, every row is a layer: the bar shows which tool the model would pick if it had to decide after that layer (logit lens, read). Below, every sentence of the context, with an edge to each decision it moves when removed (measured).`,
-      el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center" }, seg(D.models.map((mm, i) => [i, `${short(mm.model)} · ${mm.n_correct}/${mm.runs.length}`]), S.amM, k => { S.amM = k; S.amS = 0; render(); }),
+      el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center" }, seg(D.models.map((mm, i) => [i, `${short(mm.model)} · acted ${mm.runs.filter(x => x.acted_correct).length}/${mm.runs.length} · planned ${mm.runs.filter(x => x.plan_correct).length}/${mm.runs.length}`]), S.amM, k => { S.amM = k; S.amS = 0; render(); }),
         seg([["tool", "edges: tool choice"], ["arg", "edges: argument values"]], S.amE, k => { S.amE = k; render(); })),
       seg(M.runs.map((rr, i) => [i, (rr.correct ? "✓ " : "✗ ") + rr.title]), S.amR, k => { S.amR = k; S.amS = 0; render(); }),
-      el("div", { class: "note", style: "margin:8px 0" }, el("b", {}, R.user.join(" ")), el("span", { class: "mut" }, ` — called ${R.called.join(" → ") || "nothing"}; expected ${R.expected.join(" → ")}${R.correct ? "." : ". Not what was asked."}`)),
+      el("div", { class: "note", style: "margin:8px 0" }, el("b", {}, R.user.join(" ")), el("span", { class: "mut" }, ` — expected ${R.expected.join(" → ")}. It acted: ${R.acted.join(" → ") || "nothing"}${R.acted_correct ? "." : `; with the missing calls opened for it, it chose ${R.called.join(" → ")}${R.plan_correct ? ", the right plan." : "."}`}`)),
       el("div", { class: "legend", style: "flex-wrap:wrap" }, D.tools.map((t, j) => el("span", { style: "display:inline-flex;align-items:center;gap:5px;margin-right:12px" }, el("span", { style: `display:inline-block;width:12px;height:12px;border-radius:2px;background:${TC[j % TC.length]}` }), t)),
         el("span", { class: "mut" }, "· dashed: chosen tool leads from here · hover a sentence to isolate its edges · select a column for details")),
-      el("div", { class: "scroll" }, svg)),
+      el("div", { class: "scroll" }, (svg.style.minWidth = Math.min(W, 720) + "px", svg))),
     panel(`Step ${sel.step} in detail`, "", detail),
-    panel("All tasks, both models", `Each task needs more than one step, or reasoning over an earlier result. ${fromRes.length} argument values in later steps trace mainly to an earlier tool result (measured), out of ${argAll.filter(x => x.s.step > 1).length} later-step arguments.`, table,
+    panel(`All tasks, ${D.models.length} model sizes`, `${narrStat(D)} Each task needs more than one step, or reasoning over an earlier result. ${fromRes.length} argument values in later steps trace mainly to an earlier tool result (measured), out of ${argAll.filter(x => x.s.step > 1).length} later-step arguments.`, table,
       el("div", { class: "sub", style: "margin-top:6px" }, "Source: prism/agentmap.py, scripts/build_agent_map.py, web/bundles/agent_map.json")));
 }
 function viewAgentTrace() {
@@ -2498,7 +2540,7 @@ async function boot() {
   if (S.live && shared) { try { S.bundle = await getJSON("api/bundle/" + encodeURIComponent(shared)); fillForm(S.bundle); render(); } catch (e) { $("#runnote").textContent = "That shared result is no longer stored."; } }
   if (!S.bundle && !(await routerLink()) && sweeps.length) await pick(sweeps[0].id);
   S.corpora = []; for (const t of S.index.filter(x => x.kind === "corpus")) { try { S.corpora.push(await loadBundle(t.id)); } catch (e) {} } render();
-  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"], ["fleet", "fleet"], ["layouts", "layouts"], ["bench", "bench"], ["tuning", "tuning"], ["study", "study"], ["moe_deep", "moeDeep"], ["newest_census", "newCensus"], ["newest_looped", "newLooped"], ["newest_olmicro", "newOlmicro"], ["newest_gpu_attribution", "newAttr"], ["newest_gpu_graphs", "newGraphs"], ["newest_gpu_qwenscope", "newScope"], ["newest_gpu_drtulu", "newTulu"], ["newest_gpu_multimodal", "newMM"], ["newest_big_routers", "newBig"], ["newest_gpu_big27", "newBig27"], ["rag_trace", "rag"], ["agent_ab", "agentAB"], ["depth_atlas", "depthAtlas"], ["agent_map", "agentMap"]]) {
+  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"], ["fleet", "fleet"], ["layouts", "layouts"], ["bench", "bench"], ["tuning", "tuning"], ["study", "study"], ["moe_deep", "moeDeep"], ["newest_census", "newCensus"], ["newest_looped", "newLooped"], ["newest_olmicro", "newOlmicro"], ["newest_gpu_attribution", "newAttr"], ["newest_gpu_graphs", "newGraphs"], ["newest_gpu_qwenscope", "newScope"], ["newest_gpu_drtulu", "newTulu"], ["newest_gpu_multimodal", "newMM"], ["newest_big_routers", "newBig"], ["newest_gpu_big27", "newBig27"], ["rag_trace", "rag"], ["agent_ab", "agentAB"], ["depth_atlas", "depthAtlas"], ["agent_map", "agentMap"], ["agent_map_big", "agentMapBig"], ["scale_bench", "scaleBench"]]) {
     const t = S.index.find(x => x.kind === kind); if (t) { try { S[key === "health" ? "health_" : key] = await loadBundle(t.id); } catch (e) {} render(); } }
 }
 boot();
