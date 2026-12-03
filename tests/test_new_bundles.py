@@ -52,3 +52,16 @@ def test_multimodal_rows():
         for r in M["rows"]:
             assert 0 <= r["p"] <= 1 and all(0 <= v <= 1 for v in r["ablate"] + r["lens"])
             assert len(r["ablate"]) == M["layers"] // 2
+
+
+def test_depth_atlas_matches_sweeps():
+    A = load("depth_atlas")
+    assert A["n"] == len(A["rows"]) >= 10
+    for r in A["rows"]:
+        b = load(r["id"]); L, T = b["model"]["n_layers"], len(b["tokens"])
+        last = [row[T - 1] or 0 for row in b["patching"]["resid"]]
+        h = r["handover_layer"]
+        assert h is not None and all(v >= 0.5 for v in last[h:]) and (h == 0 or last[h - 1] < 0.5)
+        assert r["handover"] == round(h / (L - 1), 3)
+        if r.get("settles_layer") is not None:
+            assert r["settles_layer"] < L

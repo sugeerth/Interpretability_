@@ -32,6 +32,12 @@ Features ported from the agent-tracing and glass-box projects, each measured bef
   krypton passage. A first attempt with integrated gradients on base Qwen2.5-0.5B was dropped (its completeness error was
   far above 100% on these long prompts, and that model got most of the questions wrong); that run is not kept. `scripts/build_rag_trace.py`,
   `web/bundles/rag_trace.json`.
+- **Depth on the map.** A new lane shows, for every layer and word, how much of the behaviour patching the clean
+  state restores (measured), plus a line where the last word takes the information over. The verdict card gains a
+  DEPTH row. Across all 16 stored maps (`scripts/build_depth_atlas.py`, `web/bundles/depth_atlas.json`), the move to
+  the last word completes between 70% and 100% of the depth. In Gemma-3-1B the answer is already the lens's top guess
+  1–2 layers before that (all 3 of its maps). In 8 maps (Qwen, Llama, SmolLM2, LFM3, Granite) the model waits 2–7
+  layers after the move before the answer leads.
 - **Verdict card.** Each tested part is now labelled verified, mixed or refuted.
 - **Bug.** Two functions in `web/index.html` were both named `lineChart`. The later one replaced the earlier, so the
   Agent trace tab did not render. Fixed by renaming.

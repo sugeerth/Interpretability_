@@ -1074,7 +1074,7 @@ function viewMap(b) {
   const pr90 = circ && (circ.faithfulness.minimal || []).find(x => x.threshold === 0.9 && x.pruned_components), minOn = S.mapOutline === "minimal" && pr90;
   const inCirc = new Set(minOn ? pr90.pruned_components : circ ? circ.nodes.map(n => n.id) : []);
   const rh = Math.max(22, Math.min(46, 760 / L)), cw = Math.max(20, Math.min(52, 500 / (H + 1))), x0 = 52, y0 = 96;
-  const MO = b.moe, EN = MO ? MO.n_experts : 0, ew = MO ? Math.max(3.5, Math.min(7, 170 / EN)) : 0, headsW = cw * H, mlpX = x0 + headsW + cw * 0.75, stripX = mlpX + cw * 0.6 + 4, stripW = MO ? EN * ew + 10 : 0, lensX = mlpX + cw * 0.75 + 16 + stripW, relOn = !!(b.attribution && b.attribution.flow), W = lensX + 190 + (relOn ? 110 : 0), yTok = y0 + rh * L + 34, Hh = yTok + 70;
+  const MO = b.moe, EN = MO ? MO.n_experts : 0, ew = MO ? Math.max(3.5, Math.min(7, 170 / EN)) : 0, headsW = cw * H, mlpX = x0 + headsW + cw * 0.75, stripX = mlpX + cw * 0.6 + 4, stripW = MO ? EN * ew + 10 : 0, lensX = mlpX + cw * 0.75 + 16 + stripW, relOn = !!(b.attribution && b.attribution.flow), PT = b.patching && b.patching.resid && b.patching.resid.length === L ? b.patching.resid : null, dcw = Math.max(5, Math.min(12, 150 / T)), depthX = lensX + 190 + (relOn ? 110 : 0) + 6, W = depthX + (PT ? T * dcw + 52 : 0), yTok = y0 + rh * L + 34, Hh = yTok + 70;
   const yL = l => y0 + (L - 1 - l) * rh + rh / 2, xH = h => x0 + cw * (h + 0.5), xT = t => x0 + (mlpX + 18 - x0) * (t + 0.5) / T;
   const svg = mk("svg", { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, role: "group", "aria-label": "Model map: input tokens at the bottom, attention heads and MLPs by layer, output on top. Layer labels, heads, MLPs and tokens can be selected." });
   const mxD = maxAbs(b.dla.heads), mxM = maxAbs([b.dla.mlp, b.dla.attn]), ig = b.input_attribution[b.input_attribution.recommended || "integrated_gradients"], mxI = maxAbs(ig);
@@ -1113,6 +1113,21 @@ function viewMap(b) {
     for (let l = 0; l < L; l++) { const v = col[l], w = Math.max(1, 46 * Math.abs(v) / mx), r = mk("rect", { class: "enter", x: v >= 0 ? X + 48 : X + 48 - w, y: yL(l) - 4, width: w.toFixed(1), height: 8, rx: 2, fill: v >= 0 ? "var(--pos)" : "var(--neg)" }); r.append(mk("title", {}, `Entering layer ${l}, “${show(b.tokens[ti])}” carries ${fmt(v, 2)} of the answer`)); gRel.append(r); }
     gRel.append(mk("line", { x1: X + 48, x2: X + 48, y1: yL(L - 1) - 8, y2: yL(0) + 8, stroke: "var(--muted)", "stroke-width": 0.6 })); };
   relLane(null);
+  const DP = depthOf(b);
+  if (PT && DP) { // where the information sits, layer by layer (activation patching: share of the behaviour restored by the clean state at that layer and word)
+    const RS = b.internals && b.internals.residual, gD = mk("g", {}), keep = DP.keep;
+    gD.append(mk("text", { x: depthX, y: y0 - 70, "font-size": 10, class: "mut" }, "where the information is"), mk("text", { x: depthX, y: y0 - 57, "font-size": 10, class: "mut" }, "(patching, measured)"));
+    for (let l = 0; l < L; l++) for (let t = 0; t < T; t++) { const v = PT[l][t]; if (v === null || v === undefined) continue;
+      const c = mk("rect", { x: depthX + t * dcw, y: yL(l) - rh / 2 + 1.5, width: dcw - 1, height: rh - 3, rx: 1.5, fill: v >= 0 ? "var(--accent)" : "var(--neg)", "fill-opacity": Math.min(1, 0.06 + Math.abs(v)).toFixed(2), "data-pos": t });
+      c.append(mk("title", {}, `Layer ${l}, “${show(b.tokens[t])}”: putting the clean state back here restores ${Math.round(100 * v)}% of the behaviour` + (RS && RS.update_ratio[l] !== undefined ? `. This layer rewrites ${Math.round(100 * RS.update_ratio[l])}% of the stream's size.` : "")));
+      c.addEventListener("click", () => select("t" + t)); gD.append(c); }
+    keep.forEach(t => { const x = depthX + t * dcw + dcw / 2; gD.append(mk("text", { x, y: y0 - 6, "font-size": 9.5, "text-anchor": "start", transform: `rotate(-50 ${x} ${y0 - 6})`, style: t === T - 1 ? "font-weight:600" : "" }, show(b.tokens[t]).trim().slice(0, 8))); });
+    gD.append(mk("rect", { x: depthX - 1, y: yL(L - 1) - rh / 2, width: T * dcw + 1, height: rh * L, fill: "none", stroke: "var(--line)" }));
+    if (DP.hand !== null) { const y = yL(DP.hand) + rh / 2; // horizontal marker across the whole map: below this line the information sits on an earlier word
+      gBack.append(mk("line", { x1: x0 - 8, x2: depthX + T * dcw + 4, y1: y, y2: y, stroke: "var(--r2)", "stroke-width": 1.4, "stroke-dasharray": "2 3" }));
+      const tx = mk("text", { x: depthX + T * dcw + 6, y: y + 3.5, "font-size": 9.5, style: "fill:var(--r2);font-weight:600" }, "moves"); tx.append(mk("title", {}, `From layer ${DP.hand} the last word holds most of the information (measured by patching); below this line it still sits on “${show(b.tokens[DP.src]).trim()}”.`)); gD.append(tx); }
+    if (RS && RS.settles_at !== undefined && RS.settles_at < L) { const y = yL(RS.settles_at) - rh / 2; const tx = mk("text", { x: depthX + T * dcw + 6, y: y + 3.5, "font-size": 9.5, class: "mut" }, "settles"); tx.append(mk("title", {}, `From layer ${RS.settles_at} the residual stream barely turns: later layers mostly rescale it.`)); gD.append(tx); }
+    gBack.append(gD); }
   gBack.append(mk("text", { x: lensX, y: y0 - 22, "font-size": 10, class: "mut" }, "answer's odds"), mk("text", { x: lensX, y: y0 - 9, "font-size": 10, class: "mut" }, "· guess when it changes"));
   for (let h = 0; h < H; h += (H > 12 ? 2 : 1)) gBack.append(mk("text", { x: xH(h), y: y0 - 9, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, "h" + h));
   gBack.append(mk("text", { x: mlpX, y: y0 - 9, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, b.moe ? "MoE" : "MLP"));
@@ -1291,7 +1306,7 @@ function viewMap(b) {
     mode === "role" ? el("div", { class: "legend", style: "flex-wrap:wrap;gap:4px 14px" }, ROLE_SHORT.map((t, i) => el("span", { style: "display:inline-flex;align-items:center;gap:5px" }, el("span", { style: `display:inline-block;width:11px;height:11px;border-radius:50%;background:${ROLE_COL[i]}` }), t)), el("span", { class: "mut" }, "· roles for the six strongest heads; small grey dots were not opened")) : null,
     el("div", { class: "legend" }, mode === "router" ? "pushes the router away from this expert" : mode === "focus" ? "attention spread over many words" : mode === "tested" ? "removing it helps the answer (it worked against)" : "pushes against the answer", el("span", { class: "ramp" }), mode === "router" ? "pushes it toward this expert · faint dots: after the router reads" : mode === "focus" ? "locked onto one word (colour only; right half of the scale)" : mode === "tested" ? "removing it hurts the answer (it supported) · small dots = not tested" : "pushes toward the answer",
       fleetRow ? el("span", {}, "· ▲ critical layer, ○ nearly redundant layer (health probe)") : null, Object.keys(tested).length ? el("span", {}, (() => { const v = Object.values(tested), c = k => v.filter(x => x.verdict === k).length; return `· ${v.length} parts tested by switching them off: ✓ ${c("confirmed")} confirmed, ~ ${c("weaker than predicted")} weaker, ✕ ${c("refuted")} refuted (select a badge)`; })()) : null, el("span", {}, minOn ? `· dark outline = the ${pr90.pruned_size} components that keep ${(100 * pr90.pruned_faithfulness).toFixed(0)}% of the behaviour on their own` : "· dark outline = on a strongest-edge path"), b.head_patching && b.head_patching.measured < b.head_patching.total ? el("span", {}, "· dashed = not measured exactly") : null)),
-    taskOverlap(b), mapGallery(b), moePanel(b), findingsPanel(b));
+    depthAtlas(b), taskOverlap(b), mapGallery(b), moePanel(b), findingsPanel(b));
   if (S.story !== undefined && S.story < story.length) setTimeout(() => showStory(S.story), 0); else
   setTimeout(() => select(S.mapSel && (pos[S.mapSel] || S.mapSel[0] === "L") ? S.mapSel : null), 0);
   return out;
@@ -1325,12 +1340,48 @@ function taskOverlap(b) {
     el("div", { class: "legend", style: "flex-wrap:wrap" }, sw("var(--ink)", `strong in all ${got.length} tasks (${tally.all})`), sw("var(--accent)", `strong in this and another (${tally.some})`), sw("var(--pos)", `this task only (${tally.mine})`), sw("var(--line)", `other tasks only (${tally.other})`)),
     el("div", { class: "note" }, total ? `${tally.all} of the ${total} heads that matter anywhere ${tally.all === 1 ? "matters" : "matter"} in every task${tally.all ? ": a shared answer-writing core" : ""}. ${tally.mine} ${tally.mine === 1 ? "is" : "are"} specific to this task.` + (tally.all === 0 ? " Here each task is written by its own heads." : "") : "No head stands out on any task."));
 }
+function depthAtlas(b) {
+  // one depth scale for every stored map: when the last word takes over (measured), when the answer is readable, when the stream settles
+  const A = S.depthAtlas; if (!A || !A.rows.length) return null;
+  const rows = A.rows.slice().sort((a, c) => a.handover - c.handover || (a.lead ?? 2) - (c.lead ?? 2)), short = n => n.split("/").pop();
+  const W = 660, Lp = 250, Rp = 24, rh = 21, T0 = 30, H = T0 + rh * rows.length + 30, X = f => Lp + (W - Lp - Rp) * f;
+  const svg = fit(sv("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": "Depth at which each model moves the information to the last word" }));
+  [0, 0.25, 0.5, 0.75, 1].forEach(f => svg.append(sv("line", { x1: X(f), x2: X(f), y1: T0 - 6, y2: H - 24, stroke: "var(--line)", "stroke-width": 0.6 }), sv("text", { x: X(f), y: H - 10, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, f === 0 ? "first layer" : f === 1 ? "last layer" : Math.round(100 * f) + "%")));
+  const lo = Math.min(...rows.map(r => r.handover)), hi = Math.max(...rows.map(r => r.handover));
+  svg.append(sv("rect", { x: X(lo), y: T0 - 6, width: X(hi) - X(lo), height: rh * rows.length + 6, fill: "var(--r2)", "fill-opacity": 0.08 }));
+  rows.forEach((r, i) => { const y = T0 + i * rh + rh / 2, mine = r.id === (S.cur && S.cur.id) || (b && r.model === b.model.name && r.prompt === b.prompt);
+    const g = sv("g", { style: "cursor:pointer", tabindex: 0, role: "button" }); g.addEventListener("click", async () => { $("#f-example").value = r.id; await pick(r.id); window.scrollTo({ top: 0, behavior: "smooth" }); });
+    g.append(sv("rect", { x: 0, y: y - rh / 2, width: W, height: rh, fill: mine ? "var(--cell)" : "transparent" }), sv("text", { x: 4, y: y + 3.5, "font-size": 10.5, style: mine ? "font-weight:600;fill:var(--ink)" : "fill:var(--ink)" }, `${short(r.model).replace(/-(pt|base|Base|deduped)$/, "").replace("-3.0-1b-a400m", "-moe").slice(0, 17)} · ${(r.title.includes("·") ? r.title.split("·").pop() : r.title.replace(/^Same task on .*/, "indirect object")).trim().split(":")[0].slice(0, 16).toLowerCase()} · ${r.layers}L`));
+    g.append(sv("line", { x1: X(0), x2: X(1), y1: y, y2: y, stroke: "var(--line)" }));
+    if (r.settles !== undefined && r.settles !== null) g.append(tipOn(sv("line", { x1: X(r.settles), x2: X(r.settles), y1: y - 6, y2: y + 6, stroke: "var(--muted)", "stroke-width": 2 }), `${short(r.model)}: the stream settles at layer ${r.settles_layer} of ${r.layers} (read)`));
+    if (r.lead !== null) g.append(tipOn(sv("circle", { cx: X(r.lead), cy: y, r: 4.5, fill: "var(--accent)" }), `${short(r.model)}: the answer “${show(r.answer).trim()}” is the top guess for good from layer ${r.lead_layer} (read)`));
+    g.append(tipOn(sv("path", { d: `M${X(r.handover)},${y - 5.5} l5.5,5.5 l-5.5,5.5 l-5.5,-5.5 Z`, fill: "var(--r2)" }), `${short(r.model)}: from layer ${r.handover_layer} of ${r.layers} the last word holds the information that was on “${show(r.source).trim()}” (measured by patching)`));
+    svg.append(g); });
+  const before = rows.filter(r => r.lead !== null && r.lead < r.handover).length, after = rows.filter(r => r.lead !== null && r.lead > r.handover), never = rows.filter(r => r.lead === null).length;
+  const gap = after.length ? after.map(r => r.lead_layer - r.handover_layer) : [];
+  const key = (c, shape, t) => el("span", { style: "display:inline-flex;align-items:center;gap:6px;margin-right:14px" }, el("span", { style: `display:inline-block;width:10px;height:10px;background:${c};${shape}` }), t);
+  return panel(`Depth atlas · ${rows.length} stored maps on one depth scale`, `Every stored map, with depth as a share of the model's layers. In each, the information the answer needs starts on an earlier word (the name, the landmark) and is moved to the last word, where the answer is written. Patching measures when that move completes.`,
+    el("div", { class: "note", style: "margin-bottom:8px" }, el("b", {}, `The move happens late in every model: between ${Math.round(100 * lo)}% and ${Math.round(100 * hi)}% of the depth. `),
+      `What comes after it differs. In ${before} maps the answer is readable before the move completes (${[...new Set(rows.filter(r => r.lead !== null && r.lead < r.handover).map(r => short(r.model)))].join(", ")}); in ${rows.filter(r => r.lead !== null && r.lead === r.handover).length} at the same layer. In ${after.length} the model waits ${Math.min(...gap)} to ${Math.max(...gap)} layers after the move before the answer leads. In ${never} the logit lens never settles on the answer.`),
+    el("div", { class: "legend", style: "margin-bottom:4px" }, key("var(--r2)", "transform:rotate(45deg)", "information reaches the last word (measured)"), key("var(--accent)", "border-radius:50%", "answer leads for good (read)"), key("var(--muted)", "width:3px", "stream settles (read)")),
+    el("div", { class: "scroll" }, svg), el("div", { class: "sub" }, "Select a row to open that map. scripts/build_depth_atlas.py, web/bundles/depth_atlas.json"));
+}
 function mapGallery(b) {
   const sweeps = S.index.filter(x => x.kind === "sweep"), have = sweeps.filter(x => S.cache[x.id]);
   const load = async e => { e.currentTarget.disabled = true; e.currentTarget.textContent = "Loading the maps…"; for (const x of sweeps) { try { await loadBundle(x.id); } catch (err) {} } S.galleryOn = true; render(); };
   return panel(`The same map for every model (${sweeps.length})`, "Each tile is a whole model map in miniature: rows are layers (last at the top), columns are heads, and the strip on the right is the feed-forward layers. Coloured cells are the parts that write the answer. Small models spread the work; larger ones concentrate it in a few late heads. Select a tile to open that model.",
     S.galleryOn || have.length === sweeps.length ? el("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px" }, sweeps.filter(x => S.cache[x.id] && S.cache[x.id].dla).map(x => miniMap(x, S.cache[x.id])))
       : el("div", {}, el("button", { type: "button", onclick: load }, `Show all ${sweeps.length} maps`), el("span", { class: "mut", style: "margin-left:10px" }, "loads every stored example, about 5 MB")));
+}
+function depthOf(b) {
+  // the depth story from activation patching: where the information starts, and the layer at which the last word takes it over
+  const P = b.patching && b.patching.resid, L = b.model.n_layers, T = b.tokens.length; if (!P || P.length !== L) return null;
+  const last = P.map(r => r[T - 1] || 0), src = P[0].reduce((bi, v, i) => (v || 0) > (P[0][bi] || 0) ? i : bi, 0);
+  let hand = null; for (let l = 0; l < L; l++) if (last.slice(l).every(v => v >= 0.5)) { hand = l; break; }
+  const peak = Math.max(...P.flat().map(v => Math.abs(v || 0))) || 1, keep = [];
+  for (let t = 0; t < T; t++) if (P.some(r => Math.abs(r[t] || 0) >= 0.2 * peak) || t === T - 1) keep.push(t);
+  const mid = hand === null ? [] : P.slice(Math.max(0, hand - 3), hand + 1).map(r => r.reduce((a, v, i) => i !== src && i !== T - 1 ? a + Math.max(0, v || 0) : a, 0));
+  return { src, hand, keep, last, relay: mid.length ? Math.max(...mid) : 0 };
 }
 function verdictCard(b, circ, select) {
   // VERDICT / CAUSE / EVIDENCE / CONF / NEXT: five lines, each pointing at the part of the map that backs it (after AgentDiff's verdict card)
@@ -1346,6 +1397,11 @@ function verdictCard(b, circ, select) {
     el("span", { class: "mono", style: "font-size:11px;letter-spacing:.06em;color:var(--muted);padding-top:2px" }, k), el("span", { style: "line-height:1.45" }, ...txt, sel ? el("span", { class: "mono", style: "color:var(--accent);font-size:11px;margin-left:6px" }, "→ map") : null));
   return el("div", { class: "panel enter", style: "padding:10px 10px 8px;border-left:3px solid var(--accent)" },
     row("VERDICT", lead > 0 ? "L" + (lead - 1) : null, `The model says “${ans}” at ${Math.round(100 * tgt.prob)}%` + (lead > 0 ? `; it takes the lead for good after layer ${lead - 1} of ${L}` + (late ? " (late: a warning sign for guessing)" : "") + "." : ", but it never leads in the running guess.")),
+    (() => { const D = depthOf(b), RS = b.internals && b.internals.residual; if (!D) return null; const sw = show(b.tokens[D.src]).trim();
+      return row("DEPTH", D.hand !== null ? "L" + D.hand : null, D.src === b.tokens.length - 1 ? `The information the answer depends on is at the last word from the start (measured by patching).` :
+        `The information starts on “${sw}” and stays there ${D.hand === null ? "through every layer: the last word never takes most of it" : `through layer ${D.hand - 1}; from layer ${D.hand} the last word holds it`} (measured by patching)` +
+        (D.hand !== null && lead > 0 ? `; ${lead - 1 >= D.hand ? `the answer becomes readable ${lead - 1 - D.hand} layer${lead - 1 - D.hand === 1 ? "" : "s"} after the move, at layer ${lead - 1}` : `the answer is readable at layer ${lead - 1}, before the move is complete`}` : "") +
+        (RS && RS.settles_at !== undefined ? `; the stream settles at layer ${RS.settles_at}.` : ".")); })(),
     row("CAUSE", top3[0].id, `${top3.map(x => x.nm).join(", ")} write ${Math.round(100 * share)}% of the push toward it` + (ninety ? `; ${ninety.pruned_size || ninety.size} of ${circ.n_components} parts keep 90% of the behaviour.` : ".")),
     row("AGAINST", down.v < 0 ? down.id : null, down.v < 0 ? `${down.nm[0].toUpperCase() + down.nm.slice(1)} pushes hardest against it (${fmt(down.v)}).` : "Nothing pushes meaningfully against it."),
     row("EVIDENCE", (ver.find(v => v.kind === "head") || null) && `a${ver.find(v => v.kind === "head").layer}.${ver.find(v => v.kind === "head").index}`, ver.length ? `In the verification run, ${nOk} of ${ver.length} credited parts behaved as credited when switched off.` : "No part was switched off for this example; credits are unverified.", igErr !== undefined && igErr !== null ? (igErr <= 0.1 ? ` Input attribution adds up (error ${Math.round(100 * igErr)}%).` : el("span", { style: "color:var(--warn)" }, ` Input attribution misses its total by ${Math.round(100 * igErr)}%, so read the input colours loosely.`)) : ""),
@@ -2348,7 +2404,7 @@ async function boot() {
   if (S.live && shared) { try { S.bundle = await getJSON("api/bundle/" + encodeURIComponent(shared)); fillForm(S.bundle); render(); } catch (e) { $("#runnote").textContent = "That shared result is no longer stored."; } }
   if (!S.bundle && !(await routerLink()) && sweeps.length) await pick(sweeps[0].id);
   S.corpora = []; for (const t of S.index.filter(x => x.kind === "corpus")) { try { S.corpora.push(await loadBundle(t.id)); } catch (e) {} } render();
-  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"], ["fleet", "fleet"], ["layouts", "layouts"], ["bench", "bench"], ["tuning", "tuning"], ["study", "study"], ["moe_deep", "moeDeep"], ["newest_census", "newCensus"], ["newest_looped", "newLooped"], ["newest_olmicro", "newOlmicro"], ["newest_gpu_attribution", "newAttr"], ["newest_gpu_graphs", "newGraphs"], ["newest_gpu_qwenscope", "newScope"], ["newest_gpu_drtulu", "newTulu"], ["newest_gpu_multimodal", "newMM"], ["newest_big_routers", "newBig"], ["newest_gpu_big27", "newBig27"], ["rag_trace", "rag"], ["agent_ab", "agentAB"]]) {
+  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"], ["fleet", "fleet"], ["layouts", "layouts"], ["bench", "bench"], ["tuning", "tuning"], ["study", "study"], ["moe_deep", "moeDeep"], ["newest_census", "newCensus"], ["newest_looped", "newLooped"], ["newest_olmicro", "newOlmicro"], ["newest_gpu_attribution", "newAttr"], ["newest_gpu_graphs", "newGraphs"], ["newest_gpu_qwenscope", "newScope"], ["newest_gpu_drtulu", "newTulu"], ["newest_gpu_multimodal", "newMM"], ["newest_big_routers", "newBig"], ["newest_gpu_big27", "newBig27"], ["rag_trace", "rag"], ["agent_ab", "agentAB"], ["depth_atlas", "depthAtlas"]]) {
     const t = S.index.find(x => x.kind === kind); if (t) { try { S[key === "health" ? "health_" : key] = await loadBundle(t.id); } catch (e) {} render(); } }
 }
 boot();
