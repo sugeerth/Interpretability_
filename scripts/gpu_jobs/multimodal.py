@@ -5,7 +5,7 @@ import gc, time
 from PIL import Image, ImageDraw
 from transformers import AutoModelForImageTextToText, AutoProcessor
 
-MODELS = ["Qwen/Qwen3.5-4B", "allenai/DR-Tulu2-4B", "Qwen/Qwen3.5-2B", "Qwen/Qwen3.5-0.8B"]
+MODELS = ["Qwen/Qwen3.5-0.8B", "Qwen/Qwen3.5-2B", "Qwen/Qwen3.5-4B"]          # DR-Tulu2-4B ships no image processor: text only
 COLORS = {"red": (220, 30, 30), "green": (30, 160, 60), "blue": (30, 70, 220), "yellow": (240, 210, 20), "purple": (130, 40, 170), "orange": (245, 130, 20), "black": (10, 10, 10), "pink": (245, 120, 180)}
 SHAPES = ["circle", "square", "triangle"]
 
@@ -20,7 +20,7 @@ ITEMS = [("color", c, s) for c in COLORS for s in ("circle", "square")] + [("sha
 
 def run(name):
     proc = AutoProcessor.from_pretrained(name)
-    model = AutoModelForImageTextToText.from_pretrained(name, torch_dtype=torch.float32, device_map="auto", attn_implementation="eager").eval()
+    model = AutoModelForImageTextToText.from_pretrained(name, torch_dtype=torch.float16 if "4B" in name else torch.float32, attn_implementation="eager").to("cuda:0").eval()   # one GPU each: the split map mixed devices
     lm = model.model.language_model if hasattr(model.model, "language_model") else model.model
     layers, norm, head = lm.layers, lm.norm, model.lm_head
     L, img_id = len(layers), model.config.image_token_id
@@ -72,4 +72,5 @@ for name in MODELS:
     except Exception as e:
         import traceback; traceback.print_exc()
         out["models"].append(dict(model=name, error=f"{type(e).__name__}: {str(e)[:300]}"))
+    gc.collect(); torch.cuda.empty_cache()                       # a failed model must not hold the GPU for the next one
     emit("newest_gpu_multimodal", out)

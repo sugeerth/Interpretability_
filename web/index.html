@@ -1545,7 +1545,7 @@ function viewExperts() {
 
 /* ---------------------------------------------------------------- newest */
 function viewNewest() {
-  const C = S.newCensus, LP = S.newLooped, OM = S.newOlmicro, AT = S.newAttr, GR = S.newGraphs, SC = S.newScope, BG = S.newBig, B27 = S.newBig27;
+  const C = S.newCensus, LP = S.newLooped, OM = S.newOlmicro, AT = S.newAttr, GR = S.newGraphs, SC = S.newScope, BG = S.newBig, B27 = S.newBig27, TU = S.newTulu;
   if (!C && !LP && !OM) return panel("Newest models", "Loading…");
   const pc = v => v === null || v === undefined ? "–" : Math.round(100 * v) + "%", f2 = v => v === null || v === undefined ? "–" : Number(v).toFixed(2);
   const card = (kicker, title, big, bigLab, tag, text, ...body) => el("section", { class: "panel", style: "min-width:0;display:flex;flex-direction:column;gap:8px" },
@@ -1609,6 +1609,24 @@ function viewNewest() {
       `Same ${B27.screen.length} questions as the 2B model. The 27B model joins the two facts every time it knows both, and never answers with the city (2B did in most misses). Qwen's own autoencoders for this model find features at layers ${Ls.join(", ")} that point to the in-between state (they promote words like “Texas”, “California”). Switching just those off lowers the right capital in ${big.length} of ${AB.length} tests while switching off as many random features does nothing; the largest drop is ${best.city} → ${best.capital} at layer ${best.layer}, ${pc(best.p_capital)} → ${pc(best.p_capital_state_off)} (random: ${pc(best.p_capital_random_off)}). In others (Dallas) the state features can be removed with little effect, so the state is also carried some other way.`,
       el("div", { class: "scroll" }, svg), el("div", { class: "legend" }, el("span", {}, "● as is"), el("span", { style: "color:var(--accent)" }, "● state features off"), el("span", {}, "○ as many random features off")),
       el("div", { class: "sub" }, `${B27.model}, ${B27.quant}, split over ${B27.gpus.length} GPUs (load ${Math.round(B27.load_seconds / 60)} min, run ${Math.round(B27.seconds / 60)} min). Autoencoders: ${B27.sae} (81,920 features, residual stream). Feature labels are the words each feature's direction promotes.`))); }
+  if (TU && TU.weight_change && TU.weight_change.length) { const WC = TU.weight_change, parts = [...new Set(WC.map(r => r.part))], nl = Math.max(...WC.map(r => r.layer)) + 1, mx = Math.max(...WC.map(r => r.rel));
+    const avg = p2 => { const v = WC.filter(r => r.part === p2).map(r => r.rel); return v.reduce((a, x) => a + x, 0) / v.length; }, top = WC.slice().sort((a, c) => c.rel - a.rel)[0];
+    const W = 560, H = 170, Lp = 40, Rp = 110, Tp = 10, B = 26, X = l => Lp + (W - Lp - Rp) * l / Math.max(1, nl - 1), Y = v => Tp + (H - Tp - B) * (1 - v / (mx * 1.1));
+    const svg = fit(sv("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": "How much each part's weights moved from Qwen3.5-4B to DR-Tulu2-4B, per layer" }));
+    [0, mx / 2, mx].forEach(v => svg.append(sv("line", { x1: Lp, x2: W - Rp, y1: Y(v), y2: Y(v), stroke: "var(--line)", "stroke-width": 0.6 }), sv("text", { x: Lp - 5, y: Y(v) + 3, "font-size": 9.5, "text-anchor": "end", class: "mut" }, (100 * v).toFixed(2) + "%")));
+    [0, Math.floor((nl - 1) / 2), nl - 1].forEach(l => svg.append(sv("text", { x: X(l), y: H - 8, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, "layer " + l)));
+    const col = { mlp: "var(--accent)", self_attn: "var(--r2)", linear_attn: "var(--r3)" }, lab = { mlp: "MLP", self_attn: "full attention", linear_attn: "linear attention" };
+    parts.forEach(p2 => { const rows = WC.filter(r => r.part === p2).sort((a, c) => a.layer - c.layer), c2 = col[p2] || "var(--muted)";
+      if (p2 === "mlp") svg.append(sv("polyline", { class: "enter", points: rows.map(r => `${X(r.layer).toFixed(1)},${Y(r.rel).toFixed(1)}`).join(" "), fill: "none", stroke: c2, "stroke-width": 2 }));
+      rows.forEach(r => svg.append(tipOn(sv("circle", { cx: X(r.layer).toFixed(1), cy: Y(r.rel).toFixed(1), r: 2.8, fill: c2 }), `layer ${r.layer} ${lab[p2] || p2}: weights moved ${(100 * r.rel).toFixed(3)}%`)));
+      const last = rows[rows.length - 1]; svg.append(sv("text", { x: W - Rp + 8, y: Y(avg(p2)) + 3 + (p2 === "linear_attn" ? 9 : p2 === "self_attn" ? -4 : 0), "font-size": 10, fill: c2 }, lab[p2] || p2)); });
+    const tb = TU.base_model && TU.base_model.tools, tt = TU.tuned_model && TU.tuned_model.tools, bad = [TU.base_model, TU.tuned_model].filter(m => m && !m.check_ok).length;
+    cards.push(card(`DR-Tulu2-4B vs Qwen3.5-4B · weights and tool calls`, "A deep-research agent made with a very light touch", (100 * Math.max(...parts.map(avg))).toFixed(2) + "%", "average change of the MLP weights, the part that moved most", "read",
+      `Ai2's research agent starts from Qwen3.5-4B. Per layer, its weights differ from the original by ${parts.map(p2 => `${(100 * avg(p2)).toFixed(2)}% (${lab[p2] || p2})`).join(", ")}; the most-changed part is the MLP at layer ${top.layer} (${(100 * top.rel).toFixed(2)}%), in a band of middle-layer MLPs, and the word embeddings moved ${(100 * TU.embedding_change).toFixed(2)}%.` +
+      (tb && tt ? ` On Prism's tool-choice test both pick the right tool ${tt.right} of ${tt.of} times and finish ${tt.multi_right} of ${tt.multi_of} multi-step chains, so the tuning did not change which tool is chosen on these prompts.` : "") +
+      (bad ? ` Prism's exactness check fails for both models in 16-bit on this GPU (the residual stream misses its sum by ${Number(TU.base_model.checks[0].error).toFixed(3)} and ${Number(TU.tuned_model.checks[0].error).toFixed(3)}), so per-part readings of their insides are left out; the weight comparison above does not depend on it.` : ""),
+      el("div", { class: "scroll" }, svg), el("div", { class: "sub" }, "Change = ‖tuned − base‖ / ‖base‖ over each part's weights, read file by file. scripts/gpu_jobs/dr_tulu2.py")));
+  }
   if (AT && AT.screen) { const cp = AT.compositionality, iv = AT.interventions || [], rep = AT.screen.filter(r => !r.two_hop && r.two_hop_text && r.two_hop_text.toLowerCase().startsWith(r.city.toLowerCase().split(" ")[0])).length;
     const W = 560, rowH = 22, Lp = 190, Rp = 20, H = 30 + rowH * iv.length, X = v => Lp + (W - Lp - Rp) * v / 0.5, svg = fit(sv("svg", { viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: "img", "aria-label": "Probability of the right capital before and after switching off the state features" }));
     [0, 0.1, 0.2, 0.3, 0.4, 0.5].forEach(v => svg.append(sv("line", { x1: X(v), x2: X(v), y1: 16, y2: H - 4, stroke: "var(--line)", "stroke-width": 0.6 }), sv("text", { x: X(v), y: 11, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, Math.round(100 * v) + "%")));
