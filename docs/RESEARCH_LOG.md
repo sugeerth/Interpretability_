@@ -3,6 +3,27 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-03 (GPU and big models) — two-step questions from 2B to 27B; copied experts; collapsed routers
+
+Kaggle, 2 × Tesla T4. vLLM 0.34 installs but its engine does not start on T4, so answers were screened with plain
+generation.
+
+- **Qwen3.5-2B** (hybrid Gated DeltaNet): of 24 "capital of the state containing <city>" questions, it knows both steps
+  for 18 and joins them for 6; in 16 misses it repeats the city. Switching off transcoder features that promote the
+  state drops the right capital in 2 of 6 (Dallas 42% → 31%, New Orleans 38% → 27%; random features: no change).
+  statetrace attribution graphs on 6 prompts: replacement 0.53–0.57, completeness 0.88–0.89.
+- **Qwen3.5-27B**, 4-bit NF4 split over both GPUs, read with Qwen-Scope's 27B autoencoders (81,920 features): joins
+  both steps in 23 of 23. Switching off the 2–5 state features at one layer lowers the capital in 9 of 17 tests with
+  random features unchanged; Miami → Tallahassee at layer 36: 86% → 1.5% (random 85%). Measured by intervention.
+- **Qwen3.5-9B base vs post-trained** through Qwen-Scope (fixed encoder: the model card's, no b_dec subtraction):
+  FVE 0.54 / 0.44 / 0.56 at layers 8 / 16 / 24; post-training activates 29–45% more features; new "assistant / answer"
+  and `<think>` features. Chat template differs between the two, so part of this is the template.
+- **InfiX-V1 (211B)**, weights only: experts 256–287 are copies of earlier experts (22 of 24 checked at cosine ≥ 0.989;
+  most alike original pair 0.67 at layer 5, ~0 deeper). Routers drifted after copying (1.00 → 0.82), weights did not.
+- **Routers of 8 large MoE models**, weights only: Kolibri-1.1's layer-2 router spans 5.6 directions for 384 experts
+  and its balancing bias leans against the strongest rows (−0.39, −0.70 at layer 6); ERNIE 5.5's narrow with depth
+  (64% → 32% of directions); GigaChat4-708B's use 79–91%.
+
 ## 2026-12-03 (newest models) — looped LFM3, Olmicro memory, 13-model census
 
 - **LFM3-1.7B-Looped** (layers 8–11 run twice at half strength, no retraining). On 30 hand-picked texts it beat the
