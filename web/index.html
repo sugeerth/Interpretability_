@@ -1278,6 +1278,7 @@ function viewMap(b) {
       b.internals ? el("button", { type: "button", class: "ghost", "aria-pressed": String(!!S.mapRepair), onclick: () => { S.mapRepair = !S.mapRepair; if (S.mapRepair && S.mapMode !== "role") S.mapMode = "role"; render(); } }, S.mapRepair ? "Self-repair shown" : "Show self-repair") : null,
       S.index.filter(x => x.kind === "sweep" && x.model === b.model.name).length > 1 ? el("button", { type: "button", class: "ghost", "aria-pressed": String(!!S.mapRings), onclick: async e => { if (!S.mapRings) { e.currentTarget.disabled = true; for (const x of S.index.filter(y => y.kind === "sweep" && y.model === b.model.name)) { try { await loadBundle(x.id); } catch (err) {} } } S.mapRings = !S.mapRings; render(); } }, S.mapRings ? "Rings on: also strong in this model's other tasks" : "Ring heads shared with other tasks") : null,
       pr90 ? seg([["edges", "Outline: strongest edges"], ["minimal", `Outline: minimal circuit (${pr90.pruned_size})`]], minOn ? "minimal" : "edges", k => { S.mapOutline = k; render(); }) : null,
+      mode !== "router" ? el("button", { type: "button", class: "ghost", title: "Which heads and layers send the last word to a particular expert, in the Granite mixture-of-experts model", onclick: () => { if (RA) { S.mapMode = "router"; render(); } else location.hash = "router"; } }, "⇢ Router view") : el("button", { type: "button", class: "ghost", onclick: () => { S.mapMode = "dla"; render(); } }, "← Back to the circuit"),
       el("button", { type: "button", onclick: () => { S.mapPlaying = false; showStory(0); } }, "▶ Tell the story"),
       el("button", { type: "button", class: "ghost", onclick: e => play(e.currentTarget) }, "▶ Play the computation"),
       seg([["slow", "Slow"], ["normal", "Normal"], ["fast", "Fast"]], S.mapSpeed || "normal", k => { S.mapSpeed = k; S.mapPlaying = false; render(); })));
@@ -1518,6 +1519,7 @@ function viewExperts() {
   return el("div", { class: "grid" },
     el("section", { class: "panel" }, el("div", { class: "mono mut", style: "font-size:11px;letter-spacing:.06em;text-transform:uppercase" }, "Mixture of experts · Granite 3.0 1B, 32 experts, 8 per word"),
       el("h2", { style: "font-size:20px;margin:4px 0 8px;text-wrap:balance" }, "Inside the router: who chooses an expert, and whether it matters"),
+      el("p", { style: "margin:0 0 8px" }, el("a", { href: "#router", style: "font-weight:600" }, "⇢ See it on the map: which heads route the answer word to its expert"), " (Granite, layer by layer, with arrows for the five biggest pushes)."),
       el("p", { style: "max-width:80ch;margin:0 0 10px;line-height:1.55" }, "A mixture-of-experts model sends each word to a few of its experts. This page takes the router apart with the measures used in the recent literature, then tests them causally, since the 2026 audits found routing statistics alone are a poor guide to what experts do."),
       el("ol", { style: "max-width:82ch;margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;line-height:1.5" }, findings)),
     el("div", { class: "grid g11" }, ro ? fig("Figure 1", "Who sends the answer word to the suppressing expert", "The router's margin for layer 22 expert 15 over the best expert it did not choose, split exactly by layer (averaged over 40 prompts).", figRouter) : null,
@@ -2177,7 +2179,9 @@ async function runSweep(ev) {
   btn.disabled = false; btn.textContent = "Run sweep"; render();
 }
 async function boot() {
-  window.addEventListener("hashchange", render);
+  const routerLink = async () => { if (location.hash !== "#router") return false; const t = S.index.find(x => x.kind === "sweep" && x.id === "granite-moe-ioi"); if (!t) return false;
+    S.mapMode = "router"; S.mapSel = null; history.replaceState(null, "", "#map"); $("#f-example").value = t.id; await pick(t.id); return true; };
+  window.addEventListener("hashchange", async () => { if (!(await routerLink())) render(); });
   if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { for (const k in PAL) delete PAL[k]; render(); });
   $("#runform").addEventListener("submit", runSweep);
   try { S.index = (window.PRISM_DATA && window.PRISM_DATA.index) || await getJSON("bundles/index.json"); } catch (e) { S.error = "Could not load the example index: " + e.message; }
@@ -2194,7 +2198,7 @@ async function boot() {
     ms.addEventListener("change", () => { const x = sweeps.find(y => y.model === ms.value); if (x) { $("#f-example").value = x.id; pick(x.id); } }); }
   const shared = new URLSearchParams(location.search).get("b");
   if (S.live && shared) { try { S.bundle = await getJSON("api/bundle/" + encodeURIComponent(shared)); fillForm(S.bundle); render(); } catch (e) { $("#runnote").textContent = "That shared result is no longer stored."; } }
-  if (!S.bundle && sweeps.length) await pick(sweeps[0].id);
+  if (!S.bundle && !(await routerLink()) && sweeps.length) await pick(sweeps[0].id);
   S.corpora = []; for (const t of S.index.filter(x => x.kind === "corpus")) { try { S.corpora.push(await loadBundle(t.id)); } catch (e) {} } render();
   for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"], ["fleet", "fleet"], ["layouts", "layouts"], ["bench", "bench"], ["tuning", "tuning"], ["study", "study"], ["moe_deep", "moeDeep"], ["newest_census", "newCensus"], ["newest_looped", "newLooped"], ["newest_olmicro", "newOlmicro"], ["newest_gpu_attribution", "newAttr"], ["newest_gpu_graphs", "newGraphs"], ["newest_gpu_qwenscope", "newScope"], ["newest_gpu_drtulu", "newTulu"], ["newest_gpu_multimodal", "newMM"], ["newest_big_routers", "newBig"], ["newest_gpu_big27", "newBig27"]]) {
     const t = S.index.find(x => x.kind === kind); if (t) { try { S[key === "health" ? "health_" : key] = await loadBundle(t.id); } catch (e) {} render(); } }
