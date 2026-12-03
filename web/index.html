@@ -1101,7 +1101,8 @@ function viewMap(b) {
     gBack.append(mk("line", { x1: cx, x2: cx, y1: yL(0) + rh / 2, y2: yL(L - 1) - rh / 2, stroke: "var(--line)", "stroke-width": 1 }), mk("path", { class: "river", d, fill: "var(--pos)", "fill-opacity": 0.7, stroke: "var(--pos)", "stroke-width": 0.8, "stroke-linejoin": "round", "pointer-events": "none" }));
     const lead = lens.top_token.findIndex((t, i) => i > 0 && t === (b.predictions.target || {}).token && lens.top_token.slice(i).every(u => u === t));
     if (lead > 0) { const y = yL(lead - 1) - rh / 2; gBack.append(mk("line", { x1: x0 - 8, x2: lensX + bw + 8, y1: y, y2: y, stroke: "var(--accent)", "stroke-width": 1.4, "stroke-dasharray": "5 4" }),
-      mk("text", { x: lensX + 64, y: y - 4, "font-size": 10, style: "fill:var(--accent);font-weight:600" }, `“${show(b.predictions.target.token).trim()}” leads`)); }
+      mk("text", { x: lensX + 64, y: y - 4, "font-size": 10, style: "fill:var(--accent);font-weight:600" }, `“${show(b.predictions.target.token).trim()}” leads`));
+      if (lead - 1 >= Math.floor(0.85 * L)) { const t = mk("text", { x: lensX + 64, y: y + 9, "font-size": 9.5, style: "fill:var(--warn);font-weight:600" }, "⚠ late: last 15% of layers"); t.append(mk("title", {}, `The answer only takes the lead at layer ${lead - 1} of ${L}. Answers settled this late are a known warning sign for guessing (glass-box hallucination probe: late crystallisation).`)); gBack.append(t); } }
   }
   const gRel = mk("g", {}); gBack.append(gRel);
   const relLane = ti => { gRel.replaceChildren(); if (!relOn) return; const F = b.attribution.flow, X = lensX + 190;
@@ -1156,7 +1157,7 @@ function viewMap(b) {
     A.forEach((w, t) => { if (w < 0.04) return; const [x1, y1] = pos[`a${l}.${h}`], [x2, y2] = pos["t" + t];
       gArc.append(mk("path", { d: `M${x1},${y1} Q${(x1 + x2) / 2 + (x1 < x2 ? 30 : -30)},${(y1 + y2) / 2} ${x2},${y2 - 6}`, fill: "none", stroke: "var(--accent)", "stroke-width": (0.5 + 5 * w).toFixed(2), "stroke-opacity": 0.75, "stroke-dasharray": "1 0", "stroke-linecap": "round" })); }); };
   const select = id => { S.mapSel = id; dim(id); gNode.querySelectorAll("[data-node]").forEach(n => n.classList.toggle("sel", n.getAttribute("data-node") === id));
-    if (!id) { relLane(null); gArc.replaceChildren(); gBack.querySelectorAll("[data-band]").forEach(n => n.setAttribute("fill-opacity", Number(n.getAttribute("data-band")) % 2 ? 0.55 : 0.3)); info.replaceChildren(mapSummary(b, circ)); return; }
+    if (!id) { relLane(null); gArc.replaceChildren(); gBack.querySelectorAll("[data-band]").forEach(n => n.setAttribute("fill-opacity", Number(n.getAttribute("data-band")) % 2 ? 0.55 : 0.3)); info.replaceChildren(mapSummary(b, circ, select)); return; }
     gBack.querySelectorAll("[data-band]").forEach(n => n.setAttribute("fill-opacity", id[0] === "L" ? (Number(n.getAttribute("data-band")) === Number(id.slice(1)) ? 1 : 0.2) : (Number(n.getAttribute("data-band")) % 2 ? 0.55 : 0.3)));
     if (id[0] === "a") { const [l, h] = id.slice(1).split(".").map(Number); arcs(l, h); info.replaceChildren(headCard(b, l, h, circ)); const hi = headInside(b, l, h, true); if (hi) info.append(hi); }
     else if (id[0] === "L") { gArc.replaceChildren(); info.replaceChildren(layerCard(b, Number(id.slice(1)), circ, select)); }
@@ -1331,10 +1332,29 @@ function mapGallery(b) {
     S.galleryOn || have.length === sweeps.length ? el("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px" }, sweeps.filter(x => S.cache[x.id] && S.cache[x.id].dla).map(x => miniMap(x, S.cache[x.id])))
       : el("div", {}, el("button", { type: "button", onclick: load }, `Show all ${sweeps.length} maps`), el("span", { class: "mut", style: "margin-left:10px" }, "loads every stored example, about 5 MB")));
 }
-function mapSummary(b, circ) {
+function verdictCard(b, circ, select) {
+  // VERDICT / CAUSE / EVIDENCE / CONF / NEXT: five lines, each pointing at the part of the map that backs it (after AgentDiff's verdict card)
+  const pr = b.predictions, tgt = pr.target || pr.top[0], lens = b.logit_lens, L = b.model.n_layers, ans = show(tgt.token).replace(/^[·\s]+/, "").trim();
+  const lead = lens.top_token.findIndex((t, i) => i > 0 && t === tgt.token && lens.top_token.slice(i).every(u => u === t));
+  const hs = b.dla.heads.flatMap((row, l) => row.map((v, h) => ({ v, id: `a${l}.${h}`, nm: `head ${l}.${h}` }))).concat(b.dla.mlp.map((v, l) => ({ v, id: "m" + l, nm: (b.moe ? "expert layer " : "MLP ") + l })));
+  const up = hs.slice().sort((a, c) => c.v - a.v), down = hs.slice().sort((a, c) => a.v - c.v)[0], tot = hs.reduce((a, x) => a + Math.max(0, x.v), 0) || 1, top3 = up.slice(0, 3), share = top3.reduce((a, x) => a + Math.max(0, x.v), 0) / tot;
+  const ver = (b.verification || []).map(v => ({ ...v, ok: v.predicted * v.measured > 0 && Math.abs(v.measured) >= 0.5 * Math.abs(v.predicted) })), nOk = ver.filter(v => v.ok).length;
+  const ninety = circ && (circ.faithfulness.minimal || []).find(x => x.threshold === 0.9 && x.size), igErr = b.input_attribution && b.input_attribution.ig_relative_error;
+  const late = lead > 0 && lead - 1 >= Math.floor(0.85 * L), conf = ver.length ? (nOk / ver.length >= 0.7 && !late ? "high" : nOk / ver.length >= 0.4 ? "medium" : "low") : "unmeasured";
+  const row = (k, sel, ...txt) => el("div", { class: "vline", role: sel ? "button" : null, tabindex: sel ? 0 : null, style: `display:grid;grid-template-columns:76px 1fr;gap:8px;padding:5px 6px;border-radius:6px;${sel ? "cursor:pointer" : ""}`,
+      onclick: sel ? () => select(sel) : null, onkeydown: sel ? e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(sel); } } : null, onmouseenter: sel ? e => e.currentTarget.style.background = "var(--cell)" : null, onmouseleave: sel ? e => e.currentTarget.style.background = "" : null },
+    el("span", { class: "mono", style: "font-size:11px;letter-spacing:.06em;color:var(--muted);padding-top:2px" }, k), el("span", { style: "line-height:1.45" }, ...txt, sel ? el("span", { class: "mono", style: "color:var(--accent);font-size:11px;margin-left:6px" }, "→ map") : null));
+  return el("div", { class: "panel enter", style: "padding:10px 10px 8px;border-left:3px solid var(--accent)" },
+    row("VERDICT", lead > 0 ? "L" + (lead - 1) : null, `The model says “${ans}” at ${Math.round(100 * tgt.prob)}%` + (lead > 0 ? `; it takes the lead for good after layer ${lead - 1} of ${L}` + (late ? " (late: a warning sign for guessing)" : "") + "." : ", but it never leads in the running guess.")),
+    row("CAUSE", top3[0].id, `${top3.map(x => x.nm).join(", ")} write ${Math.round(100 * share)}% of the push toward it` + (ninety ? `; ${ninety.pruned_size || ninety.size} of ${circ.n_components} parts keep 90% of the behaviour.` : ".")),
+    row("AGAINST", down.v < 0 ? down.id : null, down.v < 0 ? `${down.nm[0].toUpperCase() + down.nm.slice(1)} pushes hardest against it (${fmt(down.v)}).` : "Nothing pushes meaningfully against it."),
+    row("EVIDENCE", (ver.find(v => v.kind === "head") || null) && `a${ver.find(v => v.kind === "head").layer}.${ver.find(v => v.kind === "head").index}`, ver.length ? `In the verification run, ${nOk} of ${ver.length} credited parts behaved as credited when switched off.` : "No part was switched off for this example; credits are unverified.", igErr !== undefined && igErr !== null ? (igErr <= 0.1 ? ` Input attribution adds up (error ${Math.round(100 * igErr)}%).` : el("span", { style: "color:var(--warn)" }, ` Input attribution misses its total by ${Math.round(100 * igErr)}%, so read the input colours loosely.`)) : ""),
+    row("CONF", null, el("b", { style: `color:var(${conf === "high" ? "--good" : conf === "medium" ? "--warn" : "--neg"})` }, conf), conf === "unmeasured" ? " — nothing was tested by intervention." : ` — from the switch-off tests${late ? " and the late lead" : ""}.`));
+}
+function mapSummary(b, circ, select) {
   const pr = b.predictions, f = circ && circ.faithfulness, ninety = f && (f.minimal || []).find(x => x.threshold === 0.9 && x.size);
   const tops = b.dla.heads.flatMap((row, l) => row.map((v, h) => [v, l, h])).sort((a, c) => Math.abs(c[0]) - Math.abs(a[0])).slice(0, 5);
-  return el("div", { style: "display:flex;flex-direction:column;gap:10px" },
+  return el("div", { style: "display:flex;flex-direction:column;gap:10px" }, select ? verdictCard(b, circ, select) : null,
     el("div", { class: "kv" }, el("span", {}, el("b", {}, fmt(pr.metric)), "metric"), el("span", {}, el("b", {}, `${b.model.n_layers} × ${b.model.n_heads}`), "layers × heads"), circ ? el("span", {}, el("b", {}, circ.edges.length), "circuit edges") : null, ninety ? el("span", {}, el("b", {}, `${ninety.pruned_size || ninety.size} of ${circ.n_components}`), ninety.pruned_size ? `components keep ${(100 * ninety.pruned_faithfulness).toFixed(0)}%` : "components keep 90%") : null),
     el("div", {}, el("div", { class: "sub" }, "Strongest direct writers (select one on the map)"), el("div", { class: "chips" }, tops.map(([v, l, h]) => el("span", {}, `${l}.${h}  ${fmt(v)}`)))),
     circ ? null : el("div", { class: "note" }, "No circuit lines: add a corrupted prompt to discover which components talk to each other."),
