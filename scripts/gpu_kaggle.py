@@ -14,6 +14,7 @@ import re
 import sys
 import tarfile
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -37,7 +38,10 @@ def emit(name, obj):
 
 def call(path, data=None):
     req = urllib.request.Request(API + path, data=json.dumps(data).encode() if data is not None else None, headers={"Content-Type": "application/json"})
-    return json.loads(urllib.request.urlopen(req, timeout=120).read())
+    try:
+        return json.loads(urllib.request.urlopen(req, timeout=120).read())
+    except urllib.error.HTTPError as e:                      # Kaggle explains refusals in the body (e.g. the 2-GPU-session limit)
+        raise RuntimeError(f"HTTP {e.code} {path}: {e.read()[:400].decode(errors='replace')}") from None
 
 
 def src_b64():
