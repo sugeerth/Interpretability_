@@ -119,7 +119,7 @@ svg text{font-family:var(--font-mono);fill:var(--ink)} svg .mut{fill:var(--muted
     <div class="status"><span class="dot" id="dot"></span><span id="mode">loading…</span></div>
   </header>
   <nav id="nav">
-    <a href="#map">Map</a><a href="#views">Views</a><a href="#trace">Trace</a><a href="#attribution">Attribution</a><a href="#circuit">Circuit</a><a href="#compare">Compare</a><a href="#health">Health</a><a href="#models">Models</a><a href="#atlas">Atlas</a><a href="#concepts">Concepts</a><a href="#training">Training diff</a><a href="#blackbox">Black-box</a><a href="#tools">Agent trace</a><a href="#council">Council</a><a href="#study">Study</a><a href="#experts">Experts</a><a href="#newest">Newest</a><a href="#agent">Investigator</a>
+    <a href="#map">Map</a><a href="#views">Views</a><a href="#trace">Trace</a><a href="#attribution">Attribution</a><a href="#circuit">Circuit</a><a href="#compare">Compare</a><a href="#health">Health</a><a href="#models">Models</a><a href="#atlas">Atlas</a><a href="#concepts">Concepts</a><a href="#training">Training diff</a><a href="#blackbox">Black-box</a><a href="#tools">Agent trace</a><a href="#agentmap">Agent map</a><a href="#council">Council</a><a href="#study">Study</a><a href="#experts">Experts</a><a href="#newest">Newest</a><a href="#agent">Investigator</a>
   </nav>
 
   <main class="mainstack">
@@ -1120,14 +1120,21 @@ function viewMap(b) {
     for (let l = 0; l < L; l++) for (let t = 0; t < T; t++) { const v = PT[l][t]; if (v === null || v === undefined) continue;
       const c = mk("rect", { x: depthX + t * dcw, y: yL(l) - rh / 2 + 1.5, width: dcw - 1, height: rh - 3, rx: 1.5, fill: v >= 0 ? "var(--accent)" : "var(--neg)", "fill-opacity": Math.min(1, 0.06 + Math.abs(v)).toFixed(2), "data-pos": t });
       c.append(mk("title", {}, `Layer ${l}, “${show(b.tokens[t])}”: putting the clean state back here restores ${Math.round(100 * v)}% of the behaviour` + (RS && RS.update_ratio[l] !== undefined ? `. This layer rewrites ${Math.round(100 * RS.update_ratio[l])}% of the stream's size.` : "")));
-      c.addEventListener("click", () => select("t" + t)); gD.append(c); }
+      c.addEventListener("click", () => select("t" + t)); c.addEventListener("mouseenter", () => { hlPos(t, true); const band = gBack.querySelector(`[data-band="${l}"]`); if (band) band.style.fillOpacity = 1; });
+      c.addEventListener("mouseleave", () => { hlPos(t, false); const band = gBack.querySelector(`[data-band="${l}"]`); if (band) band.style.fillOpacity = ""; }); gD.append(c); }
     keep.forEach(t => { const x = depthX + t * dcw + dcw / 2; gD.append(mk("text", { x, y: y0 - 6, "font-size": 9.5, "text-anchor": "start", transform: `rotate(-50 ${x} ${y0 - 6})`, style: t === T - 1 ? "font-weight:600" : "" }, show(b.tokens[t]).trim().slice(0, 8))); });
     gD.append(mk("rect", { x: depthX - 1, y: yL(L - 1) - rh / 2, width: T * dcw + 1, height: rh * L, fill: "none", stroke: "var(--line)" }));
     if (DP.hand !== null) { const y = yL(DP.hand) + rh / 2; // horizontal marker across the whole map: below this line the information sits on an earlier word
       gBack.append(mk("line", { x1: x0 - 8, x2: depthX + T * dcw + 4, y1: y, y2: y, stroke: "var(--r2)", "stroke-width": 1.4, "stroke-dasharray": "2 3" }));
       const tx = mk("text", { x: depthX + T * dcw + 6, y: y + 3.5, "font-size": 9.5, style: "fill:var(--r2);font-weight:600" }, "moves"); tx.append(mk("title", {}, `From layer ${DP.hand} the last word holds most of the information (measured by patching); below this line it still sits on “${show(b.tokens[DP.src]).trim()}”.`)); gD.append(tx); }
     if (RS && RS.settles_at !== undefined && RS.settles_at < L) { const y = yL(RS.settles_at) - rh / 2; const tx = mk("text", { x: depthX + T * dcw + 6, y: y + 3.5, "font-size": 9.5, class: "mut" }, "settles"); tx.append(mk("title", {}, `From layer ${RS.settles_at} the residual stream barely turns: later layers mostly rescale it.`)); gD.append(tx); }
-    gBack.append(gD); }
+    gBack.append(gD);
+    { const lead0 = lens.top_token.findIndex((t, i) => i > 0 && t === (b.predictions.target || {}).token && lens.top_token.slice(i).every(u => u === t)) - 1, xr = lensX - 11;
+      const ph = l => { const moved = DP.hand !== null && l >= DP.hand, read = lead0 >= 0 && l >= lead0; return read && moved ? 2 : read ? 3 : moved ? 1 : 0; };
+      const PH = [["var(--r2)", 0.35, `on “${show(b.tokens[DP.src]).trim()}”: the information has not reached the last word yet`], ["var(--r2)", 0.9, "moved to the last word, answer not readable yet"], ["var(--accent)", 0.9, "answer readable at the last word"], ["var(--accent)", 0.4, "answer readable while the information is still moving"]];
+      let l0 = 0; for (let l = 1; l <= L; l++) if (l === L || ph(l) !== ph(l0)) { const [c, o, t] = PH[ph(l0)];
+        const rr = mk("rect", { x: xr, y: yL(l - 1) - rh / 2 + 1, width: 5, height: rh * (l - l0) - 2, rx: 2.5, fill: c, "fill-opacity": o }); rr.append(mk("title", {}, `Layers ${l0}–${l - 1}: ${t}`)); gBack.append(rr); l0 = l; } }
+  }
   gBack.append(mk("text", { x: lensX, y: y0 - 22, "font-size": 10, class: "mut" }, "answer's odds"), mk("text", { x: lensX, y: y0 - 9, "font-size": 10, class: "mut" }, "· guess when it changes"));
   for (let h = 0; h < H; h += (H > 12 ? 2 : 1)) gBack.append(mk("text", { x: xH(h), y: y0 - 9, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, "h" + h));
   gBack.append(mk("text", { x: mlpX, y: y0 - 9, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, b.moe ? "MoE" : "MLP"));
@@ -2143,6 +2150,92 @@ function sharedNote(D) {
   return all.length ? el("div", { class: "note", style: "margin-top:8px" }, el("b", {}, `The same ${all.length} neurons top all ${D.pairs.length} pairs: `), all.join(", "),
     ". Different rules and no rule at all, yet the difference runs through the same few late MLP neurons, so this looks like one shared readout of “refuse” rather than something specific to each rule's wording (credited; the swap test above is measured).") : null;
 }
+function viewAgentMap() {
+  // Agent map: a multi-step run on one picture. Columns are the agent's steps, rows are layers; each cell shows which tool
+  // the model leans to after that layer. Below, every sentence of the context, with an edge to each decision it moves.
+  const D = S.agentMap; if (!D) return panel("Agent map", "Loading…");
+  const short = n => n.split("/").pop(), TC = ["var(--r1)", "var(--r2)", "var(--r3)", "var(--r4)"], tcol = n => TC[D.tools.indexOf(n) % TC.length];
+  S.amM = Math.min(S.amM || 0, D.models.length - 1); const M = D.models[S.amM];
+  S.amR = Math.min(S.amR || 0, M.runs.length - 1); const R = M.runs[S.amR], L = R.layers, calls = R.steps.filter(s => s.kind === "call");
+  S.amS = Math.min(S.amS ?? 0, R.steps.length - 1); const sel = R.steps[S.amS];
+  S.amE = S.amE || "tool";
+  // --- the map
+  const units = [...new Map(R.steps.flatMap(s => (s.why || []).concat((s.arguments || []).flatMap(a => a.why))).map(w => [w.unit, w])).values()];
+  const order = ["system", "user", "result"]; units.sort((a, c) => order.indexOf(a.kind) - order.indexOf(c.kind));
+  const cols = R.steps.length, colW = Math.max(120, Math.min(170, 640 / cols)), left = 300, rh = Math.max(9, Math.min(16, 330 / L)), top = 92;
+  const mapH = rh * L, sy0 = top + mapH + 54, srh = 30, W = left + cols * colW + 20, Hh = sy0 + units.length * srh + 14;
+  const svg = fit(sv("svg", { viewBox: `0 0 ${W} ${Hh}`, width: W, height: Hh, role: "img", "aria-label": "Agent map: steps by layers, with the context sentences that drive each decision" }));
+  const yL = l => top + (L - 1 - l) * rh, cx = i => left + i * colW + colW / 2;
+  for (let l = 0; l < L; l += Math.max(1, Math.round(L / 8))) svg.append(sv("text", { x: left - 8, y: yL(l) + rh / 2 + 3, "font-size": 9.5, "text-anchor": "end", class: "mut" }, "L" + l));
+  svg.append(sv("text", { x: left - 8, y: top - 8, "font-size": 10, "text-anchor": "end", class: "mut" }, "layer"), sv("text", { x: 8, y: top + mapH / 2, "font-size": 11, fill: "var(--ink)" }, "which tool it leans to,"), sv("text", { x: 8, y: top + mapH / 2 + 14, "font-size": 11, fill: "var(--ink)" }, "read after every layer"));
+  R.steps.forEach((s, i) => {
+    const x0 = left + i * colW + 8, w = colW - 16, g = sv("g", { style: "cursor:pointer", tabindex: 0, role: "button" }); g.addEventListener("click", () => { S.amS = i; render(); });
+    if (i === S.amS) g.append(sv("rect", { x: x0 - 5, y: 4, width: w + 10, height: sy0 - 30, rx: 8, fill: "var(--cell)" }));
+    const lab = s.kind === "call" ? `${s.step} · ${s.tool}` : `${s.step} · answers in text`;
+    g.append(sv("text", { x: x0 + w / 2, y: 22, "font-size": 11.5, "text-anchor": "middle", style: "font-weight:600", fill: s.kind === "call" ? tcol(s.tool) : "var(--ink)" }, lab));
+    if (s.kind === "call") { const a = Object.entries(s.args).map(([k, v]) => `${k}=${String(v).slice(0, 14)}`).join(", ");
+      g.append(sv("text", { x: x0 + w / 2, y: 37, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, a.slice(0, 30)));
+      g.append(tipOn(sv("text", { x: x0 + w / 2, y: 52, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, `next action: tool ${Math.round(100 * s.act.p_call[L])}%`), `Before writing anything, the chance it starts a tool call rather than text: ${Math.round(100 * s.act.p_call[L])}%`));
+      s.shares.slice(1).forEach((row, l) => { let x = x0; row.forEach((v, j) => { if (v < 0.004) { return; } const ww = w * v;
+          g.append(tipOn(sv("rect", { x: x.toFixed(1), y: yL(l).toFixed(1), width: Math.max(0.5, ww - 0.3).toFixed(1), height: rh - 1, fill: TC[j % TC.length], "fill-opacity": j === D.tools.indexOf(s.tool) ? 0.95 : 0.45 }), `after layer ${l}: ${D.tools[j]} ${Math.round(100 * v)}%`)); x += ww; }); });
+      if (s.lead_layer !== null) { const y = yL(s.lead_layer - 1) - 0.5; g.append(sv("line", { x1: x0 - 4, x2: x0 + w + 4, y1: y, y2: y, stroke: "var(--ink)", "stroke-width": 1.3, "stroke-dasharray": "4 3" }), sv("text", { x: x0 + w, y: y - 3, "font-size": 9, "text-anchor": "end", fill: "var(--ink)" }, `leads from L${s.lead_layer - 1}`)); }
+    } else {
+      g.append(sv("text", { x: x0 + w / 2, y: 37, "font-size": 9.5, "text-anchor": "middle", class: "mut" }, `next action: text ${Math.round(100 * (1 - s.act.p_call[L]))}%`));
+      g.append(sv("rect", { x: x0, y: top, width: w, height: mapH, rx: 4, fill: "var(--cell)", "fill-opacity": 0.5 }));
+      s.act.p_call.slice(1).forEach((p, l) => g.append(tipOn(sv("rect", { x: x0, y: yL(l), width: w * p, height: rh - 1, fill: "var(--muted)", "fill-opacity": 0.5 }), `after layer ${l}: a tool call ${Math.round(100 * p)}%`)));
+      g.append(sv("text", { x: x0 + w / 2, y: top + mapH / 2, "font-size": 10, "text-anchor": "middle", fill: "var(--ink)" }, "stops calling tools"));
+    }
+    svg.append(g); });
+  // sentences and edges (measured: remove the sentence, re-run)
+  svg.append(sv("text", { x: 8, y: sy0 - 14, "font-size": 10.5, class: "mut" }, S.amE === "tool" ? "context, with its effect on each tool choice (measured)" : "context, with its effect on each argument value (measured)"));
+  const eff = (s, u) => { if (S.amE === "tool") { const w = (s.why || []).find(x => x.unit === u.unit); return w ? w.effect : 0; }
+    return (s.arguments || []).reduce((a, ar) => { const w = ar.why.find(x => x.unit === u.unit); return w && Math.abs(w.effect) > Math.abs(a) ? w.effect : a; }, 0); };
+  const mx = Math.max(1e-9, ...R.steps.flatMap(s => units.map(u => Math.abs(eff(s, u)))));
+  const gE = sv("g", {}); svg.append(gE);
+  units.forEach((u, k) => { const y = sy0 + k * srh + srh / 2, kc = u.kind === "system" ? "var(--muted)" : u.kind === "user" ? "var(--accent)" : "var(--r3)";
+    const gS = sv("g", { "data-unit": u.unit, style: "cursor:pointer" });
+    gS.append(sv("rect", { x: 4, y: y - srh / 2 + 3, width: left - 14, height: srh - 6, rx: 5, fill: "var(--panel)", stroke: kc, "stroke-width": 1.2 }));
+    gS.append(tipOn(sv("text", { x: 12, y: y + 3.5, "font-size": 10.5, fill: "var(--ink)" }, `${u.unit}: ${u.text}`.slice(0, 46) + ((`${u.unit}: ${u.text}`).length > 46 ? "…" : "")), `${u.unit}: ${u.text}`));
+    gS.addEventListener("mouseenter", () => gE.querySelectorAll("path").forEach(p => p.style.opacity = p.dataset.unit === u.unit ? 1 : 0.08));
+    gS.addEventListener("mouseleave", () => gE.querySelectorAll("path").forEach(p => p.style.opacity = ""));
+    svg.append(gS);
+    R.steps.forEach((s, i) => { const e = eff(s, u); if (Math.abs(e) < 0.12 * mx) return;
+      const x1 = left - 10, x2 = cx(i), y2 = top + mapH + 6, p = sv("path", { "data-unit": u.unit, d: `M${x1},${y} C${(x1 + x2) / 2},${y} ${x2},${(y + y2) / 2 + 20} ${x2},${y2}`, fill: "none", stroke: e > 0 ? "var(--pos)" : "var(--neg)", "stroke-width": (0.8 + 6 * Math.abs(e) / mx).toFixed(2), "stroke-opacity": 0.55, "stroke-linecap": "round" });
+      gE.append(tipOn(p, `${u.unit} → step ${s.step}: removing it changes the ${S.amE === "tool" ? "tool choice's" : "argument's"} margin by ${(-e).toFixed(2)} (measured)`)); }); });
+  // --- detail for the selected step
+  const bars = (rows, mxv) => el("div", { style: "display:flex;flex-direction:column;gap:3px" }, rows.slice().sort((a, c) => Math.abs(c.effect) - Math.abs(a.effect)).filter(w => Math.abs(w.effect) >= 0.05 * mxv).map(w => el("div", { style: "display:grid;grid-template-columns:minmax(0,1fr) 120px 52px;gap:8px;align-items:center;font-size:12.5px" },
+    el("span", { title: w.text, style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap" }, el("b", {}, w.unit + " "), w.text), el("div", { class: "track", style: "height:8px" }, el("span", { style: `position:absolute;${w.effect >= 0 ? "left:50%" : "right:50%"};top:0;bottom:0;width:${(50 * Math.abs(w.effect) / mxv).toFixed(0)}%;background:${w.effect >= 0 ? "var(--pos)" : "var(--neg)"}` })), el("span", { class: "mono", style: "text-align:right" }, fmt(w.effect)))));
+  let detail;
+  if (sel.kind === "call") { const mw = Math.max(1e-9, ...sel.why.map(w => Math.abs(w.effect))), fin = sel.shares[L];
+    detail = el("div", { class: "grid g11" },
+      el("div", { style: "min-width:0" }, el("div", { class: "sub", style: "font-weight:600;color:var(--ink)" }, `Step ${sel.step}: why ${sel.tool}? (margin ${fmt(sel.margin)} over the next tool)`),
+        el("div", { class: "kv", style: "margin:6px 0" }, D.tools.map((t, j) => el("span", {}, el("b", { style: `color:${TC[j % TC.length]}` }, Math.round(100 * fin[j]) + "%"), t))),
+        bars(sel.why, mw), el("div", { class: "sub", style: "margin-top:6px" }, "Effect = margin with everything minus margin with that sentence removed; positive = it pushes towards this tool.")),
+      el("div", { style: "min-width:0;display:flex;flex-direction:column;gap:10px" }, sel.arguments.map(a => { const ma = Math.max(1e-9, ...a.why.map(w => Math.abs(w.effect)));
+          return el("div", {}, el("div", { class: "sub", style: "font-weight:600;color:var(--ink)" }, `Argument ${a.key} = “${a.value}”`),
+            el("div", { class: "note", style: "margin:4px 0" }, a.source ? `Its first token “${a.token.trim()}” comes from ${a.source}: removing that ${a.source.startsWith("result") ? "tool result" : "sentence"} costs it ${fmt(a.why.find(w => w.unit === a.source).effect)} of its ${fmt(a.margin)} margin over “${a.runner_up.trim()}”${a.readable_layer !== null ? `; it is the top guess from layer ${a.readable_layer - 1}` : ""}.` : `No single sentence carries “${a.token.trim()}”.`),
+            bars(a.why, ma)); }),
+        el("div", { class: "sub" }, el("b", {}, "Result returned: "), el("span", { class: "mono", style: "font-size:11.5px;overflow-wrap:anywhere" }, sel.result))));
+  } else detail = el("div", {}, el("div", { class: "sub", style: "font-weight:600;color:var(--ink)" }, `Step ${sel.step}: it answers in text`), el("div", { class: "note", style: "margin-top:6px" }, sel.reply));
+  // --- summary across runs and models
+  const argAll = D.models.flatMap(mm => mm.runs.flatMap(rr => rr.steps.flatMap(s => (s.arguments || []).map(a => ({ a, s, rr, mm })))));
+  const fromRes = argAll.filter(x => x.s.step > 1 && x.a.source && x.a.source.startsWith("result")), later = argAll.filter(x => x.s.step > 1 && x.rr.steps.slice(0, x.s.step - 1).some(p => p.result && p.result.includes(x.a.value.split(" ")[0])));
+  const table = el("div", { class: "scroll" }, el("table", { class: "tbl" }, el("thead", {}, el("tr", {}, el("th", {}, "task"), el("th", {}, "reasoning"), el("th", {}, "expected"), ...D.models.map(mm => el("th", {}, short(mm.model))))),
+    el("tbody", {}, M.runs.map((rr, i) => el("tr", { style: i === S.amR ? "background:var(--cell)" : "" }, el("td", {}, rr.title), el("td", { class: "mut" }, rr.kind_of_reasoning), el("td", { class: "mono", style: "font-size:11.5px" }, rr.expected.join(" → ")),
+      ...D.models.map(mm => { const x = mm.runs[i]; return el("td", { class: "mono", style: `font-size:11.5px;color:var(${x.correct ? "--good" : "--neg"})` }, (x.correct ? "✓ " : "✗ ") + (x.called.join(" → ") || "no call")); }))))));
+  return el("div", { class: "grid" },
+    panel("Agent map · a whole multi-step run on one picture", `The agent gets a multi-sentence request and four tools (${D.tools.join(", ")}), and runs on its own until it answers in text, with real tool-call and tool-result messages and plain greedy decoding. Each column is one step. Inside it, every row is a layer: the bar shows which tool the model would pick if it had to decide after that layer (logit lens, read). Below, every sentence of the context, with an edge to each decision it moves when removed (measured).`,
+      el("div", { style: "display:flex;flex-wrap:wrap;gap:8px;align-items:center" }, seg(D.models.map((mm, i) => [i, `${short(mm.model)} · ${mm.n_correct}/${mm.runs.length}`]), S.amM, k => { S.amM = k; S.amS = 0; render(); }),
+        seg([["tool", "edges: tool choice"], ["arg", "edges: argument values"]], S.amE, k => { S.amE = k; render(); })),
+      seg(M.runs.map((rr, i) => [i, (rr.correct ? "✓ " : "✗ ") + rr.title]), S.amR, k => { S.amR = k; S.amS = 0; render(); }),
+      el("div", { class: "note", style: "margin:8px 0" }, el("b", {}, R.user.join(" ")), el("span", { class: "mut" }, ` — called ${R.called.join(" → ") || "nothing"}; expected ${R.expected.join(" → ")}${R.correct ? "." : ". Not what was asked."}`)),
+      el("div", { class: "legend", style: "flex-wrap:wrap" }, D.tools.map((t, j) => el("span", { style: "display:inline-flex;align-items:center;gap:5px;margin-right:12px" }, el("span", { style: `display:inline-block;width:12px;height:12px;border-radius:2px;background:${TC[j % TC.length]}` }), t)),
+        el("span", { class: "mut" }, "· dashed: chosen tool leads from here · hover a sentence to isolate its edges · select a column for details")),
+      el("div", { class: "scroll" }, svg)),
+    panel(`Step ${sel.step} in detail`, "", detail),
+    panel("All tasks, both models", `Each task needs more than one step, or reasoning over an earlier result. ${fromRes.length} argument values in later steps trace mainly to an earlier tool result (measured), out of ${argAll.filter(x => x.s.step > 1).length} later-step arguments.`, table,
+      el("div", { class: "sub", style: "margin-top:6px" }, "Source: prism/agentmap.py, scripts/build_agent_map.py, web/bundles/agent_map.json")));
+}
 function viewAgentTrace() {
   const A = S.agentTrace; if (!A) return panel("Agent trace", "Loading…");
   S.atS = Math.min(S.atS || 0, A.scenarios.length - 1); const sc = A.scenarios[S.atS];
@@ -2346,12 +2439,12 @@ function checkpointPanel(A) {
 
 function formReq() { return { prompt: $("#f-prompt").value, corrupt: $("#f-corrupt").value || null, target: $("#f-target").value || null, contrast: $("#f-contrast").value || null, model: $("#f-model").value || "gpt2" }; }
 function fillForm(b) { const r = b.request || {}; const ms = $("#f-model"); if (![...ms.options].some(o => o.value === b.model.name)) ms.append(el("option", { value: b.model.name }, b.model.name)); ms.value = b.model.name; $("#f-prompt").value = b.prompt; $("#f-corrupt").value = b.corrupt_prompt || ""; const j = v => Array.isArray(v) ? v.join("|") : v; $("#f-target").value = j(r.target) || b.predictions.target.token; $("#f-contrast").value = j(r.contrast) || (b.predictions.contrast ? b.predictions.contrast.token : ""); }
-function route() { const h = location.hash.slice(1); return ["map", "views", "trace", "attribution", "circuit", "compare", "health", "models", "atlas", "concepts", "training", "blackbox", "tools", "council", "study", "experts", "newest", "agent"].includes(h) ? h : "map"; }
+function route() { const h = location.hash.slice(1); return ["map", "views", "trace", "attribution", "circuit", "compare", "health", "models", "atlas", "concepts", "training", "blackbox", "tools", "council", "study", "experts", "newest", "agent", "agentmap"].includes(h) ? h : "map"; }
 function render() {
   const r = route(), v = $("#view");
   document.querySelectorAll("#nav a").forEach(a => a.setAttribute("aria-current", String(a.getAttribute("href") === "#" + r)));
   $("#runpanel").classList.toggle("compact", r === "map" && !S.live && !S.formOpen);
-  $("#runpanel").hidden = ["training", "atlas", "concepts", "compare", "tools", "models", "health", "study", "experts", "newest"].includes(r);
+  $("#runpanel").hidden = ["training", "atlas", "concepts", "compare", "tools", "models", "health", "study", "experts", "newest", "agentmap"].includes(r);
   const keep = document.activeElement && document.activeElement.id, b = S.bundle;
   let node;
   if (r === "training") node = el("div", { class: "grid" }, S.tuning ? tuningPanel(S.tuning) : null, viewTraining(S.training));
@@ -2365,6 +2458,7 @@ function render() {
   else if (r === "newest") node = viewNewest();
   else if (r === "compare") node = viewCompare();
   else if (r === "tools") node = viewAgentTrace();
+  else if (r === "agentmap") node = viewAgentMap();
   else if (r === "concepts") node = viewConcepts();
   else if (!b) node = panel("Loading", S.error || "Fetching the example…");
   else node = { map: viewMap, trace: viewTrace, circuit: viewCircuit, blackbox: viewBlackbox, agent: viewAgent, views: viewViews }[r](b);
@@ -2404,7 +2498,7 @@ async function boot() {
   if (S.live && shared) { try { S.bundle = await getJSON("api/bundle/" + encodeURIComponent(shared)); fillForm(S.bundle); render(); } catch (e) { $("#runnote").textContent = "That shared result is no longer stored."; } }
   if (!S.bundle && !(await routerLink()) && sweeps.length) await pick(sweeps[0].id);
   S.corpora = []; for (const t of S.index.filter(x => x.kind === "corpus")) { try { S.corpora.push(await loadBundle(t.id)); } catch (e) {} } render();
-  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"], ["fleet", "fleet"], ["layouts", "layouts"], ["bench", "bench"], ["tuning", "tuning"], ["study", "study"], ["moe_deep", "moeDeep"], ["newest_census", "newCensus"], ["newest_looped", "newLooped"], ["newest_olmicro", "newOlmicro"], ["newest_gpu_attribution", "newAttr"], ["newest_gpu_graphs", "newGraphs"], ["newest_gpu_qwenscope", "newScope"], ["newest_gpu_drtulu", "newTulu"], ["newest_gpu_multimodal", "newMM"], ["newest_big_routers", "newBig"], ["newest_gpu_big27", "newBig27"], ["rag_trace", "rag"], ["agent_ab", "agentAB"], ["depth_atlas", "depthAtlas"]]) {
+  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"], ["fleet", "fleet"], ["layouts", "layouts"], ["bench", "bench"], ["tuning", "tuning"], ["study", "study"], ["moe_deep", "moeDeep"], ["newest_census", "newCensus"], ["newest_looped", "newLooped"], ["newest_olmicro", "newOlmicro"], ["newest_gpu_attribution", "newAttr"], ["newest_gpu_graphs", "newGraphs"], ["newest_gpu_qwenscope", "newScope"], ["newest_gpu_drtulu", "newTulu"], ["newest_gpu_multimodal", "newMM"], ["newest_big_routers", "newBig"], ["newest_gpu_big27", "newBig27"], ["rag_trace", "rag"], ["agent_ab", "agentAB"], ["depth_atlas", "depthAtlas"], ["agent_map", "agentMap"]]) {
     const t = S.index.find(x => x.kind === kind); if (t) { try { S[key === "health" ? "health_" : key] = await loadBundle(t.id); } catch (e) {} render(); } }
 }
 boot();
