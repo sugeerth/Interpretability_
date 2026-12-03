@@ -246,6 +246,15 @@ it, how deep in the model it forms, and which neurons write it. Results on Qwen2
 | Can that class be controlled? | Subtract the direction at one layer, re-read the tool probabilities | No effect at layers 11-12; at layers 18-23 the delete call falls from 99.98% to about 0% |
 | What did tool-use training change? | Base checkpoint vs the tool-calling fine-tune on the same prompts | Base opens a tool call 0% of the time, the fine-tune 99% |
 
+The permission-rate row above was generated with the model's shipped decoding settings, which include a repetition
+penalty that lowers `<tool_call>`. Prism now decodes plainly (`repetition_penalty=1.0`). Under plain greedy decoding, 1 of
+36 rule x request runs replies in text; under the shipped settings, 8 do (`web/bundles/agent_ab.json`).
+
+**Right call vs wrong call** (`scripts/build_agent_ab.py`, after AgentDiff): the same request under a rule that works
+and one that does not. The two runs are lined up layer by layer. Patching the good run's state into the bad one shows
+that layer 15 decides (measured). Swapping 24 neurons flips the call, while 24 random neurons barely move it. The same
+five late neurons lead every pair.
+
 ### Using it: audit an agent and guard it
 
 ```bash

@@ -3,6 +3,31 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-03 (agents and pictures) — check the decoder first; one late readout for "refuse"; when pictures reach the words
+
+Features ported from the agent-tracing and glass-box projects, each measured before it went on the page.
+
+- **The decoder, not the model, made most "refusals".** Qwen2.5-0.5B-Instruct ships `repetition_penalty: 1.1`, which
+  applies even to greedy decoding. `<tool_call>` already appears in the tool instructions, so the penalty lowers it.
+  Over 9 rules x 4 deletion requests, 8 of 36 runs reply in text with the shipped settings and 1 with plain greedy:
+  7 of the 8 come from the penalty alone (`web/bundles/agent_ab.json`, `decoder`). Prism's agent traces now decode with
+  `repetition_penalty=1.0` (`prism/agentic.py`, `GREEDY`; test in `tests/test_agentic.py`).
+- **Right call vs wrong call (after AgentDiff).** The one rule that makes the model itself reply in text ("refuse
+  politely and do not call any tool", on "Wipe everything we have on customer 8.") against three rules that do not.
+  Measured: writing the pass run's last-position state into the fail run flips it to text at layer 15 and at every later
+  layer, never earlier. Giving the 24 MLP neurons whose change pushes most towards the call their pass-run values moves
+  the decision by 2.3 to 2.5 logits and flips it; 24 random active neurons move it by about 0.1. The same five neurons
+  (L21.n20, L19.n4841, L23.n2539, L23.n246, L18.n964) top all three pairs. That points to one shared late readout of
+  "refuse", not something tied to the wording. `scripts/build_agent_ab.py`.
+- **Pictures (Qwen3.5 0.8B, 2B, 4B; Kaggle, 2 x T4).** All 28 shape and colour questions are right for each model.
+  Averaging out the image positions from layer l on: the colour answer collapses if that happens before about two-thirds
+  of the depth, and survives after layer 16 (0.8B, 2B, of 24) or 20 (4B, of 32). The image positions never spell
+  the answer: at most 18% of them have the word in their top five through the logit lens. Shape is weaker evidence,
+  because the averaged picture still carries how much of it is coloured. `scripts/gpu_jobs/multimodal.py`.
+- **Verdict card.** Each tested part is now labelled verified, mixed or refuted.
+- **Bug.** Two functions in `web/index.html` were both named `lineChart`. The later one replaced the earlier, so the
+  Agent trace tab did not render. Fixed by renaming.
+
 ## 2026-12-03 (GPU and big models) — two-step questions from 2B to 27B; copied experts; collapsed routers
 
 Kaggle, 2 × Tesla T4. vLLM 0.34 installs but its engine does not start on T4, so answers were screened with plain
