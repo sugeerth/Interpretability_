@@ -51,13 +51,15 @@ def src_b64():
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def push(job: str, slug: str, gpu=True) -> str:
+def push(job: str, slug: str, gpu=True):
+    """Push a new private notebook. Titles are made unique per run (Kaggle refuses a title already in use)."""
     text = f"SRC = {src_b64()!r}\n" + HEAD + "\n" + job
-    r = call("/kernels/push", dict(newTitle=slug, text=text, language="python", kernelType="script", isPrivate=True, enableGpu=gpu, enableInternet=True,
+    r = call("/kernels/push", dict(newTitle=f"{slug}-{time.strftime('%m%d-%H%M%S')}", text=text, language="python", kernelType="script", isPrivate=True, enableGpu=gpu, enableInternet=True,
                                    **({"machineShape": "NvidiaTeslaT4"} if gpu else {})))
     if r.get("hasError"):
         raise RuntimeError(r["error"])
-    return r["ref"].split("/")[-2]
+    user, kslug = r["ref"].rstrip("/").split("/")[-2:]
+    return user, kslug
 
 
 def wait(user, slug, every=30):
@@ -94,11 +96,11 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("job"); ap.add_argument("--slug", default="prism-gpu-job"); ap.add_argument("--cpu", action="store_true")
     a = ap.parse_args()
-    user = push(Path(a.job).read_text(), a.slug, gpu=not a.cpu)
-    print("pushed", user, a.slug, flush=True)
+    user, kslug = push(Path(a.job).read_text(), a.slug, gpu=not a.cpu)
+    print("pushed", user, kslug, flush=True)
     time.sleep(20)
-    st = wait(user, a.slug)
-    out, tail, errs = collect(user, a.slug)
+    st = wait(user, kslug)
+    out, tail, errs = collect(user, kslug)
     print("\n".join(tail)); print("saved", list(out))
     if st.get("status") != "complete" or not out:
         print("STDERR TAIL\n" + errs)
