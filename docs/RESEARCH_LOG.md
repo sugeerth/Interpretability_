@@ -3,6 +3,42 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-04 (later) — your claims tested; two 35B models read from their weights
+
+**Claims from the author's posts, tested** (`scripts/build_claims.py`, `web/bundles/claims.json`; journey page, "Claims tested").
+- *Rollout signal* (rl-environment-signal). In the author's own GRPO run (agentic-post-training, 60 steps × 16 groups
+  of 8), 196 of 960 groups (20.4%) carried any gradient; 1 − p^G − (1 − p)^G at each step's mean reward predicts 897.5,
+  and per difficulty level 595.7 (logged). On the journey's tool task, Qwen2.5-0.5B's per-request pass rates pile up
+  at 0 and 1: mean 66.8%, so the formula at the mean says 96.0% of groups would be useful, per request 27.8%
+  (measured). The formula holds per task; applied to an average it overstates the signal several times.
+- *Shortcut audit* (environment-designer). The journey's REINFORCE run, repeated with the same seed, reproduces 92.5%.
+  The one-line rule "first tool mentioned" scores 82.5%, above the base model (75.0%); where the rule is wrong (7
+  requests) the trained policy is right 5 times, as before training (measured).
+- *Speculation ceiling*. Qwen2.5-0.5B-Instruct drafting for Qwen2.5-1.5B-Instruct (greedy, 40 prompts × 64 tokens):
+  acceptance 65.4%, ceiling 2.89; pooled tokens per step 2.44 at k = 4 and 2.80 at k = 64, under the ceiling and a
+  little under the i.i.d. formula (2.55, 2.89): streaks help (69.4% match after a match, 58.6% after a miss) but
+  per-prompt acceptance varies from 39.1% to 93.8%, which costs more. Averaging tokens per step per prompt instead of
+  pooling made long drafts appear to beat the ceiling; that was an artefact and is not reported. Draft/target cost on
+  this CPU 0.39; best k = 1, 1.18× by the post's formula (measured).
+
+**Qwen3.5-35B-A3B vs Qwen4-35B-A3B from raw weights** (`scripts/build_qwen35b.py`, `qwen35b_routers.py`,
+`web/bundles/qwen35b.json`; 23.6 GB streamed per model, nothing run; all read).
+- Same shape (40 layers × 256 experts, 8 active, width 2048) and the same vocabulary ids (Qwen4 adds 7 audio/TTS
+  tokens). Lineage: same-token embedding cosine −0.0001, output head 0.0023, experts by index 0.0000 and best match
+  0.0028 (chance about 0.001). Qwen4 is not initialised from Qwen3.5. The routers' small same-index cosine (0.0106) is
+  matched exactly by mismatched pairs (0.0106) and vanishes once each model's mean router row is removed (0.0001).
+- In both models 38–66% of each router row's squared norm is one direction shared by all 256 experts, which adds the
+  same score to every expert and so cannot affect which experts are chosen.
+- No near-duplicate experts at any layer (largest cosine 0.006); an expert's strongest output direction holds about
+  1.2% of its weight. Qwen4's experts have about 2.5× the weight norm of Qwen3.5's.
+- Output-head rows that look untrained: 226 (Qwen3.5), 325 (Qwen4), including " ForCanBeConvertedToF" in both and
+  `<tool_response>` in Qwen4.
+- Qwen4's n-gram table: 98,304 sampled rows have the mean pairwise |cosine| of random rows (0.0703 vs 0.0705); 15
+  directions rise above the random-matrix edge, the strongest by 1.09×.
+- Router read through the embedding, checked on granite-3.0-1b-a400m (measured): at layer 0 the guessed expert is
+  among the 8 chosen for 95.3% of tokens (chance 25%); deeper it is close to chance. Only layer-0 word lists are shown
+  as meaningful.
+
 ## 2026-12-04 (newest models) — Qwen4's n-gram table, UBTree's drafter
 
 Weight-only reads over HTTP range requests (`scripts/newest_dec04.py`, `web/bundles/newest_dec04.json`); no repository
