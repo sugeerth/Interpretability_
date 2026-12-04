@@ -190,26 +190,7 @@ def spec_part(n_new=64):
             runs.append(dict(kind=kind, match=[int(x) for x in match]))
             print(kind, round(sum(match) / len(match), 3), flush=True)
 
-    def tokens_per_step(match, k):
-        pos, steps = 0, 0
-        while pos < len(match):
-            L = 0
-            while L < k and pos + L < len(match) and match[pos + L]:
-                L += 1
-            pos += L + 1; steps += 1
-        return len(match) / steps
-    res = {}
-    for kind in ("chat", "text", "all"):
-        rs = [x for x in runs if kind == "all" or x["kind"] == kind]
-        a = sum(sum(x["match"]) for x in rs) / sum(len(x["match"]) for x in rs)
-        per_k = {}
-        for k in (1, 2, 3, 4, 6, 8, 12, 16):
-            real = sum(tokens_per_step(x["match"], k) for x in rs) / len(rs)
-            per_k[k] = dict(real=r(real, 3), iid=r((1 - a ** (k + 1)) / (1 - a), 3))
-        # clustering: chance the next draft token matches given the previous matched / missed
-        pm = [(x["match"][i - 1], x["match"][i]) for x in rs for i in range(1, len(x["match"]))]
-        after_hit = sum(b for a_, b in pm if a_) / max(1, sum(1 for a_, _ in pm if a_)); after_miss = sum(b for a_, b in pm if not a_) / max(1, sum(1 for a_, _ in pm if not a_))
-        res[kind] = dict(prompts=len(rs), acceptance=r(a), ceiling=r(1 / (1 - a), 2), per_k=per_k, match_after_match=r(after_hit), match_after_miss=r(after_miss))
+    res = summarise_spec([dict(kind=x["kind"], match="".join(map(str, x["match"]))) for x in runs])
     c = (sum(td) / len(td)) / (sum(tt) / len(tt))
     for kind in res:
         a = res[kind]["acceptance"]
@@ -219,6 +200,39 @@ def spec_part(n_new=64):
     return dict(draft=SMALL, target=BIG, new_tokens=n_new, greedy=True, cost_ratio=r(c, 3), ms_per_token=dict(target=r(1000 * sum(tt) / len(tt), 1), draft=r(1000 * sum(td) / len(td), 1)),
                 results=res, runs=[dict(kind=x["kind"], match="".join(map(str, x["match"]))) for x in runs],
                 note="greedy: a draft token is accepted when it equals the target's own greedy token; tokens per step counts the accepted run plus the target's correction, exact for greedy decoding; cost ratio from timed KV-cached generation on this CPU (4 threads), speedup = tokens per step / (k*c + 1) as in the post")
+
+
+def summarise_spec(runs):
+    """Tokens per step pooled over all prompts (total tokens / total target steps), for each draft length k."""
+    def steps(m, k):
+        pos = st = 0
+        while pos < len(m):
+            L = 0
+            while L < k and pos + L < len(m) and m[pos + L] == "1":
+                L += 1
+            pos += L + 1; st += 1
+        return st
+    res = {}
+    for kind in ("chat", "text", "all"):
+        rs = [x["match"] for x in runs if kind == "all" or x["kind"] == kind]
+        tot = sum(len(x) for x in rs); a = sum(x.count("1") for x in rs) / tot
+        per_k = {k: dict(real=r(tot / sum(steps(x, k) for x in rs), 3), iid=r((1 - a ** (k + 1)) / (1 - a), 3)) for k in (1, 2, 3, 4, 6, 8, 12, 16, 64)}
+        pm = [(x[i - 1], x[i]) for x in rs for i in range(1, len(x))]
+        hit = [b for a_, b in pm if a_ == "1"]; miss = [b for a_, b in pm if a_ == "0"]
+        accs = sorted(x.count("1") / len(x) for x in rs)
+        res[kind] = dict(prompts=len(rs), acceptance=r(a), ceiling=r(1 / (1 - a), 3), per_k=per_k, match_after_match=r(hit.count("1") / max(1, len(hit))),
+                         match_after_miss=r(miss.count("1") / max(1, len(miss))), acceptance_by_prompt=dict(min=r(accs[0], 3), median=r(accs[len(accs) // 2], 3), max=r(accs[-1], 3)))
+    return res
+
+
+def respec():
+    d = json.loads(OUT.read_text()); sp = d["spec"]; c = sp["cost_ratio"]
+    sp["results"] = summarise_spec(sp["runs"])
+    for kind, v in sp["results"].items():
+        best = max(v["per_k"].items(), key=lambda kv: kv[1]["real"] / (int(kv[0]) * c + 1))
+        v["best_k"] = dict(k=int(best[0]), speedup=r(best[1]["real"] / (int(best[0]) * c + 1), 3)); v["pays"] = bool(v["acceptance"] > c)
+    sp["note"] = sp["note"].replace("tokens per step counts the accepted run plus the target's correction", "tokens per step = all tokens / all target steps, pooled over prompts")
+    save("spec", sp)
 
 
 # ---------------------------------------------------------------- memory wall -------------
@@ -265,6 +279,8 @@ if __name__ == "__main__":
     if {"signal", "shortcut"} & set(parts):
         for k, v in policy_parts(parts).items():
             save(k, v); print(k, "saved", flush=True)
+    if "respec" in parts:
+        respec(); print("spec recomputed", flush=True)
     if "spec" in parts:
         save("spec", spec_part()); print("spec saved", flush=True)
     if "wall" in parts:
