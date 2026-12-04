@@ -254,14 +254,15 @@ def wall_part():
         for B in (1, 2, 4, 8, 16, 32, 64):
             ids = torch.randint(1000, 30000, (B, 128))
             with torch.no_grad():
-                pkv = M(ids, use_cache=True).past_key_values
                 nxt = torch.randint(1000, 30000, (B, 1))
-                M(nxt, past_key_values=pkv, use_cache=True)
-                pkv = M(ids, use_cache=True).past_key_values
+                pkv = M.model(ids, use_cache=True).past_key_values          # fill the cache once, without scoring every position
                 ts = []
-                for _ in range(5):
-                    t0 = time.time(); out = M(nxt, past_key_values=pkv, use_cache=True); ts.append(time.time() - t0)
+                for rep in range(9):                                         # successive steps: the cache grows 128 -> 137
+                    t0 = time.time(); out = M(nxt, past_key_values=pkv, use_cache=True); dt = time.time() - t0
                     pkv = out.past_key_values
+                    if rep:
+                        ts.append(dt)                                        # the first call warms up
+                del pkv, out
             t = sorted(ts)[len(ts) // 2]
             flops = 2 * n * B          # every weight used once per token: the embedding row read is replaced by the tied output head
             rows.append(dict(batch=B, ms=r(1000 * t, 1), tokens_per_s=r(B / t, 1), gflops=r(flops / t / 1e9, 2), share_of_peak=r(flops / t / peak, 4)))
@@ -269,7 +270,7 @@ def wall_part():
         models.append(dict(model=name, params=n, weight_bytes=4 * n, rows=rows, gb_per_s_batch1=r(4 * n / (rows[0]["ms"] / 1000) / 1e9, 2)))
         del M
     return dict(device="this CPU, 4 threads, fp32", peak_gflops=r(peak / 1e9, 1), models=models,
-                note="one decode step with a 128-token KV cache; median of 5; FLOPs counted as 2 x parameters x batch (the output head included, attention over the cache not)")
+                note="one decode step with a 128-token KV cache; median of 8 after a warm-up; FLOPs counted as 2 x parameters x batch (the output head included, attention over the cache not)")
 
 
 if __name__ == "__main__":
