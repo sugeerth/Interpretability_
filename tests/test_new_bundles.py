@@ -179,3 +179,36 @@ def test_own_work_consistent():
     assert f"{100 * a['accuracy']:.1f}% → {100 * z['accuracy']:.1f}%" in rl and f"{z['fixed']} fixed, {z['broken']} broken" in rl
     fw = next(x["text"] for x in d["links"] if x["b"] == "dpo_explain")
     assert f"{j['forward']['max_abs_diff']:.1e}".replace("e-05", "e-5") in fw
+
+
+def test_claims_consistent():
+    p = B / "claims.json"
+    if not p.exists():
+        return
+    d = json.loads(p.read_text())
+    if "signal_rung" in d:
+        s = d["signal_rung"]
+        assert s["total"]["actual"] == sum(x["actual"] for x in s["rows"]) and all(0 <= x["actual"] <= x["groups"] for x in s["rows"])
+    if "spec" in d:
+        for v in d["spec"]["results"].values():
+            a = v["acceptance"]
+            for k, t in v["per_k"].items():
+                assert 1 <= t["real"] <= int(k) + 1                                  # whether it stays under 1/(1-a) is what the page tests
+    if "shortcut" in d:
+        sc = d["shortcut"]
+        assert sc["n"] == len(sc["rows"]) and abs(sc["accuracy"]["after"] - sc["journey_accuracy"]) < 1e-6   # same run as the journey
+    if "wall" in d:
+        for m in d["wall"]["models"]:
+            assert [x["batch"] for x in m["rows"]] == sorted(x["batch"] for x in m["rows"])
+
+
+def test_qwen35b_consistent():
+    p = B / "qwen35b.json"
+    if not p.exists():
+        return
+    d = json.loads(p.read_text())
+    assert len(d["lineage"]["layers"]) == d["layers"] == 40
+    for m in d["by_model"].values():
+        assert len(m["layers"]) == 40
+        for l, labs in m["labels"].items():
+            assert len(labs) == 256 and sum(x["n_words"] for x in labs) == d["word_tokens"]

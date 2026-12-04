@@ -102,6 +102,19 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .meet b{font-size:14px}
 .meet p{font-size:14.5px;margin:4px 0 0}
 @media(max-width:900px){.lane{grid-template-columns:minmax(0,1fr);gap:8px}}
+.verdict{display:inline-block;font-weight:800;font-size:14px;padding:4px 10px;border-radius:5px;background:var(--ink);color:var(--bg);margin:2px 0 8px}
+.claim{padding:22px 0;border-top:1px solid var(--line)}
+.claim blockquote{margin:0 0 8px;padding:6px 0 6px 12px;border-left:3px solid var(--yel);font-size:15.5px;max-width:70ch}
+.strip{display:grid;gap:1px;margin-top:6px}
+.strip div{display:grid;gap:1px}
+.strip i{display:block;height:7px;background:var(--cell)}
+.strip i.y{background:var(--green)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);margin-top:6px}
+.lg span::before{content:"";display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:5px;background:var(--c,var(--blue))}
+.egrid{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:2px;margin:8px 0}
+.egrid i{display:block;aspect-ratio:1;border-radius:2px;cursor:pointer;background:var(--blue)}
+.egrid i.sel{outline:2px solid var(--ink);outline-offset:1px}
+@media(max-width:600px){.egrid{grid-template-columns:repeat(16,minmax(0,1fr))}}
 .note{font-size:14px;color:var(--mut);border-left:3px solid var(--line);padding-left:10px;margin-top:10px;max-width:72ch}
 footer{color:var(--mut);font-size:14px}
 @media(max-width:900px){.head,.two,.two.even{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}.route::before{display:none}}
@@ -141,7 +154,7 @@ function bars(rows, fmt, max) { const mx = max || Math.max(...rows.map(r => Math
 
 const S = {};
 (async () => {
-  const [J, R, HI, AM, AMB, OW] = await Promise.all(["journey", "raw_big", "heads_ica", "agent_map", "agent_map_big", "own_work"].map(load)); const AM7 = null;
+  const [J, R, HI, AM, AMB, OW, CL, QB, RC] = await Promise.all(["journey", "raw_big", "heads_ica", "agent_map", "agent_map_big", "own_work", "claims", "qwen35b", "router_read_check"].map(load)); const AM7 = null;
   if (!J) { $("#main").innerHTML = `<div class="band"><div class="wrap"><p>The journey run (web/bundles/journey.json) is not available.</p></div></div>`; return; }
   Object.assign(S, { J, R, HI, AM, AMB, AM7 });
   const F = J.forward, P = J.prediction, A = J.agent, RL = J.rl, WA = J.weights_after, RW = J.raw, cfg = RW.config;
@@ -152,7 +165,7 @@ const S = {};
     ["bytes", "Bytes", fmtB(RW.file_bytes)], ["tensors", "Matrices", fmtP(RW.params)], ["forward", "Forward pass", F.max_abs_diff.toExponential(0)],
     ["prediction", "The word", pct(F.top5[0].p)], ["heads", "Heads", HI ? HI.models.length + " models" : "–"], ["directions", "Directions", HI ? "ICA" : "–"],
     ["agent", "Agent", A.tool.replace("_", " ")], ["rl", "RL", pct(RL.checkpoints[0].accuracy, 1) + " → " + pct(RL.checkpoints.at(-1).accuracy, 1)], ["after", "Back to weights", (100 * WA.mean_relative).toFixed(2) + "%"]];
-  $("#nav").innerHTML = ST.map(s => `<a href="#${s[0]}" data-k="${s[0]}">${s[1]}</a>`).join("") + (R ? `<a href="#bigger" data-k="bigger">Bigger models</a>` : "") + (OW ? `<a href="#yours" data-k="yours">Your other work</a>` : "");
+  $("#nav").innerHTML = ST.map(s => `<a href="#${s[0]}" data-k="${s[0]}">${s[1]}</a>`).join("") + (R ? `<a href="#bigger" data-k="bigger">Bigger models</a>` : "") + (OW ? `<a href="#yours" data-k="yours">Your other work</a>` : "") + (CL ? `<a href="#tested" data-k="tested">Claims tested</a>` : "") + (QB ? `<a href="#q35" data-k="q35">35B, from weights</a>` : "");
   const lensP = P.lens.map(d => d.p_target);
   const mini = {
     bytes: (W, H) => RW.example.bytes_hex.split(" ").slice(0, 8).map((b, i) => `<text x="${(i % 4) * W / 4 + W / 8}" y="${i < 4 ? 24 : 48}" text-anchor="middle" class="mono" style="font-family:JetBrains Mono,monospace;font-size:12px">${b}</text>`).join(""),
@@ -316,6 +329,110 @@ const S = {};
       ${LANE.filter(([k]) => OW.items.some(i => i.stage === k)).map(([k, t, d]) => `<div class="lane" id="yours-${k}"><div><h3>${t}</h3><p class="mut" style="font-size:14px;margin:0 0 6px">${d}</p><a href="#${k}" style="font-size:13.5px">${esc(NAME[k])} on this page ↑</a></div><div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${OW.items.filter(i => i.stage === k).map(card).join("")}</div></div>`).join("")}
       <p class="note">Also on the route, without stored numbers yet: ${OW.also.map(a => `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a> (${esc(a.what)})`).join("; ")}.</p>`);
   }
+
+  if (CL) {
+    const fig = (id, h = 280) => `<div class="fig" id="${id}" style="min-height:${h}px"></div>`;
+    const P = x => (100 * x).toFixed(1) + "%";
+    let body = `<p>Four sentences from your posts, each checked against a real model or a real training log. Each block says what was run, and the verdict is worked out from the numbers on the page.</p>`;
+    const SR = CL.signal_rung, SP = CL.signal_policy;
+    if (SR) {
+      const t = SR.total, share = t.actual / t.groups, pred = t.uniform / t.groups;
+      body += `<div class="claim" id="t-signal"><h3>“Most of your rollouts change nothing.” <a href="https://sugeerth.github.io/blog/rl-environment-signal/" target="_blank" rel="noopener">post ↗</a></h3>
+        <blockquote>A GRPO group whose ${SR.group} rollouts all agree has zero advantage; the useful share is 1 − p<sup>G</sup> − (1 − p)<sup>G</sup>.</blockquote>
+        <span class="verdict">${share < 0.8 * pred ? "Stronger than the formula" : "Holds"}</span>
+        <div class="two"><div>
+          <div class="kpis"><div><b>${t.actual} of ${t.groups}</b><span>groups in your Rung GRPO run carried any gradient (${P(share)}) <span class="tag m">logged</span></span></div><div><b>${Math.round(t.uniform)}</b><span>what the formula predicts at each step's mean reward (${P(pred)})</span></div><div><b>${Math.round(t.by_level)}</b><span>predicted from the run's logged pass rate per difficulty level</span></div></div>
+          <p>The formula is right about any single task. Applied to an average pass rate, it assumes every task sits at that average. In this run it overshoots by a wide margin. It still overshoots when given each difficulty level's own pass rate, so pass rates must vary between tasks within a level too: many groups are solved by all 8 rollouts or by none.</p>
+          ${SP ? `<p>On this page's tool task, the policy's own chance of picking the right tool per request gives the same picture. Before RL, the mean pass rate is ${P(SP.before.mean_pass)}: the formula at that mean says ${P(SP.before.formula_at_mean)} of groups of ${SP.group} would be useful, but per request it is ${P(SP.before.useful_share)}. After RL: ${P(SP.after.useful_share)} against ${P(SP.after.formula_at_mean)}. <span class="tag m">measured</span></p>` : ""}
+          <p class="note">Source: <a href="https://github.com/sugeerth/agentic-post-training/blob/main/runs/qwen0.5b-selflearn/steps.jsonl" target="_blank" rel="noopener">${esc(SR.source.split(" ")[1] || SR.source)}</a>, ${SR.steps} steps of ${SR.rows[0].groups} groups on ${esc(short(SR.model))}.</p>
+        </div><div>${fig("f-signal")}<div class="lg"><span style="--c:color-mix(in srgb,var(--blue) 35%,transparent)">groups that carried a gradient (logged)</span><span style="--c:var(--red)">formula at the mean reward</span><span style="--c:var(--ink)">formula per level</span></div>
+          ${SP ? `<h3 style="margin-top:16px">How sure the policy is, request by request</h3>${fig("f-passhist", 190)}<div class="lg"><span style="--c:var(--mut)">before RL</span><span style="--c:var(--blue)">after RL</span></div>` : ""}</div></div></div>`;
+    }
+    const SC = CL.shortcut;
+    if (SC) {
+      const w = SC.where_first_is_wrong.after, wl = SC.where_last_is_wrong.after;
+      const rows = SC.rows.filter(x => x.first !== x.correct || x.last !== x.correct).slice(0, 10);
+      const truthful = w.follows_truth >= w.follows_first;
+      body += `<div class="claim" id="t-shortcut"><h3>“Your RL environment has a cheaper answer.” <a href="https://sugeerth.github.io/blog/environment-designer/" target="_blank" rel="noopener">post ↗</a></h3>
+        <blockquote>Before trusting a reward curve, check whether a one-line rule earns the same reward.</blockquote>
+        <span class="verdict">${truthful ? "No one-line shortcut found here" : "The policy follows a shortcut"}</span>
+        <div class="two"><div>
+          <p>The RL run above was repeated with the same seed (held-out accuracy ${P(SC.journey_accuracy)}), and its ${SC.n} held-out choices were compared with two one-line rules: <b>pick the first tool the request mentions</b>, and <b>pick the last</b>. Tools already called are skipped. <span class="tag m">measured</span></p>
+          ${bars([["policy before RL", SC.accuracy.before], ["policy after RL", SC.accuracy.after], ["rule: first mentioned", SC.accuracy.rule_first], ["rule: last mentioned", SC.accuracy.rule_last]], v => P(v), 1)}
+          <p style="margin-top:10px">On the ${w.n} requests where “first mentioned” is wrong, the trained policy picks the right tool ${w.follows_truth} times and copies the rule ${w.follows_first} times. On the ${wl.n} where “last mentioned” is wrong: right ${wl.follows_truth}, rule ${wl.follows_last}.</p>
+        </div><div class="scroll"><table><thead><tr><th>request</th><th>right</th><th>before</th><th>after</th><th>first rule</th></tr></thead><tbody>${rows.map(x => `<tr><td style="font-size:13.5px">${esc(x.user)}${x.done.length ? ` <span class="mut">(done: ${x.done.map(esc).join(", ")})</span>` : ""}</td><td class="mono">${esc(x.correct)}</td>${["before", "after", "first"].map(k => `<td class="mono" style="color:${x[k] === x.correct ? "var(--green)" : "var(--red)"}">${esc(x[k] || "–")}</td>`).join("")}</tr>`).join("")}</tbody></table></div></div></div>`;
+    }
+    const SPx = CL.spec;
+    if (SPx) {
+      const A = SPx.results.all;
+      body += `<div class="claim" id="t-spec"><h3>“Your model guesses ahead. The ceiling is exact.” <a href="https://sugeerth.github.io/blog/speculation-ceiling/" target="_blank" rel="noopener">post ↗</a></h3>
+        <blockquote>With acceptance rate a, no draft length settles more than 1/(1 − a) tokens per step, and drafting pays only when a beats the draft's relative cost c.</blockquote>
+        <span class="verdict">${Object.values(A.per_k).every(v => v.real <= A.ceiling + 1e-9) ? "Ceiling holds" : "Ceiling broken"}${Object.values(A.per_k).some(v => v.real > v.iid * 1.05) ? " · real runs beat the i.i.d. curve" : ""}</span>
+        <div class="two"><div>
+          <div class="kpis"><div><b>${P(A.acceptance)}</b><span>of ${esc(short(SPx.draft))}'s guesses match ${esc(short(SPx.target))}'s own next token (${A.prompts} prompts × ${SPx.new_tokens} tokens, greedy) <span class="tag m">measured</span></span></div><div><b>${A.ceiling.toFixed(2)}</b><span>tokens per step ceiling, 1/(1 − a)</span></div><div><b>${SPx.cost_ratio.toFixed(2)}</b><span>cost of a draft token relative to a target token on this CPU (${SPx.ms_per_token.draft} vs ${SPx.ms_per_token.target} ms)</span></div></div>
+          <p>Matches come in runs. After a match, the next draft token matches ${P(A.match_after_match)} of the time; after a miss, ${P(A.match_after_miss)}. The post's i.i.d. formula assumes these are equal, so it under-predicts long drafts. The ceiling still holds.</p>
+          <p>${A.pays ? `Here a (${P(A.acceptance)}) is above c (${SPx.cost_ratio.toFixed(2)}), so drafting pays. The best draft length, k = ${A.best_k.k}, gives an expected ${A.best_k.speedup.toFixed(2)}× by the post's speed-up formula, using the measured tokens per step.` : `Here a is below c, so drafting does not pay on this CPU.`} Chat answers: a = ${P(SPx.results.chat.acceptance)}; Wikipedia text: a = ${P(SPx.results.text.acceptance)}.</p>
+        </div><div>${fig("f-spec")}<div class="lg"><span>measured tokens per step</span><span style="--c:var(--mut)">i.i.d. formula</span><span style="--c:var(--red)">ceiling 1/(1 − a)</span></div>
+          <h3 style="margin-top:14px">Every draft token: matched or missed</h3><div class="strip" id="f-strip"></div><p class="mut" style="font-size:13px">One row per prompt, ${SPx.new_tokens} positions; green = the draft guessed the target's token.</p></div></div></div>`;
+    }
+    const WL = CL.wall;
+    if (WL) {
+      const m0 = WL.models[0], m1 = WL.models.at(-1), flat = m1.rows.find(x => x.batch === 8);
+      body += `<div class="claim" id="t-wall"><h3>“Your GPU is not computing. It is waiting.” <a href="https://sugeerth.github.io/blog/memory-wall/" target="_blank" rel="noopener">post ↗</a></h3>
+        <blockquote>At batch 1, generating a token does about one operation per byte of weights read, so decoding waits on memory and uses a small share of the arithmetic.</blockquote>
+        <span class="verdict">${flat && flat.ms < 2 * m1.rows[0].ms ? "Holds on this CPU too" : "Does not hold here"}</span>
+        <div class="two"><div>
+          <div class="kpis"><div><b>${P(m1.rows[0].share_of_peak)}</b><span>of this CPU's measured matmul throughput (${WL.peak_gflops} GFLOP/s) used by ${esc(short(m1.model))} at batch 1 <span class="tag m">measured</span></span></div><div><b>${m1.gb_per_s_batch1}</b><span>GB/s of weights read per decode step at batch 1</span></div>${flat ? `<div><b>${(flat.ms / m1.rows[0].ms).toFixed(2)}×</b><span>the time for 8 tokens at once instead of 1</span></div>` : ""}</div>
+          <p>One decode step, with a 128-token cache, timed at batch sizes 1 to 64. While memory is the limit, more sequences cost almost nothing extra. Time per step rises once arithmetic takes over.</p>
+        </div><div>${fig("f-wall")}<div class="lg">${WL.models.map((m, i) => `<span style="--c:${i ? "var(--blue)" : "var(--mut)"}">${esc(short(m.model))}</span>`).join("")}</div></div></div></div>`;
+    }
+    html += sec("tested", "Your claims, tested on real models", body);
+  }
+
+  if (QB) {
+    const [MA, MB] = QB.models, BA = QB.by_model[MA], BB = QB.by_model[MB], LN = QB.lineage, P = x => (100 * x).toFixed(1) + "%";
+    const all = LN.layers.flatMap(x => [x.router_same_index, x.expert_same_index]), mxAbs = Math.max(...all.map(Math.abs), Math.abs(LN.embed_row_cos.mean), Math.abs(LN.head_row_cos.mean));
+    const fresh = mxAbs < 0.05;
+    const T = QB.tokenizer;
+    let b = `<p>Two mixtures of experts with the same 35B shape: 40 layers, 256 experts per layer, 8 per token, a 2048-wide stream, and the same vocabulary (${T.same_ids ? `every one of Qwen3.5's ${T.qwen35.toLocaleString()} tokens has the same id in Qwen4, which adds ${T.added_in_qwen4.length}` : "ids differ"}). Neither was run. Their weight files were streamed over HTTP and read tensor by tensor: ${fmtB(QB.bytes_fetched[MA])} and ${fmtB(QB.bytes_fetched[MB])}. Every number here is <span class="tag r">read</span> from the weights, except the router check, which is <span class="tag m">measured</span>.</p>`;
+    // lineage
+    b += `<div class="claim"><h3>Is Qwen4 a retrained Qwen3.5?</h3><span class="verdict">${fresh ? "No: none of its weights come from Qwen3.5" : "Shares weights with Qwen3.5"}</span>
+      <div class="two"><div>
+        <p>If Qwen4 had been initialised from Qwen3.5, matching tensors would still point the same way. Even after this page's RL run, the changed weights keep a cosine near 1 with the originals. Unrelated matrices of this size give a cosine near 0 (± ${LN.chance}).</p>
+        <div class="scroll"><table><thead><tr><th>compared</th><th class="n">cosine</th></tr></thead><tbody>
+          <tr><td>token embeddings, same token (mean of ${T.qwen35.toLocaleString()})</td><td class="n">${LN.embed_row_cos.mean.toFixed(4)}</td></tr>
+          <tr><td>output head, same token</td><td class="n">${LN.head_row_cos.mean.toFixed(4)}</td></tr>
+          <tr><td>routers, same expert index (mean over 40 layers)</td><td class="n">${(LN.layers.reduce((a, x) => a + x.router_same_index, 0) / LN.layers.length).toFixed(4)}</td></tr>
+          <tr><td>routers, best-matching expert</td><td class="n">${(LN.layers.reduce((a, x) => a + x.router_best, 0) / LN.layers.length).toFixed(4)}</td></tr>
+          <tr><td>experts' down projections, same index</td><td class="n">${(LN.layers.reduce((a, x) => a + x.expert_same_index, 0) / LN.layers.length).toFixed(4)}</td></tr>
+          <tr><td>experts, best-matching expert</td><td class="n">${(LN.layers.reduce((a, x) => a + x.expert_best, 0) / LN.layers.length).toFixed(4)}</td></tr></tbody></table></div>
+        <p class="note">The best match among 256 candidates is always a little above 0: it is the largest of 256 chance values. Nothing comes close to the near-1 cosine a fine-tuned copy keeps.</p>
+      </div><div>${`<div class="fig" id="q-lin" style="min-height:240px"></div>`}<div class="lg"><span style="--c:var(--blue)">experts, best match</span><span style="--c:var(--ink)">routers, best match</span><span style="--c:var(--mut)">same index</span></div></div></div></div>`;
+    // tokens
+    const tk = M => QB.by_model[M].tokens;
+    b += `<div class="claim"><h3>Tokens the model barely learned</h3>
+      <p>A token that rarely or never appears in training keeps a small row in the output head (after Land and Bartolo 2024). Rows more than 6 median deviations below the median norm are flagged.</p>
+      <div class="cards">${[MA, MB].map(M => `<div class="card"><h3>${esc(short(M))}</h3><div class="kpis"><div><b>${tk(M).low_norm}</b><span>output-head rows flagged, of ${tk(M).tokenizer_tokens.toLocaleString()}</span></div><div><b>${tk(M).embed_near_zero}</b><span>input embeddings with near-zero norm (under 5% of the median)</span></div></div><div class="chips">${tk(M).examples.slice(0, 18).map(x => `<span title="id ${x.id}, head ${x.head_norm}, embed ${x.embed_norm}">${vis(x.token)}</span>`).join("")}</div></div>`).join("")}</div></div>`;
+    // experts across depth
+    const MET = [["dup_max", "most similar pair of experts (cosine)"], ["top_dir_share", "share of an expert's weight on its strongest direction"], ["vocab_load_entropy", "how evenly the vocabulary spreads over experts (1 = even)"], ["experts_no_token", "experts that no token's embedding picks first"], ["norm_median", "median expert weight norm"]];
+    b += `<div class="claim"><h3>256 experts per layer, all different</h3>
+      <div class="ctl"><div class="seg" id="q-met">${MET.map((m, i) => `<button data-k="${m[0]}" class="${i ? "" : "on"}">${["duplicates", "one direction?", "vocabulary spread", "unpicked", "weight norm"][i]}</button>`).join("")}</div></div>
+      <div class="two"><div><p id="q-met-note"></p></div><div><div class="fig" id="q-depth" style="min-height:250px"></div><div class="lg"><span style="--c:var(--mut)">${esc(short(MA))}</span><span style="--c:var(--blue)">${esc(short(MB))}</span></div></div></div></div>`;
+    // expert browser
+    const SHOWL = Object.keys(BA.labels).map(Number);
+    b += `<div class="claim"><h3>What each expert's router faces</h3>
+      <p>For each common word, the expert whose router row points most nearly the same way as the word's embedding. Pick an expert to see its words. This read ignores everything attention adds, so it is a sketch.${RC ? ` The same read on a small mixture of experts that runs here (${esc(short(RC.model))}) puts the guessed expert among the 8 the model actually picks for ${P(RC.in_topk[0])} of tokens at layer 0 (chance ${P(RC.chance_topk)}), and ${P(RC.in_topk.reduce((a, x) => a + x, 0) / RC.in_topk.length)} averaged over all layers. <span class="tag m">measured</span>` : ""}</p>
+      <div class="ctl"><div class="seg" id="q-bm">${[MA, MB].map((M, i) => `<button data-i="${i}" class="${i ? "on" : ""}">${esc(short(M))}</button>`).join("")}</div><div class="seg" id="q-bl">${SHOWL.map((l, i) => `<button data-l="${l}" class="${i ? "" : "on"}">layer ${l}</button>`).join("")}</div></div>
+      <div class="two"><div><div class="egrid" id="q-grid"></div><p class="mut" style="font-size:13px" id="q-gridnote"></p></div><div id="q-card"></div></div>
+      ${RC ? `<div class="fig" id="q-rc" style="min-height:200px;margin-top:10px"></div><div class="lg"><span style="--c:var(--blue)">guess among the 8 experts actually picked</span><span style="--c:var(--red)">chance</span></div>` : ""}</div>`;
+    // ngram
+    const NG = QB.ngram;
+    if (NG) b += `<div class="claim"><h3>Qwen4's n-gram table looks like noise, row by row</h3><span class="verdict">${NG.sv_top_over_edge < 1.5 ? "Indistinguishable from random rows, almost" : "Structured"}</span>
+      <div class="two"><div><div class="kpis"><div><b>${NG.rows_sampled.toLocaleString()}</b><span>rows sampled across the 128 shards</span></div><div><b>${NG.sv_over_edge}</b><span>directions above what a random matrix of the same size gives</span></div><div><b>${NG.mean_abs_cos.toFixed(3)}</b><span>mean |cosine| between two rows (random: ${NG.mean_abs_cos_random.toFixed(3)})</span></div></div>
+        <p>The table holds 36% of Qwen4's stored weights. Each row is the memory for one hashed 3-token context. The sampled rows have the norm and spread of Gaussian noise (excess kurtosis ${NG.kurtosis}), and their spectrum sits on the random-matrix edge: the strongest direction is ${NG.sv_top_over_edge.toFixed(2)}× the edge. Whatever each row stores is specific to its own context and shares almost nothing with other rows. Weights alone cannot tell whether a row was ever updated.</p></div>
+        <div><div class="fig" id="q-ng" style="min-height:240px"></div><div class="lg"><span style="--c:var(--blue)">sampled rows</span><span style="--c:var(--mut)">Gaussian matrix of the same size</span><span style="--c:var(--red)">random-matrix edge</span></div></div></div></div>`;
+    html += sec("q35", "Two 35B models, from their weights", b);
+  }
   $("#main").innerHTML = html;
   if (OW) {
     const NAME2 = { bytes: "bytes", tensors: "tensors", prediction: "prediction", rl: "rl", agent: "agent" };
@@ -369,6 +486,38 @@ const S = {};
     $("#h-metric").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.hk = b.dataset.k; S.sel = null; $("#h-metric").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); renderHeads(); };
     $("#i-model").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.im = +b.dataset.i; $("#i-model").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); renderICA(); };
     renderHeads(); renderICA();
+  }
+
+  if (CL) {
+    const SR = CL.signal_rung, SP = CL.signal_policy, SPx = CL.spec, WL = CL.wall;
+    const axes = (W, H, ml, mr, mt, mb, ymax, yfmt, yt) => { let s = ""; yt.forEach(v => { const y = mt + (1 - v / ymax) * (H - mt - mb); s += `<line x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}" stroke="var(--line)"/><text class="m" x="${ml - 6}" y="${y + 4}" text-anchor="end">${yfmt(v)}</text>`; }); return s; };
+    if (SR && $("#f-signal")) draw($("#f-signal"), (W, H) => { const ml = 34, mr = 8, mt = 10, mb = 26, n = SR.rows.length, G = SR.rows[0].groups, X = i => ml + (i + .5) * (W - ml - mr) / n, Y = v => mt + (1 - v / G) * (H - mt - mb), bw = (W - ml - mr) / n; let s = axes(W, H, ml, mr, mt, mb, G, v => v, [0, G / 2, G]); SR.rows.forEach((d, i) => s += `<rect x="${X(i) - bw / 2 + .5}" y="${Y(d.actual)}" width="${Math.max(1, bw - 1)}" height="${H - mb - Y(d.actual)}" fill="var(--blue)" fill-opacity=".35"><title>step ${d.step}: ${d.actual} of ${d.groups} groups useful; mean reward ${d.reward}</title></rect>`); s += line(SR.rows.map((d, i) => [X(i), Y(d.uniform)]), "var(--red)", 2) + line(SR.rows.map((d, i) => [X(i), Y(d.by_level)]), "var(--ink)", 1.5, "4 3"); for (let i = 0; i < n; i += 10) s += `<text class="m" x="${X(i)}" y="${H - 6}" text-anchor="middle">${SR.rows[i].step}</text>`; s += `<text class="m" x="${W - mr}" y="${H - 6}" text-anchor="end">GRPO step →</text>`; return s; });
+    if (SP && $("#f-passhist")) draw($("#f-passhist"), (W, H) => { const ml = 34, mr = 8, mt = 8, mb = 24, a = SP.before.hist, b = SP.after.hist, mx = Math.max(...a, ...b), bw = (W - ml - mr) / 10; let s = axes(W, H, ml, mr, mt, mb, mx, v => Math.round(v), [0, mx]); a.forEach((v, i) => { const h = v / mx * (H - mt - mb), h2 = b[i] / mx * (H - mt - mb); s += `<rect x="${ml + i * bw + 2}" y="${H - mb - h}" width="${bw / 2 - 3}" height="${h}" fill="var(--mut)" fill-opacity=".6"><title>before: ${v} requests with pass rate ${i / 10}–${(i + 1) / 10}</title></rect><rect x="${ml + i * bw + bw / 2}" y="${H - mb - h2}" width="${bw / 2 - 3}" height="${h2}" fill="var(--blue)"><title>after: ${b[i]}</title></rect>`; }); [0, .5, 1].forEach(t => s += `<text class="m" x="${ml + t * (W - ml - mr)}" y="${H - 6}" text-anchor="${t ? t === 1 ? "end" : "middle" : "start"}">${t === 1 ? "pass rate 100%" : pct(t)}</text>`); return s; });
+    if (SPx && $("#f-spec")) {
+      const A = SPx.results.all, ks = Object.keys(A.per_k).map(Number);
+      draw($("#f-spec"), (W, H) => { const ml = 34, mr = 12, mt = 12, mb = 26, ymax = Math.ceil(A.ceiling + .5), X = k => ml + Math.log2(k) / Math.log2(ks.at(-1)) * (W - ml - mr), Y = v => mt + (1 - v / ymax) * (H - mt - mb); let s = axes(W, H, ml, mr, mt, mb, ymax, v => v, Array.from({ length: ymax + 1 }, (_, i) => i)); s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(A.ceiling)}" y2="${Y(A.ceiling)}" stroke="var(--red)" stroke-dasharray="5 4"/><text x="${W - mr}" y="${Y(A.ceiling) - 6}" text-anchor="end" fill="var(--red)">ceiling ${A.ceiling.toFixed(2)}</text>`; s += line(ks.map(k => [X(k), Y(A.per_k[k].iid)]), "var(--mut)", 2, "4 3") + line(ks.map(k => [X(k), Y(A.per_k[k].real)]), "var(--blue)", 2.5); ks.forEach(k => s += `<circle cx="${X(k)}" cy="${Y(A.per_k[k].real)}" r="3.5" fill="var(--blue)"><title>k=${k}: ${A.per_k[k].real} measured, ${A.per_k[k].iid} i.i.d.</title></circle><text class="m" x="${X(k)}" y="${H - 6}" text-anchor="middle">${k}</text>`); s += `<text class="m" x="${ml + 4}" y="${mt + 12}">tokens per step, by draft length k</text>`; return s; });
+      $("#f-strip").innerHTML = SPx.runs.map(x => `<div style="grid-template-columns:repeat(${x.match.length},minmax(0,1fr))" title="${x.kind}">${[...x.match].map(c => `<i class="${c === "1" ? "y" : ""}"></i>`).join("")}</div>`).join("");
+    }
+    if (WL && $("#f-wall")) draw($("#f-wall"), (W, H) => { const ml = 46, mr = 12, mt = 12, mb = 26, bs = WL.models[0].rows.map(x => x.batch), mx = Math.max(...WL.models.flatMap(m => m.rows.map(x => x.ms))), X = b => ml + Math.log2(b) / Math.log2(bs.at(-1)) * (W - ml - mr), Y = v => mt + (1 - v / mx) * (H - mt - mb); let s = axes(W, H, ml, mr, mt, mb, mx, v => Math.round(v) + " ms", [0, mx / 2, mx]); WL.models.forEach((m, i) => { const c = i ? "var(--blue)" : "var(--mut)"; s += line(m.rows.map(x => [X(x.batch), Y(x.ms)]), c, 2.5); m.rows.forEach(x => s += `<circle cx="${X(x.batch)}" cy="${Y(x.ms)}" r="3" fill="${c}"><title>${short(m.model)} batch ${x.batch}: ${x.ms} ms, ${x.tokens_per_s} tokens/s</title></circle>`); }); bs.forEach(b => s += `<text class="m" x="${X(b)}" y="${H - 6}" text-anchor="middle">${b}</text>`); s += `<text class="m" x="${ml + 4}" y="${mt + 12}">ms per decode step, by batch size</text>`; return s; });
+  }
+
+  if (QB) {
+    const [MA, MB] = QB.models, LN = QB.lineage;
+    draw($("#q-lin"), (W, H) => { const ml = 48, mr = 8, mt = 10, mb = 26, L = LN.layers.length, ys = LN.layers.flatMap(x => [x.expert_best, x.router_best, x.expert_same_index, x.router_same_index]), mx = Math.max(0.1, ...ys), mn = Math.min(-0.02, ...ys), X = l => ml + l * (W - ml - mr) / (L - 1), Y = v => mt + (mx - v) / (mx - mn) * (H - mt - mb); let s = ""; [mn, 0, mx].forEach(v => s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="m" x="${ml - 6}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(2)}</text>`); s += line(LN.layers.map((x, l) => [X(l), Y(x.expert_same_index)]), "var(--mut)", 1.5) + line(LN.layers.map((x, l) => [X(l), Y(x.router_same_index)]), "var(--mut)", 1.5, "3 3") + line(LN.layers.map((x, l) => [X(l), Y(x.router_best)]), "var(--ink)", 2) + line(LN.layers.map((x, l) => [X(l), Y(x.expert_best)]), "var(--blue)", 2.5); for (let l = 0; l < L; l += 8) s += `<text class="m" x="${X(l)}" y="${H - 6}" text-anchor="middle">${l}</text>`; s += `<text class="m" x="${W - mr}" y="${mt + 12}" text-anchor="end">cosine, Qwen3.5 vs Qwen4, by layer (a fine-tuned copy: ~1)</text>`; return s; });
+    const MET_NOTE = { dup_max: "For each layer, the cosine between the two most alike experts (their down projections, 1M numbers each). Near 0 in both models at every layer: no expert is a copy of another.", top_dir_share: "How much of an expert's output weight lies along its single strongest direction. A few percent at most: each expert writes in many directions at once, so no single word list can label what it writes.", vocab_load_entropy: "Reading each router through the token embeddings: how evenly the vocabulary would spread over the 256 experts if routing depended only on the token. 1 = perfectly even.", experts_no_token: "Experts that no token's embedding picks first. They can still be chosen when attention has changed the stream, or as one of the 8.", norm_median: "Median weight norm of an expert's down projection, layer by layer." };
+    S.qk = "dup_max";
+    const depth = () => { draw($("#q-depth"), (W, H) => { const ml = 46, mr = 8, mt = 10, mb = 26, get = (x, k) => k === "norm_median" ? x.expert_norm.median : x[k], A_ = QB.by_model[MA].layers.map(x => get(x, S.qk)), B_ = QB.by_model[MB].layers.map(x => get(x, S.qk)), mx = Math.max(...A_, ...B_) * 1.1 || 1, L = A_.length, X = l => ml + l * (W - ml - mr) / (L - 1), Y = v => mt + (1 - v / mx) * (H - mt - mb); let s = ""; [0, mx / 2, mx].forEach(v => s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="m" x="${ml - 6}" y="${Y(v) + 4}" text-anchor="end">${v >= 10 ? v.toFixed(0) : v.toFixed(v < 0.1 ? 3 : 2)}</text>`); s += line(A_.map((v, l) => [X(l), Y(v)]), "var(--mut)", 2) + line(B_.map((v, l) => [X(l), Y(v)]), "var(--blue)", 2.5); for (let l = 0; l < L; l += 8) s += `<text class="m" x="${X(l)}" y="${H - 6}" text-anchor="middle">${l}</text>`; s += `<text class="m" x="${W - mr}" y="${H - 6}" text-anchor="end">layer →</text>`; return s; }); $("#q-met-note").textContent = MET_NOTE[S.qk]; };
+    $("#q-met").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.qk = b.dataset.k; $("#q-met").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); depth(); };
+    depth();
+    S.qm = 1; S.ql = Number(Object.keys(QB.by_model[MA].labels)[0]); S.qe = null;
+    const grid = () => { const M = QB.models[S.qm], labs = QB.by_model[M].labels[S.ql], row = QB.by_model[M].layers[S.ql], mx = Math.max(...labs.map(x => x.n_words)) || 1; if (S.qe === null) S.qe = labs.reduce((a, x) => x.n_words > a.n_words ? x : a).e; $("#q-grid").innerHTML = labs.map(x => `<i data-e="${x.e}" class="${x.e === S.qe ? "sel" : ""}" style="opacity:${(0.08 + 0.92 * x.n_words / mx).toFixed(3)}" title="expert ${x.e}: ${x.n_words} words"></i>`).join(""); $("#q-gridnote").textContent = `256 experts, darker = more common words pick it first. Word lists are ${row.label_coherence > row.random_coherence ? "more" : "no more"} alike than random words (mean cosine ${row.label_coherence} vs ${row.random_coherence}).`; const x = labs[S.qe]; $("#q-card").innerHTML = `<div class="card"><h3>Expert ${x.e}, layer ${S.ql} <span class="mut" style="font-weight:500;font-size:13.5px">${esc(short(M))}</span></h3><p style="font-size:14px;margin:0 0 6px">${x.n_words} of ${QB.word_tokens.toLocaleString()} common words pick it first. The strongest:</p><div class="chips">${x.reads.map(w => `<span>${vis(w)}</span>`).join("") || '<span class="mut">none</span>'}</div><p class="note">Weight norm ${x.norm}.</p></div>`; };
+    $("#q-grid").onclick = e => { const t = e.target.closest("i[data-e]"); if (!t) return; S.qe = +t.dataset.e; grid(); };
+    $("#q-bm").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.qm = +b.dataset.i; S.qe = null; $("#q-bm").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); grid(); };
+    $("#q-bl").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.ql = +b.dataset.l; S.qe = null; $("#q-bl").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); grid(); };
+    grid();
+    if (RC && $("#q-rc")) draw($("#q-rc"), (W, H) => { const ml = 40, mr = 8, mt = 10, mb = 26, v = RC.in_topk, L = v.length, X = l => ml + l * (W - ml - mr) / (L - 1), Y = x => mt + (1 - x) * (H - mt - mb); let s = ""; [0, .5, 1].forEach(x => s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(x)}" y2="${Y(x)}" stroke="var(--line)"/><text class="m" x="${ml - 6}" y="${Y(x) + 4}" text-anchor="end">${pct(x)}</text>`); s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(RC.chance_topk)}" y2="${Y(RC.chance_topk)}" stroke="var(--red)" stroke-dasharray="4 3"/>` + line(v.map((x, l) => [X(l), Y(x)]), "var(--blue)", 2.5); for (let l = 0; l < L; l += 4) s += `<text class="m" x="${X(l)}" y="${H - 6}" text-anchor="middle">${l}</text>`; s += `<text class="m" x="${W - mr}" y="${mt + 12}" text-anchor="end">${esc(short(RC.model))}: weight-only guess vs real routing, by layer</text>`; return s; });
+    const NG = QB.ngram;
+    if (NG && $("#q-ng")) draw($("#q-ng"), (W, H) => { const ml = 40, mr = 8, mt = 10, mb = 26, a = NG.sv.slice(0, 40), b2 = NG.sv_random.slice(0, 40), mx = Math.max(...a, ...b2, NG.mp_edge) * 1.05, mn = Math.min(...a, ...b2) * 0.95, n = a.length, X = i => ml + i * (W - ml - mr) / (n - 1), Y = v => mt + (mx - v) / (mx - mn) * (H - mt - mb); let s = ""; [mn, (mn + mx) / 2, mx].forEach(v => s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="m" x="${ml - 6}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(0)}</text>`); s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(NG.mp_edge)}" y2="${Y(NG.mp_edge)}" stroke="var(--red)" stroke-dasharray="4 3"/>` + line(b2.map((v, i) => [X(i), Y(v)]), "var(--mut)", 2) + line(a.map((v, i) => [X(i), Y(v)]), "var(--blue)", 2.5); [0, 9, 19, 29, 39].filter(i => i < n).forEach(i => s += `<text class="m" x="${X(i)}" y="${H - 6}" text-anchor="middle">${i + 1}</text>`); s += `<text class="m" x="${W - mr}" y="${mt + 12}" text-anchor="end">singular values, largest first</text>`; return s; });
   }
   // current-station highlight
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) document.querySelectorAll("[data-k]").forEach(a => a.classList.toggle("on", a.dataset.k === e.target.id)); }), { rootMargin: "-40% 0px -55% 0px" });

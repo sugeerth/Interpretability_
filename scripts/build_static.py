@@ -92,7 +92,7 @@ else:
     (dist / "artifact.html").write_text(body)
     # The journey page as its own artifact: its bundles inlined, the document skeleton left to the host.
     jp = (dist / "journey.html").read_text()
-    need = ["journey", "raw_big", "heads_ica", "agent_map", "agent_map_big", "own_work"]
+    need = ["journey", "raw_big", "heads_ica", "agent_map", "agent_map_big", "own_work", "claims", "qwen35b", "router_read_check"]
     data = {n: json.loads((dist / "bundles" / f"{n}.json").read_text()) for n in need if (dist / "bundles" / f"{n}.json").exists()}
     inner = jp[jp.index("<title>"):jp.index("</body>")]
     inner = re.sub(r'<meta charset[^>]*>\s*|<meta name="viewport"[^>]*>\s*|</head>\s*<body>\s*', "", inner)
