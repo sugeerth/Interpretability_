@@ -3,6 +3,46 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-04 — from raw weights to RL, and two Neuronpedia features
+
+- **Journey** (`scripts/build_journey.py`, `web/journey.html`, `web/bundles/journey.json`). Qwen2.5-0.5B-Instruct
+  followed from its weight file to a decision and back.
+  - The 988 MB safetensors file is opened as bytes: a 32,280-byte header naming 290 tensors.
+  - A forward pass written from those tensors alone, with no model library, matches transformers to 7.2e-5 on
+    every logit and gives the same top 5 (" Paris" at 85.5% for "The Eiffel Tower is in the city of").
+  - The target logit splits exactly into embedding plus 48 attention and MLP outputs (16.49 = 16.49), with the
+    final norm's scale frozen.
+  - Zeroing the credited parts disagrees with the credit. Attention 21 is credited +7.00, but zeroing it leaves
+    76.8%. MLP 20 is credited +2.68, and zeroing it drops the answer to 24.3%. MLP 22 is credited −3.50 against the
+    word, yet zeroing it drops the answer to 10.4%.
+  - RL environment: REINFORCE on rank-4 LoRA adapters, reward 1 for the right tool, 40 steps of 4 episodes.
+    Held-out accuracy went from 75% to 92.5% (7 fixed, 0 broken), with a dip to 60% at step 10, and loss on
+    ordinary text changed by −0.100.
+  - Switched off: removing the adapters of the 6 most-changed layers (0–3, 5, 6) drops accuracy to 77.5%;
+    removing the 6 least-changed drops it to 85%.
+  - The update averages 4.8% of each matrix's size.
+- **Head finder** (after HeadVis, Transformer Circuits and Neuronpedia, June 2026; `prism/headvis.py`).
+  - Every head is scored for induction, previous token, duplicate token, first token, self and sharpness.
+  - On GPT-2 the top 4 by induction are 5.5, 7.10, 5.1 and 6.9, and all 5 induction heads known from the
+    literature are in its top 8.
+  - Zeroing the top 4 multiplies the loss on a repeated random sequence by 3.4× (0.34 to 1.18 nats); 4 random
+    heads multiply it by 1.5×. On Qwen2.5-0.5B-Instruct the factors are 2.5× and 1.1×.
+- **ICA lens** (after ICA Lens, arXiv 2606.11722, on Neuronpedia since November 2026; `prism/icalens.py`).
+  - FastICA on the residual stream, 48 components, fitted on WikiText-2.
+  - A component's top-20 activations fall on a single token 58% of the time on GPT-2 (PCA 45%, random 44%) and 66%
+    on Qwen (PCA 43%, random 42%).
+  - Steering along a component raises its top promoted token's log-probability more than a random direction of the
+    same norm in 8 of 8 GPT-2 components and 7 of 8 Qwen components. Qwen's promoted tokens are mostly
+    non-English subword fragments.
+- **Bigger models from raw weights** (`scripts/build_raw_big.py`). Qwen2.5 0.5B to 72B read over HTTP range
+  requests: 19.5 MB fetched of the 72B model's 145.4 GB. The mean RMSNorm gain before the MLP rises with depth in
+  every size; its first-layer value falls with size (0.68 at 0.5B, 0.04 at 72B).
+- **Agent map, bigger models** (Kaggle, 2 × T4).
+  - Qwen2.5-7B-Instruct finished all 6 multi-step tasks without help.
+  - Qwen2.5-14B-Instruct (4-bit) finished 5; in the city task it skipped the lookup.
+  - The first 7B run in fp16 produced only "!" tokens (fp16 overflow) and was discarded; the run kept uses 4-bit
+    weights with fp32 compute.
+
 ## 2026-12-03 (later) — agents over several steps; maps over many workers
 
 - **Agent map.** Six multi-step tasks with requests of several sentences, on the chat template with native tool-call

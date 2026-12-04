@@ -108,3 +108,47 @@ def test_scale_bench_consistent():
             assert sum(x["cells_per_worker"]) >= r["cells"]          # every cell computed (re-dos allowed)
             assert len(x["cells_per_worker"]) <= x["workers"]
             assert abs(x["speedup"] - r["single_process_s"] / x["wall_s"]) < 0.02
+
+
+def test_journey_consistent():
+    p = B / "journey.json"
+    if not p.exists():
+        return
+    d = json.loads(p.read_text())
+    raw, f, pr, rl = d["raw"], d["forward"], d["prediction"], d["rl"]
+    assert raw["params"] == sum(raw["groups"].values())
+    assert f["max_abs_diff"] < 1e-3 and f["same_top5"]                       # hand-written pass == transformers
+    assert abs(pr["sum_of_parts"] - pr["logit"]) < 0.05                      # exact split of the target logit
+    assert len(pr["lens"]) == raw["config"]["layers"]
+    ck = rl["checkpoints"]
+    assert ck[0]["step"] == 0 and ck[-1]["step"] == rl["steps"] and len(rl["reward_curve"]) == rl["steps"]
+    ab = rl["ablate"]
+    assert ab["acc_full"] == ck[-1]["accuracy"] and ab["acc_without_all"] == ab["acc_base"] == ck[0]["accuracy"]
+    assert len(d["weights_after"]["per_layer"]) == raw["config"]["layers"]
+
+
+def test_heads_ica_consistent():
+    p = B / "heads_ica.json"
+    if not p.exists():
+        return
+    d = json.loads(p.read_text())
+    for m in d["models"]:
+        hs = m["head_finder"]["heads"]
+        assert len(hs) == m["layers"] * m["heads"]
+        t = m["head_finder"]["test"]
+        top = sorted(hs, key=lambda x: -x["induction"])[:len(t["heads"])]
+        assert [f"L{x['layer']}H{x['head']}" for x in top] == t["heads"]
+        assert t["loss_without_top"] > t["loss_without_random"] > 0          # the ranked heads matter more than random ones
+        c = m["ica"]["concentration"]
+        assert c["ica"] > c["pca"]
+        if m["known_induction"]:
+            assert m["known_in_top8"] >= 4
+
+
+def test_raw_big_consistent():
+    p = B / "raw_big.json"
+    if not p.exists():
+        return
+    for m in json.loads(p.read_text())["models"]:
+        assert m["params"] == sum(m["groups"].values())
+        assert len(m["norm_gain"]["mlp"]) == m["layers"] and m["bytes_fetched"] < m["file_bytes"] / 100

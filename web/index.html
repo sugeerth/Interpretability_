@@ -2276,7 +2276,8 @@ function viewAgentMap() {
       el("div", { class: "scroll" }, (svg.style.minWidth = Math.min(W, 720) + "px", svg))),
     panel(`Step ${sel.step} in detail`, "", detail),
     panel(`All tasks, ${D.models.length} model sizes`, `${narrStat(D)} Each task needs more than one step, or reasoning over an earlier result. ${fromRes.length} argument values in later steps trace mainly to an earlier tool result (measured), out of ${argAll.filter(x => x.s.step > 1).length} later-step arguments.`, table,
-      el("div", { class: "sub", style: "margin-top:6px" }, "Source: prism/agentmap.py, scripts/build_agent_map.py, web/bundles/agent_map.json")));
+      ((S.agentMapBig && S.agentMapBig.excluded) || []).map(x => el("div", { class: "note" }, `Left out: ${x.model.split("/").pop()} (${x.precision}). ${x.reason}`)),
+      el("div", { class: "sub", style: "margin-top:6px" }, "Source: prism/agentmap.py, scripts/build_agent_map.py, web/bundles/agent_map.json" + (S.agentMapBig ? `, agent_map_big.json (${S.agentMapBig.models.map(m => m.model.split("/").pop() + ": " + m.precision).join("; ")}, on ${S.agentMapBig.hardware.length} × ${S.agentMapBig.hardware[0]})` : ""))));
 }
 function viewAgentTrace() {
   const A = S.agentTrace; if (!A) return panel("Agent trace", "Loading…");

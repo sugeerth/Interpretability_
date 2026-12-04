@@ -152,6 +152,22 @@ examples on 11 models, relevance propagation recovers 95% of the exact method's 
 attribution on 10 of 16; integrated gradients 60%; gradient x input 45%, below random order (49%). `prism bench`
 scores discovered circuits against the published ones on GPT-2; `prism fleet` health-probes many models side by side.
 
+### The journey: from raw weights to a decision, and back
+
+`web/journey.html` (live at sugeerth.github.io/prism/journey.html) follows one model, Qwen2.5-0.5B-Instruct, through
+ten steps, built by `scripts/build_journey.py`:
+
+1. The bytes of its safetensors file.
+2. The matrices in it.
+3. A forward pass written from those tensors alone, which matches transformers to 7.2e-5.
+4. Where the predicted word comes from, with the largest parts switched off.
+5. Every attention head scored and tested, after HeadVis.
+6. Directions found by ICA, after ICA Lens.
+7. The same weights as a tool-calling agent.
+8. An RL environment: reward for the right tool, which raised held-out accuracy from 75% to 92.5%.
+9. The weights RL changed.
+10. Models up to 72B, read over HTTP range requests without being downloaded.
+
 ### At scale: one map, many workers
 
 `prism scale` cuts a map into shards on a message log (a file log with Kafka semantics, Redis Streams or Kafka),
@@ -274,7 +290,8 @@ sentence or earlier tool result on the choice (measured), and where each argumen
 the model writes prose instead of the next call, Prism records that, then writes the opening of a call and lets the
 model pick the tool ("forced", marked on the map). Qwen2.5-1.5B-Instruct acted on its own for the whole plan in 1 of 6
 tasks; forced, it followed the right plan in 5 of 6, and in the sixth it deleted an account the request said had open
-invoices. Qwen2.5-0.5B-Instruct, forced, repeated its previous tool in 5 of 6.
+invoices. Qwen2.5-0.5B-Instruct, forced, repeated its previous tool in 5 of 6. On GPUs, Qwen2.5-7B-Instruct (4-bit
+weights, fp32 compute) finished all 6 on its own and Qwen2.5-14B-Instruct (4-bit) 5 of 6.
 
 ### Using it: audit an agent and guard it
 

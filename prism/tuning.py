@@ -132,7 +132,7 @@ def _repair_profile(m: WhiteBoxModel, ids: list, first: list, wrong: list, y, pr
 
 
 def tune(m: WhiteBoxModel, method: str = "supervised", steps: int = 30, every: int = 10, batch: int = 4, lr: float = 2e-4, rank: int = 4,
-         n_train: int = 64, n_eval: int = 40, seed: int = 0, say=None) -> dict:
+         n_train: int = 64, n_eval: int = 40, seed: int = 0, say=None, keep: bool = False) -> dict:
     data = build_dataset(seed)
     words = sorted({e["wording"] for e in data})
     random.Random(seed).shuffle(words)
@@ -232,7 +232,9 @@ def tune(m: WhiteBoxModel, method: str = "supervised", steps: int = 30, every: i
     tool_words = {w for n in NAMES for w in n.split("_")} | {"tool", "call", "name", "arguments", "function"}
     hits = sum(any(w in t.lower() for w in tool_words) for x in trace for t in x["promoted"])
     left_behind = dict(layers=trace, relative_shift_by_layer=r(rel, 4), tool_related_tokens=hits, tokens_listed=sum(len(x["promoted"]) for x in trace))
-    detach_lora(adapters)
     kinds = sorted({a["kind"] for a in adapters})
-    return dict(method=method, steps=steps, batch=batch, lr=lr, rank=rank, n_train=len(train), n_eval=len(test), adapters=len(adapters), kinds=kinds,
+    extra = dict(_adapters=adapters, _eval=(test, ids_te, first)) if keep else {}    # caller tests the adapters, then detaches
+    if not keep:
+        detach_lora(adapters)
+    return dict(**extra, method=method, steps=steps, batch=batch, lr=lr, rank=rank, n_train=len(train), n_eval=len(test), adapters=len(adapters), kinds=kinds,
                 trainable_parameters=sum(p.numel() for p in params), checkpoints=checkpoints, log=log, left_behind=left_behind, base_general_loss=r(base_loss, 4))

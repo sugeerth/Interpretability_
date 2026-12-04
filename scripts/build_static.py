@@ -63,6 +63,7 @@ if a.site:
     page = re.sub(r"<!doctype html>\s*<meta charset[^>]*>\s*<meta name=\"viewport\"[^>]*>\s*<meta name=\"claude:[^>]*>\s*", head, html, count=1)
     assert page != html
     page = page.replace("<title>Prism Interpretability</title>", f"<title>{title}</title>", 1)
+    page = page.replace('<a href="#agent">Investigator</a>', '<a href="#agent">Investigator</a><a href="journey.html">Journey ↗</a>', 1)   # the standalone walk-through
     page = page.replace("</style>\n", "</style>\n</head>\n<body>\n", 1) + "\n</body>\n</html>\n"
     page = page.replace("<script>\n\"use strict\";", "<script>window.PRISM_STATIC = true;</script>\n<script>\n\"use strict\";", 1)   # no API on a static host
     assert "PRISM_STATIC = true" in page
@@ -89,4 +90,13 @@ self.addEventListener("fetch", e => {
 """ % (version, json.dumps(files)))
 else:
     (dist / "artifact.html").write_text(body)
+    # The journey page as its own artifact: its bundles inlined, the document skeleton left to the host.
+    jp = (dist / "journey.html").read_text()
+    need = ["journey", "raw_big", "heads_ica", "agent_map", "agent_map_big"]
+    data = {n: json.loads((dist / "bundles" / f"{n}.json").read_text()) for n in need if (dist / "bundles" / f"{n}.json").exists()}
+    inner = jp[jp.index("<title>"):jp.index("</body>")]
+    inner = re.sub(r'<meta charset[^>]*>\s*|<meta name="viewport"[^>]*>\s*|</head>\s*<body>\s*', "", inner)
+    inner = inner.replace("<script>\n{", "<script>window.PRISM_DATA = " + json.dumps(data, separators=(",", ":")).replace("</", "<\\/") + ";</script>\n<script>\n{", 1)
+    inner = inner.replace('<a href="./#map">Open the full Prism app</a>', '<a href="https://sugeerth.github.io/prism/">Open the full Prism app</a>')
+    (dist / "journey-artifact.html").write_text('<meta name="claude:viewport-fit-sides" content="cover">\n' + inner)
 print("built", dist, sum(f.stat().st_size for f in dist.rglob("*") if f.is_file()) // 1024, "KB")
