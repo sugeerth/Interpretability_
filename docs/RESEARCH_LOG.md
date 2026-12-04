@@ -3,6 +3,25 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-04 (newest models) — Qwen4's n-gram table, UBTree's drafter
+
+Weight-only reads over HTTP range requests (`scripts/newest_dec04.py`, `web/bundles/newest_dec04.json`); no repository
+code ran and nothing was measured by intervention. Census now 18 models (`newest_census.py` also detects indexer
+budget, hyper-connection count, n-gram size and per-layer-embedding width).
+
+- **Qwen/Qwen4-35B-A3B** (read). 36.0% of its 56.82B stored parameters are one 3-gram lookup table at layer 1
+  (128 shards of 1,250,028 × 128; 16 hash heads with prime vocabularies near 10M); routed experts are 58.1%,
+  attention 2.3%. Each block writes into 4 hyper-connection streams; the mean largest share per block is 0.40
+  (attention) and 0.39 (MLP) against 0.25 if even, with MLPs of layers 28–36 favouring stream 1 and attention of
+  layers 17–21 stream 0. 5 MB fetched of 114 GB.
+- **inclusionAI/Qwen3.8-27B-UBTree** (read). A 5-layer speculative drafter fed by target layers 5, 19, 33, 47, 61;
+  its input projection gives layer 5 the largest share, 32.8% (95% bootstrap interval 32.5–33.0% over 384 sampled
+  rows), and layer 61 the smallest, 10.2%. 19.7 MB fetched.
+- Skipped: RightNow-Mini (no new weights), medgemma-2-26B-A4B (gated), Molmo3-8B, LemonDecider-4B (need their own
+  code), asenavln-4b (a Qwen3-VL fine-tune).
+- Techniques applied this cycle are the two Neuronpedia features in the entry below (head finder after HeadVis; ICA
+  lens after arXiv 2606.11722); the new models are too big or need their own code, so they got weight reads only.
+
 ## 2026-12-04 — from raw weights to RL, and two Neuronpedia features
 
 - **Journey** (`scripts/build_journey.py`, `web/journey.html`, `web/bundles/journey.json`). Qwen2.5-0.5B-Instruct

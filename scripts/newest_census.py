@@ -27,6 +27,10 @@ def anatomy(repo):
     total = (api.get("safetensors") or {}).get("total")
     feats = []
     if first(c, "index_topk"): feats.append(f"sparse attention: each query reads the top {c['index_topk']} earlier tokens")
+    if first(c, "indexer_budget"): feats.append(f"sparse attention indexer: each query reads {c['indexer_budget']} earlier tokens (keys compressed {c.get('indexer_compress_ratio', 1)}x)")
+    if first(c, "hc_count"): feats.append(f"hyper-connections: {c['hc_count']} parallel residual streams")
+    if first(c, "ngram_size"): feats.append(f"{c['ngram_size']}-gram embedding memory ({c.get('heads_per_ngram')} heads per n-gram, {c.get('split_ngram_parts')} table shards)")
+    if first(c, "ple_embed_dim"): feats.append("per-layer embeddings")
     if first(c, "kv_lora_rank"): feats.append(f"latent (MLA) attention, KV rank {c['kv_lora_rank']}")
     if any("linear" in x for x in kinds) or first(c, "linear_num_value_heads"): feats.append("linear-attention layers")
     sw = first(c, "sliding_window", "sliding_window_size", "local_attention_window")

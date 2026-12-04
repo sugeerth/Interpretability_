@@ -152,3 +152,16 @@ def test_raw_big_consistent():
     for m in json.loads(p.read_text())["models"]:
         assert m["params"] == sum(m["groups"].values())
         assert len(m["norm_gain"]["mlp"]) == m["layers"] and m["bytes_fetched"] < m["file_bytes"] / 100
+
+
+def test_newest_dec04_consistent():
+    d = json.loads((B / "newest_dec04.json").read_text())
+    q = d["qwen4"]
+    assert sum(q["groups"].values()) == q["stored_params"]
+    assert abs(q["ngram"]["share_of_stored"] - q["groups"]["n-gram memory table"] / q["stored_params"]) < 1e-3
+    L, hc = q["config"]["layers"], q["hyper"]["streams"]
+    for rows in q["hyper"]["inject_share"].values():
+        assert len(rows) == L and all(len(x) == hc and abs(sum(x) - 1) < 1e-3 for x in rows)
+    u = d["ubtree"]
+    assert len(u["input_share"]) == len(u["target_layers"]) and abs(sum(u["input_share"]) - 1) < 1e-3
+    assert all(lo <= s <= hi for s, (lo, hi) in zip(u["input_share"], u["ci95"]))
