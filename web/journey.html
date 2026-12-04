@@ -398,7 +398,7 @@ const S = {};
     // lineage
     b += `<div class="claim"><h3>Is Qwen4 a retrained Qwen3.5?</h3><span class="verdict">${fresh ? "No: none of its weights come from Qwen3.5" : "Shares weights with Qwen3.5"}</span>
       <div class="two"><div>
-        <p>If Qwen4 had been initialised from Qwen3.5, matching tensors would still point the same way. Even after this page's RL run, the changed weights keep a cosine near 1 with the originals. Unrelated matrices of this size give a cosine near 0 (± ${LN.chance}).</p>
+        <p>If Qwen4 had been initialised from Qwen3.5, matching tensors would still point the same way. Even after this page's RL run, the changed weights keep a cosine near 1 with the originals. Unrelated matrices give a cosine near 0: about ± ${LN.chance} for two experts (a million numbers each), and about ± ${(1 / Math.sqrt(2048)).toFixed(3)} for two single router rows (2048 numbers).</p>
         <div class="scroll"><table><thead><tr><th>compared</th><th class="n">cosine</th></tr></thead><tbody>
           <tr><td>token embeddings, same token (mean of ${T.qwen35.toLocaleString()})</td><td class="n">${LN.embed_row_cos.mean.toFixed(4)}</td></tr>
           <tr><td>output head, same token</td><td class="n">${LN.head_row_cos.mean.toFixed(4)}</td></tr>
