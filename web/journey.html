@@ -380,10 +380,10 @@ const S = {};
       const m0 = WL.models[0], m1 = WL.models.at(-1), flat = m1.rows.find(x => x.batch === 8);
       body += `<div class="claim" id="t-wall"><h3>“Your GPU is not computing. It is waiting.” <a href="https://sugeerth.github.io/blog/memory-wall/" target="_blank" rel="noopener">post ↗</a></h3>
         <blockquote>At batch 1, generating a token does about one operation per byte of weights read, so decoding waits on memory and uses a small share of the arithmetic.</blockquote>
-        <span class="verdict">${flat && flat.ms < 2 * m1.rows[0].ms ? "Holds on this CPU too" : "Does not hold here"}</span>
+        <span class="verdict">${m1.rows[0].share_of_peak < 0.1 ? "Holds on this CPU too" : "Does not hold here"}</span>
         <div class="two"><div>
-          <div class="kpis"><div><b>${P(m1.rows[0].share_of_peak)}</b><span>of this CPU's measured matmul throughput (${WL.peak_gflops} GFLOP/s) used by ${esc(short(m1.model))} at batch 1 <span class="tag m">measured</span></span></div><div><b>${m1.gb_per_s_batch1}</b><span>GB/s of weights read per decode step at batch 1</span></div>${flat ? `<div><b>${(flat.ms / m1.rows[0].ms).toFixed(2)}×</b><span>the time for 8 tokens at once instead of 1</span></div>` : ""}</div>
-          <p>One decode step, with a 128-token cache, timed at batch sizes 1 to 64. While memory is the limit, more sequences cost almost nothing extra. Time per step rises once arithmetic takes over.</p>
+          <div class="kpis"><div><b>${P(m1.rows[0].share_of_peak)}</b><span>of this CPU's measured matmul throughput (${WL.peak_gflops} GFLOP/s) used by ${esc(short(m1.model))} at batch 1 <span class="tag m">measured</span></span></div><div><b>${m1.gb_per_s_batch1}</b><span>GB/s of weights read per decode step at batch 1</span></div>${(() => { const z = m1.rows.at(-1); return `<div><b>${(z.tokens_per_s / m1.rows[0].tokens_per_s).toFixed(1)}×</b><span>the tokens per second with ${z.batch} sequences at once, for ${(z.ms / m1.rows[0].ms).toFixed(1)}× the time per step</span></div>`; })()}</div>
+          <p>One decode step with a 128-token cache, timed at batch sizes 1 to 64. Every weight is read once per step however many sequences share it, so extra sequences come cheap: time per step grows much more slowly than the batch. At batch 1 the arithmetic units sit mostly idle. At batch 64 they are still under ${Math.ceil(100 * Math.max(...WL.models.map(m => m.rows.at(-1).share_of_peak)) / 10) * 10}% busy.</p>
         </div><div>${fig("f-wall")}<div class="lg">${WL.models.map((m, i) => `<span style="--c:${i ? "var(--blue)" : "var(--mut)"}">${esc(short(m.model))}</span>`).join("")}</div></div></div></div>`;
     }
     html += sec("tested", "Your claims, tested on real models", body);

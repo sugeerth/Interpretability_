@@ -20,6 +20,10 @@ for Prism, and what (if anything) was done about it. Entries are added by the sc
   per-prompt acceptance varies from 39.1% to 93.8%, which costs more. Averaging tokens per step per prompt instead of
   pooling made long drafts appear to beat the ceiling; that was an artefact and is not reported. Draft/target cost on
   this CPU 0.39; best k = 1, 1.18× by the post's formula (measured).
+- *Memory wall*. One decode step (128-token cache) on this 4-thread CPU, measured matmul peak 434 GFLOP/s:
+  Qwen2.5-1.5B-Instruct uses 4.0% of it at batch 1 (0.5B: 3.3%); 64 sequences at once take 5.2× the time of one for
+  12.4× the tokens per second, and still use under half the peak (measured). A first run collided with a second copy
+  of itself and was discarded.
 
 **Qwen3.5-35B-A3B vs Qwen4-35B-A3B from raw weights** (`scripts/build_qwen35b.py`, `qwen35b_routers.py`,
 `web/bundles/qwen35b.json`; 23.6 GB streamed per model, nothing run; all read).
