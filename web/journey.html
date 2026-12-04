@@ -89,6 +89,19 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:14px;margin:12px 0}
 .kpis div b{display:block;font-size:26px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
 .kpis div span{font-size:13.5px;color:var(--mut)}
+.lane{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:18px;padding:18px 0;border-top:1px solid var(--line)}
+.lane>div:first-child h3{font-size:16px}
+.ow .nums{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0 8px}
+.ow .nums div{flex:1 1 9em}
+.ow .nums b{display:block;font-size:22px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.15}
+.ow .nums span{font-size:13px;color:var(--mut)}
+.ow h3 a{color:inherit;text-decoration:none}.ow h3 a:hover{text-decoration:underline}
+.ow .src{font-size:12.5px;color:var(--mut);overflow-wrap:anywhere;margin-top:6px}
+.tag.k{background:color-mix(in srgb,var(--yel) 45%,transparent);color:var(--ink)}
+.meet{border-left:3px solid var(--yel);padding:2px 0 2px 12px}
+.meet b{font-size:14px}
+.meet p{font-size:14.5px;margin:4px 0 0}
+@media(max-width:900px){.lane{grid-template-columns:minmax(0,1fr);gap:8px}}
 .note{font-size:14px;color:var(--mut);border-left:3px solid var(--line);padding-left:10px;margin-top:10px;max-width:72ch}
 footer{color:var(--mut);font-size:14px}
 @media(max-width:900px){.head,.two,.two.even{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}.route::before{display:none}}
@@ -128,7 +141,7 @@ function bars(rows, fmt, max) { const mx = max || Math.max(...rows.map(r => Math
 
 const S = {};
 (async () => {
-  const [J, R, HI, AM, AMB] = await Promise.all(["journey", "raw_big", "heads_ica", "agent_map", "agent_map_big"].map(load)); const AM7 = null;
+  const [J, R, HI, AM, AMB, OW] = await Promise.all(["journey", "raw_big", "heads_ica", "agent_map", "agent_map_big", "own_work"].map(load)); const AM7 = null;
   if (!J) { $("#main").innerHTML = `<div class="band"><div class="wrap"><p>The journey run (web/bundles/journey.json) is not available.</p></div></div>`; return; }
   Object.assign(S, { J, R, HI, AM, AMB, AM7 });
   const F = J.forward, P = J.prediction, A = J.agent, RL = J.rl, WA = J.weights_after, RW = J.raw, cfg = RW.config;
@@ -139,7 +152,7 @@ const S = {};
     ["bytes", "Bytes", fmtB(RW.file_bytes)], ["tensors", "Matrices", fmtP(RW.params)], ["forward", "Forward pass", F.max_abs_diff.toExponential(0)],
     ["prediction", "The word", pct(F.top5[0].p)], ["heads", "Heads", HI ? HI.models.length + " models" : "–"], ["directions", "Directions", HI ? "ICA" : "–"],
     ["agent", "Agent", A.tool.replace("_", " ")], ["rl", "RL", pct(RL.checkpoints[0].accuracy, 1) + " → " + pct(RL.checkpoints.at(-1).accuracy, 1)], ["after", "Back to weights", (100 * WA.mean_relative).toFixed(2) + "%"]];
-  $("#nav").innerHTML = ST.map(s => `<a href="#${s[0]}" data-k="${s[0]}">${s[1]}</a>`).join("") + (R ? `<a href="#bigger" data-k="bigger">Bigger models</a>` : "");
+  $("#nav").innerHTML = ST.map(s => `<a href="#${s[0]}" data-k="${s[0]}">${s[1]}</a>`).join("") + (R ? `<a href="#bigger" data-k="bigger">Bigger models</a>` : "") + (OW ? `<a href="#yours" data-k="yours">Your other work</a>` : "");
   const lensP = P.lens.map(d => d.p_target);
   const mini = {
     bytes: (W, H) => RW.example.bytes_hex.split(" ").slice(0, 8).map((b, i) => `<text x="${(i % 4) * W / 4 + W / 8}" y="${i < 4 ? 24 : 48}" text-anchor="middle" class="mono" style="font-family:JetBrains Mono,monospace;font-size:12px">${b}</text>`).join(""),
@@ -284,7 +297,31 @@ const S = {};
       <div><h3>Largest single gain, before attention</h3><div class="fig" id="f-big2" style="min-height:260px"></div></div></div>
       <p class="note">Depth is shown as a share of each model's layers. PR: participation ratio of the mid-depth key projection's singular values.</p>`);
   }
+
+  if (OW) {
+    const KIND = { stored: ["measured", "m", "a stored run in the repository or a real training run"], simulated: ["simulated", "", "a seeded simulation"], derived: ["derived", "r", "worked out from a formula or datasheet"], readme: ["README only", "k", "stated in the README; no stored result file"] };
+    const LANE = [["bytes", "Bytes cost time", "Reading the weights is the bottleneck of every token."], ["tensors", "Making the matrices", "Training runs that produce weights like the ones above."], ["prediction", "Serving the word", "Getting the next token out fast, and many of them."], ["rl", "Preference tuning and RL", "Changing the weights with rewards and preferences."], ["agent", "Agents", "When the model acts over many steps."]];
+    const NAME = Object.fromEntries(ST.map(x => [x[0], x[1]]));
+    S.owk = "all";
+    const card = it => `<div class="card ow" data-kind="${it.kind}"><h3><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.title)} ↗</a></h3><span class="tag ${KIND[it.kind][1]}">${KIND[it.kind][0]}</span>
+      <div class="nums">${it.nums.map(n => `<div><b>${esc(n[0])}</b><span>${esc(n[1])}</span></div>`).join("")}</div>
+      <p style="font-size:14.5px;margin:0">${esc(it.what)}</p>${it.caveat ? `<p class="note" style="margin-top:8px">${esc(it.caveat)}</p>` : ""}
+      <div class="src">source: <span class="mono" style="font-size:12.5px">${esc(it.where)}</span>${it.demo ? ` · <a href="${esc(it.demo)}" target="_blank" rel="noopener">live demo</a>` : ""}</div></div>`;
+    const counts = Object.fromEntries(Object.keys(KIND).map(k => [k, OW.items.filter(i => i.kind === k).length]));
+    html += sec("yours", "The same route, through your other work",
+      `<p>${OW.items.length} results from your public repositories and posts, placed at the stop they belong to. Each says how its number was obtained; only the <span class="tag m">measured</span> ones come from a stored run, the rest are simulations, derivations, or a README line. Nothing here was re-run.</p>
+      <h3 style="margin-top:18px">Where they meet this page</h3>
+      <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr));margin-bottom:22px">${OW.links.map(l => `<div class="meet"><b>${esc(l.a)} ↔ ${esc(l.b)}</b><p>${esc(l.text)}</p><p style="font-size:13px"><a href="#${l.stage}">${esc(NAME[l.stage] || l.stage)} on this page ↑</a></p></div>`).join("")}</div>
+      <div class="ctl"><div class="seg" id="ow-kind"><button class="on" data-k="all">All ${OW.items.length}</button>${Object.keys(KIND).filter(k => counts[k]).map(k => `<button data-k="${k}">${KIND[k][0]} ${counts[k]}</button>`).join("")}</div><span class="mut" id="ow-kind-note" style="font-size:14px"></span></div>
+      ${LANE.filter(([k]) => OW.items.some(i => i.stage === k)).map(([k, t, d]) => `<div class="lane" id="yours-${k}"><div><h3>${t}</h3><p class="mut" style="font-size:14px;margin:0 0 6px">${d}</p><a href="#${k}" style="font-size:13.5px">${esc(NAME[k])} on this page ↑</a></div><div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${OW.items.filter(i => i.stage === k).map(card).join("")}</div></div>`).join("")}
+      <p class="note">Also on the route, without stored numbers yet: ${OW.also.map(a => `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a> (${esc(a.what)})`).join("; ")}.</p>`);
+  }
   $("#main").innerHTML = html;
+  if (OW) {
+    const NAME2 = { bytes: "bytes", tensors: "tensors", prediction: "prediction", rl: "rl", agent: "agent" };
+    Object.keys(NAME2).forEach(k => { const el = document.querySelector(`#${k} .wrap`), its = OW.items.filter(i => i.stage === k); if (el && its.length) el.insertAdjacentHTML("beforeend", `<p class="note">Your work at this stop: ${its.map(i => `<a href="#yours-${k}">${esc(i.title)}</a>`).join(" · ")}</p>`); });
+    $("#ow-kind").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.owk = b.dataset.k; $("#ow-kind").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); document.querySelectorAll(".ow").forEach(c => c.style.display = S.owk === "all" || c.dataset.kind === S.owk ? "" : "none"); document.querySelectorAll(".lane").forEach(l => l.style.display = [...l.querySelectorAll(".ow")].some(c => c.style.display !== "none") ? "" : "none"); const K = { stored: "a stored run in the repository or a real training run", simulated: "a seeded simulation", derived: "worked out from a formula or datasheet", readme: "stated in the README; no stored result file" }; $("#ow-kind-note").textContent = K[S.owk] || ""; };
+  }
   $("#foot").innerHTML = `<p>Runs: <code>scripts/build_journey.py</code>, <code>build_heads_ica.py</code>, <code>build_raw_big.py</code>, <code>build_agent_map.py</code> in <a href="https://github.com/sugeerth/Interpretability_">Prism</a>; data in <code>web/bundles/</code>. Built ${esc(J.date)}. <a href="./#map">Open the full Prism app</a>.</p>`;
 
   // charts

@@ -165,3 +165,17 @@ def test_newest_dec04_consistent():
     u = d["ubtree"]
     assert len(u["input_share"]) == len(u["target_layers"]) and abs(sum(u["input_share"]) - 1) < 1e-3
     assert all(lo <= s <= hi for s, (lo, hi) in zip(u["input_share"], u["ci95"]))
+
+
+def test_own_work_consistent():
+    d = json.loads((B / "own_work.json").read_text())
+    stages = {"bytes", "tensors", "forward", "prediction", "heads", "directions", "agent", "rl", "after"}
+    for it in d["items"]:
+        assert it["stage"] in stages and it["url"].startswith("https://") and it["kind"] in {"stored", "simulated", "derived", "readme"}
+        assert it["nums"] and all(len(n) == 2 for n in it["nums"])
+    j = json.loads((B / "journey.json").read_text())
+    a, z = j["rl"]["checkpoints"][0], j["rl"]["checkpoints"][-1]
+    rl = next(x["text"] for x in d["links"] if x["b"] == "agentic-post-training")
+    assert f"{100 * a['accuracy']:.1f}% → {100 * z['accuracy']:.1f}%" in rl and f"{z['fixed']} fixed, {z['broken']} broken" in rl
+    fw = next(x["text"] for x in d["links"] if x["b"] == "dpo_explain")
+    assert f"{j['forward']['max_abs_diff']:.1e}".replace("e-05", "e-5") in fw
