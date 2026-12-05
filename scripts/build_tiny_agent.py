@@ -31,12 +31,17 @@ from prism.tiny.model import CHARS, PL, TinyGPT        # noqa: E402
 V2 = bool(os.environ.get("TINY_V2"))     # world v2: generated names and companies in training (see world.RICH)
 W.RICH = V2
 CK = ROOT / (".prism/tiny2" if V2 else ".prism/tiny"); CK.mkdir(parents=True, exist_ok=True)
-OUT = ROOT / "web/bundles/tiny_agent.json"
+OUT = Path(os.environ.get("TINY_OUT", ROOT / "web/bundles/tiny_agent.json"))
+OUT.parent.mkdir(parents=True, exist_ok=True)
+DEV = "cuda" if torch.cuda.is_available() else "cpu"
 torch.set_num_threads(4)
 TEST = W.dataset(600, 1001, "test")
 HELD = W.dataset(300, 1002, "held")
 TRAVEL = [W.make_email(random.Random(2000 + i), "test", version=2, force="travel") for i in range(300)]
 QUICK = TEST[:200]
+SMOKE = bool(os.environ.get("TINY_SMOKE"))          # caps every stage at a few steps on a few emails, to test a job end to end
+if SMOKE:
+    TEST, HELD, TRAVEL, QUICK = TEST[:30], HELD[:20], TRAVEL[:20], TEST[:20]
 
 
 def save(key, val):
@@ -85,15 +90,22 @@ def quick_rl(m):
 
 
 def load(name):
-    m = TinyGPT(); m.load_state_dict(torch.load(CK / f"{name}.pt")); m.eval()
+    sd = torch.load(CK / f"{name}.pt", map_location=DEV)
+    cfg = json.loads((CK / f"{name}.cfg.json").read_text()) if (CK / f"{name}.cfg.json").exists() else {}
+    m = TinyGPT(**cfg).to(DEV); m.load_state_dict(sd); m.eval()
     return m
 
 
-def stage_sft(labels, name, steps=6000, lm=0.1, cold=0, abstain=False):
+def store(m, name):
+    torch.save(m.state_dict(), CK / f"{name}.pt"); (CK / f"{name}.cfg.json").write_text(json.dumps(m.cfg))
+
+
+def stage_sft(labels, name, steps=6000, lm=0.1, cold=0, abstain=False, size=None, key=None):
     """cold: how many trap emails get hand-checked (true) labels instead of the teacher's (a cold-start set).
     abstain: the teacher skips emails where its rule sees two candidates or a negation (it can tell; it cannot resolve)."""
+    steps = 60 if SMOKE else steps
     torch.manual_seed(0)
-    m = TinyGPT()
+    m = TinyGPT(**(size or {})).to(DEV)
     emails = W.dataset(12000, 7, "train")
     fixed = [e for e in emails if e["hard"]][:cold]
     for e in fixed:
@@ -104,21 +116,28 @@ def stage_sft(labels, name, steps=6000, lm=0.1, cold=0, abstain=False):
     data = T.pairs(emails, labels)
     t0 = time.time()
     curve = T.supervised(m, data, steps=steps, log=log, every=500, evalfn=quick, lm=lm)
-    torch.save(m.state_dict(), CK / f"{name}.pt")
-    save(name, dict(curve=curve, pairs=len(data), emails=len(emails), steps=steps, batch=48, lm_weight=lm, cold=cold, abstain=abstain, minutes=round((time.time() - t0) / 60, 1),
-                    params=m.n_params(), cfg=m.cfg))
+    store(m, name)
+    row = dict(curve=curve, pairs=len(data), emails=len(emails), steps=steps, batch=48, lm_weight=lm, cold=cold, abstain=abstain, minutes=round((time.time() - t0) / 60, 1),
+                    params=m.n_params(), cfg=m.cfg, device=DEV)
+    if key is not False:
+        save(key or name, row)
+    return row
 
 
-def stage_rl(src="sft", name="rl", iters=400, version=1, eval_every=25, evalfn=quick_rl, G=8, beta=0.02, exact=False, B=24):
-    torch.manual_seed(0)
+def stage_rl(src="sft", name="rl", iters=400, version=1, eval_every=25, evalfn=quick_rl, G=8, beta=0.02, exact=False, B=24, seed=0, key=None):
+    iters, eval_every = (2, 1) if SMOKE else (iters, eval_every)
+    torch.manual_seed(seed)
     m = load(src)
     mk = lambda rng, B: [W.make_email(rng, "train", version=version) for _ in range(B)]
     t0 = time.time()
     start = evalfn(m)
-    curve = T.reinforce(m, mk, iters=iters, B=B, G=G, lr=3e-4, beta=beta, log=log, every=eval_every, evalfn=evalfn, exact=exact)
+    curve = T.reinforce(m, mk, iters=iters, B=B, G=G, lr=3e-4, beta=beta, log=log, every=eval_every, evalfn=evalfn, exact=exact, seed=seed)
     curve.insert(0, dict(iter=0, **start))
-    torch.save(m.state_dict(), CK / f"{name}.pt")
-    save(name, dict(curve=curve, iters=iters, B=B, G=G, lr=3e-4, beta=beta, exact=exact, minutes=round((time.time() - t0) / 60, 1), src=src))
+    store(m, name)
+    row = dict(curve=curve, iters=iters, B=B, G=G, lr=3e-4, beta=beta, exact=exact, seed=seed, minutes=round((time.time() - t0) / 60, 1), src=src, device=DEV)
+    if key is not False:
+        save(key or name, row)
+    return row
 
 
 ABLATIONS = dict(rl_g4=dict(G=4), rl_g16=dict(G=16), rl_beta0=dict(beta=0.0), rl_beta02=dict(beta=0.2), rl_exact=dict(exact=True))
@@ -130,6 +149,47 @@ def stage_ablations(iters=150):
         stage_rl("sft", name, iters=iters, eval_every=25, **kw)
 
 
+SEEDS = (0, 1, 2)
+SETTINGS = dict(g4=dict(G=4), g8=dict(G=8), g16=dict(G=16), beta0=dict(beta=0.0), beta02=dict(beta=0.2), exact=dict(exact=True))
+
+
+def _summ(row):
+    ev = [r for r in row["curve"] if r.get("hard") is not None]
+    sig = [r["useful_groups"] for r in row["curve"] if "useful_groups" in r]
+    return dict(seed=row["seed"], start=dict(episode=ev[0]["episode"], hard=ev[0]["hard"]), end=dict(episode=ev[-1]["episode"], hard=ev[-1]["hard"]),
+                hard_curve=[[r["iter"], r["hard"]] for r in ev], signal=round(sum(sig) / max(1, len(sig)), 4), minutes=row["minutes"])
+
+
+def stage_seeds(iters=200):
+    """Every RL setting from the same start, three seeds each: how much of each difference is noise."""
+    out = {}
+    for k, kw in SETTINGS.items():
+        out[k] = [_summ(stage_rl("sft", f"seed_{k}_{s}", iters=iters, eval_every=25, evalfn=quick, seed=s, key=False, **kw)) for s in SEEDS]
+        log({k: [r["end"] for r in out[k]]})
+        save("seeds", dict(settings=out, iters=iters, seeds=list(SEEDS)))
+    zero = [_summ(stage_rl("sft_abstain", f"zero_{s}", iters=400, eval_every=25, evalfn=quick, seed=s, G=16, key=False)) for s in SEEDS]
+    save("seeds", dict(settings=out, iters=iters, seeds=list(SEEDS), zero=zero))
+
+
+SIZES = dict(xs=dict(n_layer=2, n_head=2, d=64), s=dict(n_layer=4, n_head=4, d=128), m=dict(n_layer=6, n_head=8, d=256), l=dict(n_layer=8, n_head=8, d=384))
+
+
+def stage_sizes(sft_steps=4000, rl_iters=300):
+    """The same recipe at four sizes: imitation (abstaining teacher + 200 hand-checked), then RL with groups of 16."""
+    out = {}
+    for tag, cfg in SIZES.items():
+        sft = stage_sft("teacher", f"size_{tag}", steps=sft_steps, cold=200, abstain=True, size=cfg, key=False)
+        a = load(f"size_{tag}"); ea = dict(test=T.evaluate(a, TEST), held=T.evaluate(a, HELD))
+        rl = stage_rl(f"size_{tag}", f"size_{tag}_rl", iters=rl_iters, eval_every=50, evalfn=quick, G=16, key=False)
+        b = load(f"size_{tag}_rl"); eb = dict(test=T.evaluate(b, TEST), held=T.evaluate(b, HELD))
+        out[tag] = dict(cfg=cfg, params=sft["params"], sft_minutes=sft["minutes"], rl_minutes=rl["minutes"], sft_curve=sft["curve"],
+                        rl_hard=[[r["iter"], r["hard"]] for r in rl["curve"] if r.get("hard") is not None],
+                        before={k: dict(episode=v["episode"], by_kind=v["by_kind"], actions=v["actions"]) for k, v in ea.items()},
+                        after={k: dict(episode=v["episode"], by_kind=v["by_kind"], actions=v["actions"]) for k, v in eb.items()})
+        log({tag: dict(params=sft["params"], before=ea["test"]["episode"], after=eb["test"]["episode"], held=eb["held"]["episode"])})
+        save("sizes", out)
+
+
 def both(m):
     a = T.evaluate(m, QUICK)["episode"]; b = T.evaluate(m, TRAVEL[:150])["episode"]
     return dict(old=a, travel=b)
@@ -138,16 +198,16 @@ def both(m):
 def stage_retrain():
     """Teach the trained agent a fourth subagent (travel) and measure what it forgets."""
     rng = random.Random(11)
-    new = [W.make_email(rng, "train", version=2, force="travel") for _ in range(3000)]
+    new = [W.make_email(rng, "train", version=2, force="travel") for _ in range(60 if SMOKE else 3000)]
     new_pairs = T.pairs(new, "teacher")
     out = {"before": both(load("rl"))}
     # (a) naive: train on the new emails only
     torch.manual_seed(0); m = load("rl")
-    out["naive_curve"] = T.supervised(m, new_pairs, steps=400, lr=5e-4, log=log, every=50, evalfn=both)
+    out["naive_curve"] = T.supervised(m, new_pairs, steps=(60 if SMOKE else 400), lr=5e-4, log=log, every=50, evalfn=both)
     torch.save(m.state_dict(), CK / "retrain_naive.pt")
     # (b) with replay: half the batch is old emails answered by the RL model itself (its own outputs, not the teacher's)
     torch.manual_seed(0); src = load("rl")
-    old = W.dataset(3000, 12, "train")
+    old = W.dataset(60 if SMOKE else 3000, 12, "train")
     _, called, acts = T.run_agent(src, old)
     replay = []
     for e, c, a in zip(old, called, acts):
@@ -155,7 +215,7 @@ def stage_retrain():
         replay += [(W.sub_prompt(e, s), W.sub_answer(a[s])) for s in c if a.get(s)]
     m = load("rl")
     mix = new_pairs + random.Random(0).sample(replay, min(len(replay), len(new_pairs)))
-    out["replay_curve"] = T.supervised(m, mix, steps=400, lr=5e-4, log=log, every=50, evalfn=both)
+    out["replay_curve"] = T.supervised(m, mix, steps=(60 if SMOKE else 400), lr=5e-4, log=log, every=50, evalfn=both)
     torch.save(m.state_dict(), CK / "retrain_replay.pt")
     out["replay_pairs"] = len(mix); out["new_pairs"] = len(new_pairs)
     save("retrain", out)
@@ -234,7 +294,7 @@ def stage_heads():
 def quantise(m):
     """Per-row int8 weights (one scale per output row); vectors stay float."""
     blobs, meta, qsd, off = [], {}, {}, 0
-    for k, v in ((k, v.float()) for k, v in m.state_dict().items()):
+    for k, v in ((k, v.float().cpu()) for k, v in m.state_dict().items()):
         if v.dim() == 2:
             sc = v.abs().amax(1, keepdim=True).clamp(min=1e-8) / 127
             iv = (v / sc).round().clamp(-127, 127).to(torch.int8)
@@ -244,7 +304,7 @@ def quantise(m):
         else:
             meta[k] = dict(shape=list(v.shape), f32=[float("%.6g" % x) for x in v.flatten()])
             qsd[k] = torch.tensor(meta[k]["f32"]).view(meta[k]["shape"])
-    q = TinyGPT(**m.cfg); q.load_state_dict(qsd); q.eval()
+    q = TinyGPT(**m.cfg).to(DEV); q.load_state_dict({k: v.to(DEV) for k, v in qsd.items()}); q.eval()
     return q, meta, b"".join(blobs)
 
 
@@ -271,5 +331,6 @@ if __name__ == "__main__":
              sft=lambda: stage_sft("teacher", "sft", steps=4000, cold=200, abstain=True),
              oracle=lambda: stage_sft("truth", "oracle", steps=4000), rl=stage_rl,
              rl_pure=lambda: stage_rl("sft_pure", "rl_pure", iters=40, eval_every=10), probe=stage_probe, ablations=stage_ablations,
-             rl_zero=lambda: stage_rl("sft_abstain", "rl_zero", iters=400),
+             rl_zero=lambda: stage_rl("sft_abstain", "rl_zero", iters=400), seeds=stage_seeds, sizes=stage_sizes,
+             rl_big=lambda: stage_rl("sft", "rl", iters=800, G=16),
              retrain=stage_retrain, final=stage_final, heads=stage_heads, export=stage_export)[st]()

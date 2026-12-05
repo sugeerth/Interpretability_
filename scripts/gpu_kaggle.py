@@ -24,7 +24,7 @@ HEAD = r'''
 import base64, io, json, os, subprocess, sys, tarfile, time
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "transformers==5.23.0", "accelerate", "safetensors", "huggingface_hub"], check=False)
 tarfile.open(fileobj=io.BytesIO(base64.b64decode(SRC)), mode="r:gz").extractall("/kaggle/working/prism_src")
-sys.path.insert(0, "/kaggle/working/prism_src")
+sys.path.insert(0, "/kaggle/working/prism_src"); sys.path.insert(0, "/kaggle/working/prism_src/scripts")
 os.environ.setdefault("PRISM_DEVICE_MAP", "auto")
 import torch
 print("GPUS", torch.cuda.device_count(), [torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())], flush=True)
@@ -48,6 +48,8 @@ def src_b64():
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as t:
         t.add(ROOT / "prism", arcname="prism", filter=lambda x: None if "__pycache__" in x.name else x)
+        for f in ("build_tiny_agent.py",):                     # pipeline scripts a job can import (sys.path has scripts/)
+            t.add(ROOT / "scripts" / f, arcname=f"scripts/{f}")
     return base64.b64encode(buf.getvalue()).decode()
 
 

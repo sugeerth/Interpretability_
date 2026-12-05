@@ -49,6 +49,8 @@ def _batch(batch, lm=0.0):
 
 
 def answer_logprobs(model, x, m, start=0):
+    dev = model.tok.weight.device
+    x, m = x.to(dev), m.to(dev)
     logits = model(x[:, :-1], start=start)
     lp = torch.log_softmax(logits.float(), -1).gather(-1, x[:, 1:, None])[..., 0]
     return lp * m
@@ -69,7 +71,7 @@ def supervised(model, data, steps=2000, bs=48, lr=2e-3, seed=0, log=None, every=
     model.train()
     for step in range(1, steps + 1):
         x, m, c = _batch(rng.sample(data, bs), lm)
-        loss = -(answer_logprobs(model, x, m, c).sum() / m.sum())
+        loss = -(answer_logprobs(model, x, m, c).sum() / m.sum().to(model.tok.weight.device))
         opt.zero_grad(); loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         opt.step(); sched.step()
@@ -123,9 +125,10 @@ def reinforce(model, make_emails, iters=200, B=24, G=8, lr=3e-4, beta=0.02, seed
     """exact=True: reward 1 or 0 only (no partial credit for getting some fields of an action right)."""
     """GRPO against the world's grader. Each iteration: B emails; for the lead prompt and for each subagent the email
     needs, sample G answers; reward = grader score; advantage = reward minus its group's mean, over the group's std."""
-    ref = TinyGPT(**model.cfg); ref.load_state_dict(model.state_dict()); ref.eval()
+    ref = TinyGPT(**model.cfg).to(model.tok.weight.device); ref.load_state_dict(model.state_dict()); ref.eval()
     opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=0.0, betas=(0.9, 0.98))
     rng = random.Random(seed)
+    torch.manual_seed(seed)
     curve = []
     for it in range(1, iters + 1):
         t0 = time.time()
@@ -153,7 +156,8 @@ def reinforce(model, make_emails, iters=200, B=24, G=8, lr=3e-4, beta=0.02, seed
         if keep.any():
             idx = keep.nonzero()[:, 0].tolist()
             x, m, c = _batch([(flat[i], outs[i]) for i in idx])
-            a = adv[idx]
+            m = m.to(model.tok.weight.device)
+            a = adv[idx].to(model.tok.weight.device)
             lp = answer_logprobs(model, x, m, c)
             with torch.no_grad():
                 lr_ = answer_logprobs(ref, x, m, c)

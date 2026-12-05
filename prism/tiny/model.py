@@ -52,7 +52,7 @@ class Block(nn.Module):
         self.attn = att.detach() if keep_attn else None
         y = att @ v                                                # B, h, T, dh
         if head_mask is not None:
-            y = y * head_mask.view(1, -1, 1, 1)
+            y = y * head_mask.to(y.device).view(1, -1, 1, 1)
         x = x + self.proj(y.transpose(1, 2).reshape(B, T, D))
         return x + self.down(F.gelu(self.up(self.ln2(x))))
 
@@ -86,12 +86,13 @@ class TinyGPT(nn.Module):
         if len(prompts) > 256:
             return [t for i in range(0, len(prompts), 256)
                     for t in self.generate(prompts[i:i + 256], max_new, temperature, stop, head_mask)]
-        x = torch.tensor([pad_prompt(p) for p in prompts])
+        dev = self.tok.weight.device
+        x = torch.tensor([pad_prompt(p) for p in prompts], device=dev)
         L = PL
         caches = [dict() for _ in self.blocks]
         logits = self(x, caches, 0, head_mask)[:, -1]
-        out = torch.zeros(len(prompts), 0, dtype=torch.long)
-        done = torch.zeros(len(prompts), dtype=torch.bool)
+        out = torch.zeros(len(prompts), 0, dtype=torch.long, device=dev)
+        done = torch.zeros(len(prompts), dtype=torch.bool, device=dev)
         sid = STOI[stop]
         for t in range(max_new):
             if temperature > 0:
