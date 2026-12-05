@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Tiny Agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE an engineer showing a small working thing: plain words, every number from a stored run
+   IDEA the whole loop of agent training at a size you can hold: a world with a grader, a lead agent and subagents,
+        imitation, reinforcement, retraining, and the inside of the network, all of it running in this page
+   COLOUR white ground, ink, one working blue for the trained agent, red for the teacher's mistakes, yellow for the key figure
+   TYPE Manrope 800 display, Manrope text, JetBrains Mono for emails and actions
+   LAYOUT laptop: chart beside text; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1317);--ink:light-dark(#101418,#e8ecf1);--mut:light-dark(#5b6573,#9aa4b2);--line:light-dark(#e3e7ec,#262d36);--cell:light-dark(#f3f5f8,#171d24);--blue:light-dark(#1f4fd1,#6d93ff);--red:light-dark(#d6452f,#ff7a63);--yel:#ffd84a;--yelink:#101418;--green:light-dark(#178a5b,#4cc995);--gray:light-dark(#8a94a3,#6b7584)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1200px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:800}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.015em;margin:0 0 10px;font-weight:800}
+h3{font-size:17px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+.mut{color:var(--mut)}
+.mono,code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13.5px}
+a{color:var(--blue)}
+nav.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.top .in{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-block:6px}
+nav.top a{flex:0 0 auto;text-decoration:none;color:var(--mut);font-weight:600;font-size:14px;padding:7px 11px;border-radius:7px;white-space:nowrap}
+nav.top a.on{color:var(--ink);background:var(--cell)}
+.head{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:end}
+.slab{background:var(--yel);color:var(--yelink);padding:18px 20px;border-radius:4px}
+.slab .big{font-size:clamp(40px,5vw,60px);font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.slab p{margin:6px 0 0;font-size:15px}
+section{border-top:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(20px,3vw,44px);align-items:start}
+.fig{position:relative;height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Manrope,system-ui,sans-serif;font-size:12.5px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+svg text.m{fill:var(--mut)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:14px;margin:12px 0}
+.kpis div b{display:block;font-size:26px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.kpis div span{font-size:13.5px;color:var(--mut)}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 7px;border-radius:4px;background:var(--cell);white-space:nowrap}
+.tag.m{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);margin-top:6px}
+.lg span::before{content:"";display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:5px;background:var(--c,var(--blue))}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{text-align:left;font-weight:600;color:var(--mut);font-size:13px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow-x:auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:600 14px Manrope,sans-serif;border:0;background:none;color:var(--mut);padding:8px 12px;min-height:38px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
+.note{font-size:14px;color:var(--mut);border-left:3px solid var(--line);padding-left:10px;margin-top:10px;max-width:72ch}
+.verdict{display:inline-block;font-weight:800;font-size:14px;padding:4px 10px;border-radius:5px;background:var(--ink);color:var(--bg);margin:2px 0 8px}
+/* the live demo */
+textarea{width:100%;min-height:150px;font:14px/1.5 "JetBrains Mono",monospace;color:var(--ink);background:var(--cell);border:1px solid var(--line);border-radius:8px;padding:12px;resize:vertical}
+button.go{font:700 15px Manrope,sans-serif;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:10px 18px;min-height:42px;cursor:pointer}
+button.go:disabled{opacity:.5}
+.flow{display:flex;flex-direction:column;gap:10px}
+.call{border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.call .who{font-size:12.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.call .out{font:600 16px "JetBrains Mono",monospace;margin-top:2px;overflow-wrap:anywhere}
+.call .out .c{border-radius:2px;cursor:help}
+.call.sub{margin-left:22px;border-left:3px solid var(--blue)}
+.state{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:4px}
+.state div{background:var(--cell);border-radius:6px;padding:8px 10px;font-size:13.5px}
+.state b{display:block;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.email{font:13.5px/1.65 "JetBrains Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--cell);border-radius:8px;padding:12px}
+.email span{border-radius:2px}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.ex button{font:600 13px Manrope,sans-serif;border:1px solid var(--line);background:none;color:var(--ink);border-radius:999px;padding:6px 11px;cursor:pointer;min-height:34px}
+.ex button.on{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+/* the loop diagram */
+.loop{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:stretch;margin:14px 0}
+.loop div{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px;position:relative}
+.loop div b{display:block;font-size:15px}
+.loop div code{display:block;margin-top:4px;font-size:12.5px;overflow-wrap:anywhere;color:var(--mut)}
+.loop div:not(:last-child)::after{content:"→";position:absolute;right:-12px;top:50%;transform:translate(50%,-50%);color:var(--mut);font-weight:800}
+.traps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.trap{border-left:3px solid var(--red);padding:2px 0 2px 12px;font-size:14.5px}
+.trap q{display:block;font-family:"JetBrains Mono",monospace;font-size:13px;margin:4px 0;quotes:none}
+.bars{display:flex;flex-direction:column;gap:5px}
+.bar{display:grid;grid-template-columns:minmax(80px,150px) minmax(0,1fr) 3.5em;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:12px;background:var(--cell);border-radius:3px;position:relative;overflow:hidden}
+.bar .t i{position:absolute;left:0;top:0;bottom:0;border-radius:3px}
+.bar .v{font-variant-numeric:tabular-nums;text-align:right}
+.grp{margin-bottom:10px}.grp h4{margin:8px 0 4px;font-size:14px}
+.hgrid{display:grid;gap:3px;margin:6px 0}
+.hgrid div{aspect-ratio:1.6;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.exrow{border-top:1px solid var(--line);padding:10px 0;font-size:14px;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr);gap:12px}
+.exrow .mono{font-size:12.5px;overflow-wrap:anywhere}
+.ok{color:var(--green);font-weight:700}.bad{color:var(--red);font-weight:700}
+.refs li{margin-bottom:8px;max-width:75ch}
+footer{color:var(--mut);font-size:14px}
+@media(max-width:900px){.head,.two{grid-template-columns:minmax(0,1fr)}.loop{grid-template-columns:minmax(0,1fr)}.loop div:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-10px;transform:translate(50%,50%)}.exrow{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.bar{grid-template-columns:minmax(70px,100px) minmax(0,1fr) 3.2em}.call.sub{margin-left:10px}}
+</style>
+</head>
+<body>
+<nav class="top"><div class="in band" style="padding-block:6px" id="nav"></div></nav>
+<header class="band"><div class="wrap">
+  <div class="head">
+    <div>
+      <h1>A tiny agent, built from nothing and trained in the open</h1>
+      <p class="mut" id="lede">Loading the runs…</p>
+    </div>
+    <div class="slab" id="slab"><div class="big">…</div><p>Loading…</p></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</div></header>
+<main id="main"></main>
+<footer class="band"><div class="wrap" id="foot"></div></footer>
+<script src="tiny_engine.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pct = (v, d = 0) => v == null ? "–" : (100 * v).toFixed(d) + "%";
+const BASE = (window.PRISM_BUNDLES || "bundles/");
+const KIND = { plain: "Plain emails", correction: "Correction", discount: "Discount", redirect: "Redirect", negation: "“No need to meet”" };
+const KINDS = ["plain", "correction", "discount", "redirect", "negation"];
+const SV = "http://www.w3.org/2000/svg";
+async function load(name) { if (window.PRISM_DATA && window.PRISM_DATA[name]) return window.PRISM_DATA[name]; try { const r = await fetch(BASE + name + ".json"); return r.ok ? await r.json() : null; } catch (e) { return null; } }
+
+// ---- a small line chart: series = [{name, color, pts:[[x,y]...], dash}] -------------------------------------------
+function lineChart(el, series, o = {}) {
+  const draw = () => {
+    const W = el.clientWidth || 600, H = el.clientHeight || 300, m = { l: 44, r: 14, t: 14, b: 30 };
+    const xs = series.flatMap(s => s.pts.map(p => p[0])), x0 = o.x0 ?? Math.min(...xs), x1 = o.x1 ?? Math.max(...xs);
+    const y0 = o.y0 ?? 0, y1 = o.y1 ?? 1;
+    const X = x => m.l + (x - x0) / (x1 - x0 || 1) * (W - m.l - m.r), Y = y => H - m.b - (y - y0) / (y1 - y0) * (H - m.t - m.b);
+    let s = "";
+    const yt = o.yticks || [0, .25, .5, .75, 1];
+    for (const t of yt) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--line)"/><text class="m" x="${m.l - 6}" y="${Y(t) + 4}" text-anchor="end">${o.yfmt ? o.yfmt(t) : pct(t)}</text>`;
+    for (const t of (o.xticks || [x0, x1])) s += `<text class="m" x="${X(t)}" y="${H - 8}" text-anchor="middle">${t}</text>`;
+    if (o.xlabel) s += `<text class="m" x="${W - m.r}" y="${H - m.b - 6}" text-anchor="end">${o.xlabel}</text>`;
+    for (const h of (o.hlines || [])) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(h.y)}" y2="${Y(h.y)}" stroke="${h.color}" stroke-dasharray="4 4" stroke-width="1.5"/><text x="${W - m.r}" y="${Y(h.y) - 5}" text-anchor="end" style="fill:${h.color}">${esc(h.label)}</text>`;
+    for (const se of series) {
+      const d = se.pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");
+      s += `<path d="${d}" fill="none" stroke="${se.color}" stroke-width="${se.w || 2.2}" ${se.dash ? `stroke-dasharray="${se.dash}"` : ""} stroke-linejoin="round"/>`;
+      if (se.dots) for (const p of se.pts) s += `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="2.8" fill="${se.color}"/>`;
+    }
+    el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label || "chart")}">${s}</svg>`;
+  };
+  draw(); new ResizeObserver(draw).observe(el);
+}
+const legend = items => `<div class="lg">${items.map(([n, c, dash]) => `<span style="--c:${c}">${esc(n)}</span>`).join("")}</div>`;
+const bars = (rows, max = 1) => `<div class="bars">${rows.map(([n, v, c]) => `<div class="bar"><span>${esc(n)}</span><div class="t"><i style="width:${Math.max(0, 100 * v / max)}%;background:${c || "var(--blue)"}"></i></div><span class="v">${pct(v)}</span></div>`).join("")}</div>`;
+
+(async () => {
+  const D = await load("tiny_agent");
+  if (!D || !D.final) { $("#lede").textContent = "The tiny agent's results are not in this build."; return; }
+  const F = D.final, S = D.sft, RL = D.rl, OR = D.oracle, RT = D.retrain, RR = D.retrain_rl, BL = D.baselines, HD = D.heads, EX = D.export;
+  const P = S.params, rlT = F.rl.test, sfT = F.sft.test;
+  const sections = [["try", "Try it"], ["world", "The world"], ["imitate", "1 · Imitate"], ["reinforce", "2 · Reinforce (RL)"], ["copy", "Copy or memorise"], ["retrain", "3 · Retrain"], ["compare", "Next to real models"], ["inside", "Inside"], ["prior", "Prior work"]];
+  $("#nav").innerHTML = `<a href="#top" style="color:var(--ink);font-weight:800">Tiny agent</a>` + sections.map(([id, t]) => `<a href="#${id}">${t}</a>`).join("") + `<a href="journey.html">Journey ↗</a>`;
+  $("#lede").innerHTML = `A ${(P / 1e6).toFixed(2)}M-parameter transformer that reads characters, trained from random weights on one 4-core CPU. A <b>lead agent</b> reads an email and names the <b>subagents</b> to call; each subagent writes one action; a small world runs the actions and grades the result. It learns by imitating a flawed teacher, then by <b>reinforcement learning</b> against the grader, then learns a new subagent without forgetting the old ones. It runs in this page.`;
+  $("#slab").innerHTML = `<div class="big">${pct(sfT.episode)} → ${pct(rlT.episode)}</div><p>emails handled exactly right, before and after reinforcement learning (${rlT.n} fresh test emails; the teacher it imitated gets ${pct(F.teacher.test.episode)})</p>`;
+  const best = BL ? Object.entries(BL.models).sort((a, b) => b[1].episode - a[1].episode)[0] : null;
+  $("#kpis").innerHTML = [
+    [`${(P / 1e6).toFixed(2)}M`, "parameters (4 layers, 4 heads, width 128)"],
+    [`${(S.minutes + RL.minutes).toFixed(0)} min`, `of CPU training: ${S.minutes.toFixed(0)} imitating, ${RL.minutes.toFixed(0)} reinforcing`],
+    [pct(F.rl.held.episode), "right on emails whose names and companies it never saw"],
+    best ? [pct(best[1].episode), `${best[0].split("/").pop()} on the same emails, prompted with worked examples (${(best[1].params / 1e9).toFixed(1)}B parameters)`] : null,
+  ].filter(Boolean).map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
+
+  const main = $("#main");
+  const sec = (id, html) => { const s = document.createElement("section"); s.id = id; s.className = "band"; s.innerHTML = `<div class="wrap">${html}</div>`; main.appendChild(s); return s; };
+
+  // ---- try it --------------------------------------------------------------------------------------------------
+  const exs = [
+    ["Meeting + invoice", "Date: Mon\nFrom: Priya\nHope your week is going well. Can we meet Wednesday at 2pm? Acme sent a bill for $480, can you pay it?"],
+    ["Correction", "Date: Thu\nFrom: Leo\nCould we meet on Friday at 10am? Actually, Tuesday at 3:30pm works better for me."],
+    ["Discount", "Date: Tue\nFrom: Rosa\nThe invoice from Globex was $1,200, but after the discount you owe $950. Thanks for your patience."],
+    ["Redirect", "Date: Wed\nFrom: Omar\nPlease don't send this to Ana, send it to Zoe instead."],
+    ["No meeting", "Date: Fri\nFrom: Sara\nNo need to meet about this. Please pay the invoice from Hooli for $75."],
+    ["Newsletter", "Date: Sun\nFrom: Kira\nThis week's newsletter: five tips for better sleep."],
+    ["Tomorrow", "Date: Sat\nFrom: Hana\nAre you free tomorrow at noon for a call? Can you forward this to Clara?"],
+  ];
+  sec("try", `<h2>Try it: the agent runs here, in your browser</h2>
+    <p class="mut">Pick an email or write your own (English, one or two requests: a meeting, an invoice, a forward, or nothing). The lead agent answers first; each subagent it names then writes one action. Switch between the model that only imitated the teacher and the one trained with reinforcement learning. The weights are stored as 8-bit integers, ${Math.round(EX.models.rl.int8.length * 3 / 4 / 1024)} kB per model; on ${EX.models.rl.check.n} test emails the 8-bit copy scores ${pct(EX.models.rl.check.int8)} against ${pct(EX.models.rl.check.original)} for the original.</p>
+    <div class="two"><div>
+      <div class="ex" id="exs">${exs.map(([n], i) => `<button data-i="${i}">${esc(n)}</button>`).join("")}</div>
+      <textarea id="mail" spellcheck="false" aria-label="Email"></textarea>
+      <div class="ctl" style="margin-top:10px"><div class="seg" id="which"><button data-m="sft">Imitation only</button><button data-m="rl" class="on">After RL</button></div><button class="go" id="go">Run the agent</button><span class="mut" id="ms" style="font-size:13px"></span></div>
+      ${D.world_version !== 2 ? `<p class="note" style="margin:0 0 10px"><b>Known failures in this build, both measured:</b> names it never saw in training get swapped for memorised ones (try “Tomorrow”), and after RL it misreads a plain “Can we meet Wednesday at 2pm?”: in training that opening only ever started a correction, and RL learned the shortcut. A rebuild that fixes both is training.</p>` : ""}
+      <p class="mut" style="font-size:13.5px">The first line must be <code>Date: Mon</code>…<code>Sun</code> (it resolves “tomorrow”), the second <code>From: Name</code>. Hover a character of an action to see what the subagent was reading when it wrote it.</p>
+    </div><div><div class="flow" id="flow"><p class="mut">Press “Run the agent”.</p></div></div></div>`);
+  const nets = {};
+  const net = m => nets[m] || (nets[m] = TinyEngine.load(EX, m));
+  let which = "rl";
+  const mail = $("#mail"); mail.value = exs[0][1];
+  $("#exs").onclick = e => { const b = e.target.closest("button"); if (!b) return; mail.value = exs[+b.dataset.i][1]; document.querySelectorAll("#exs button").forEach(x => x.classList.toggle("on", x === b)); run(); };
+  $("#which").onclick = e => { const b = e.target.closest("button"); if (!b) return; which = b.dataset.m; document.querySelectorAll("#which button").forEach(x => x.classList.toggle("on", x === b)); run(); };
+  $("#go").onclick = () => run();
+  const SUBS = ["calendar", "finance", "forward", "travel"];
+  function heat(text, attn) {   // attention of the last layer, averaged over heads, onto the email characters
+    if (!attn) return esc(text);
+    const L = attn.length, a = attn[L - 1], n = text.length, w = new Float32Array(n);
+    for (const h of a) for (let i = 0; i < n && i < h.length; i++) w[i] += h[i] / a.length;
+    let mx = 0; for (const v of w) mx = Math.max(mx, v);
+    return Array.from(text).map((c, i) => { const t = w[i] / (mx || 1); return t > .08 ? `<span style="background:color-mix(in srgb,var(--yel) ${Math.round(100 * t)}%,transparent)">${esc(c)}</span>` : esc(c); }).join("");
+  }
+  async function run() {
+    const txt = mail.value.replace(/\r/g, "").trim();
+    const flow = $("#flow"); $("#go").disabled = true; flow.innerHTML = `<p class="mut">Thinking…</p>`;
+    await new Promise(r => setTimeout(r, 20));
+    const t0 = performance.now(), N = net(which);
+    const lead = TinyEngine.answer(N, txt + "\n>lead:");
+    const called = lead.text.trim().split(/\s+/).filter(w => SUBS.includes(w));
+    let html = `<div class="call"><div class="who">Lead agent</div><div class="out">${esc(lead.text.trim() || "(nothing)")}</div></div>`;
+    flow.innerHTML = html;
+    const acts = {}, keep = {};
+    for (const s of [...new Set(called)]) {
+      await new Promise(r => setTimeout(r, 0));
+      const p = txt + `\n>${s}:`, r = TinyEngine.answer(N, p, { keepAttn: true });
+      acts[s] = r.text.trim(); keep[s] = { r, p };
+      const chars = Array.from(r.text).map((c, i) => `<span class="c" data-s="${s}" data-i="${i}" title="top guesses: ${esc(r.steps[i].top.map(([ch, pr]) => `${JSON.stringify(ch)} ${(100 * pr).toFixed(0)}%`).join(", "))}">${esc(c)}</span>`).join("");
+      html += `<div class="call sub"><div class="who">${s} subagent</div><div class="out">${chars}</div></div>`;
+      flow.innerHTML = html;
+    }
+    const st = { calendar: [], payments: [], forwards: [], travel: [] }, rej = [];
+    for (const [s, a] of Object.entries(acts)) {
+      const ok = { calendar: /^add (mon|tue|wed|thu|fri|sat|sun) ([01]\d|2[0-3]):[0-5]\d [a-z]+$/, finance: /^pay \d+ [a-z]+$/, forward: /^fwd [a-z]+$/, travel: /^book [a-z]+ (mon|tue|wed|thu|fri|sat|sun)$/ }[s].test(a);
+      if (!ok) { rej.push(`${s}: “${a}”`); continue; }
+      ({ calendar: st.calendar, finance: st.payments, forward: st.forwards, travel: st.travel })[s].push(a.split(" ").slice(1).join(" "));
+    }
+    html += `<div><h3 style="margin-top:6px">The world after these actions</h3><div class="state">${[["Calendar", st.calendar], ["Payments", st.payments], ["Forwarded to", st.forwards], ["Archived", called.length ? [] : ["yes"]]].map(([n, v]) => `<div><b>${n}</b>${v.length ? v.map(esc).join("<br>") : "<span class='mut'>—</span>"}</div>`).join("")}</div>${rej.length ? `<p class="bad" style="font-size:13.5px;margin-top:6px">Rejected as malformed: ${rej.map(esc).join("; ")}</p>` : ""}</div>
+      <div class="email" id="hl">${esc(txt)}</div>`;
+    flow.innerHTML = html;
+    $("#ms").textContent = `${Math.round(performance.now() - t0)} ms on this device`;
+    flow.querySelectorAll(".c").forEach(el => el.addEventListener("mouseenter", () => {
+      const k = keep[el.dataset.s], stp = k.r.steps[+el.dataset.i];
+      $("#hl").innerHTML = heat(txt, stp.attn);
+      flow.querySelectorAll(".c").forEach(x => x.style.background = x === el ? "color-mix(in srgb,var(--yel) 70%,transparent)" : "");
+    }));
+    $("#go").disabled = false;
+  }
+  run();
+
+  // ---- the world -----------------------------------------------------------------------------------------------
+  sec("world", `<h2>The world: one lead agent, three subagents, a grader that knows the truth</h2>
+    <p>Each email is generated together with what should happen, so every answer can be checked exactly. The same small network plays every role; the line after the email says which role it is playing.</p>
+    <div class="loop">
+      <div><b>Email</b><code>Date: Thu<br>From: Maya<br>Can we meet Friday at 3pm? Acme sent a bill for $480…</code></div>
+      <div><b>Lead agent</b><code>&gt;lead: calendar finance</code></div>
+      <div><b>Subagents</b><code>&gt;calendar: add fri 15:00 maya<br>&gt;finance: pay 480 acme</code></div>
+      <div><b>World</b><code>runs each action; rejects malformed ones</code></div>
+      <div><b>Grader</b><code>right only if the right subagents ran and each did exactly the right thing</code></div>
+    </div>
+    <h3 style="margin-top:20px">The teacher's four blind spots</h3>
+    <p class="mut">Demonstrations come from a rule-based teacher, like most cheap labels. It is right on every plain email and wrong on every one of these, by construction. It gets ${pct(F.teacher.test.episode)} of test emails right.</p>
+    <div class="traps">
+      <div class="trap"><b>Correction</b><q>“Friday at 10am? Actually, Tuesday at 3:30pm works better.”</q>Teacher books Friday 10:00 (first mention wins).</div>
+      <div class="trap"><b>Discount</b><q>“The invoice was $1,200, but after the discount you owe $950.”</q>Teacher pays 1200.</div>
+      <div class="trap"><b>Redirect</b><q>“Please don't send this to Ana, send it to Zoe instead.”</q>Teacher forwards to Ana.</div>
+      <div class="trap"><b>“No need to meet”</b><q>“No need to meet about this. Please pay…”</q>Teacher calls the calendar anyway (keyword “meet”).</div>
+    </div>
+    <p class="note">Mix: ${pct(1 - (F.teacher.test.episode))} of test emails contain one of these traps. Names and companies in the “unseen names” set never appear in training, so a right answer there means the subagent copied from the email, not from memory.</p>`);
+
+  // ---- imitate -------------------------------------------------------------------------------------------------
+  const START = [["sft_pure", "Teacher only"], ["sft_mixed", "Teacher + 200 hand-checked"], ["sft_abstain", "Teacher abstains when unsure"], ["sft", "Abstains + 200 hand-checked"]].filter(([k]) => F[k]);
+  sec("imitate", `<h2>1 · Imitate: the starting point decides what RL can do</h2>
+    <div class="two"><div>
+      <p>Next-character training on teacher demonstrations for 12,000 emails (the lead's answer and each subagent's), batches of 48 on this CPU. Most of the loss is on the answer; a small weight (${S.lm_weight}) on predicting the email's own text teaches the network to read: that lifted plain emails from 36% to 99% at the same point in training.</p>
+      <p>Every version becomes near-perfect on plain emails. What differs is the traps. Taught by the teacher alone, the model copies its mistakes. Adding ${S.cold} hand-checked trap emails (${(100 * S.cold / 12000).toFixed(1)}% of the data) barely moves it, because ~4,000 teacher labels say the opposite. Letting the teacher <b>abstain</b> when its rule sees two candidates or a negation (it can tell; it cannot resolve) removes the contradiction.</p>
+    </div><div>
+      <div class="fig" id="f-sft"></div>
+      ${legend([["plain emails", "var(--blue)"], ["emails with a trap", "var(--red)"]])}
+      <p class="mut" style="font-size:13.5px;margin-top:6px">Exact accuracy on 200 test emails while training the starting model RL uses. <span class="tag m">measured</span></p>
+    </div></div>
+    <div class="scroll" style="margin-top:14px"><table><thead><tr><th>Imitation model trained on</th><th class="n">All</th>${KINDS.map(k => `<th class="n">${KIND[k]}</th>`).join("")}</tr></thead><tbody>
+      ${[["The teacher itself (no model)", F.teacher.test], ...START.map(([k, n]) => [n, F[k].test]), ["True labels everywhere (ceiling)", F.oracle?.test]].filter(r => r[1]).map(([n, r]) => `<tr><td>${n}</td><td class="n">${pct(r.episode)}</td>${KINDS.map(k => `<td class="n">${pct(r.by_kind[k])}</td>`).join("")}</tr>`).join("")}
+    </tbody></table></div>`);
+  lineChart($("#f-sft"), [
+    { color: "var(--blue)", pts: S.curve.map(r => [r.step, r.plain]) },
+    { color: "var(--red)", pts: S.curve.map(r => [r.step, r.hard]) },
+  ], { xticks: [0, S.steps / 2, S.steps], x0: 0, xlabel: "step", label: "imitation curve" });
+
+  // ---- reinforce -----------------------------------------------------------------------------------------------
+  const PR = D.probe;
+  const cur = RL.curve.filter(r => r.reward != null), evals = RL.curve.filter(r => r.episode != null);
+  const smooth = (a, k = 10) => a.map((_, i) => { const s = a.slice(Math.max(0, i - k + 1), i + 1); return s.reduce((x, y) => x + y, 0) / s.length; });
+  const TRAPS = ["correction", "discount", "redirect", "negation"];
+  sec("reinforce", `<h2>2 · Reinforce: the grader, not the teacher, decides</h2>
+    <p style="max-width:80ch"><b>GRPO</b> (group relative policy optimisation, the method behind DeepSeek-R1) at toy scale. Each step takes ${RL.B} fresh emails. For the lead's prompt and for each subagent's prompt, the model samples ${RL.G} answers and the world grades every one. An answer's advantage is its score minus its group's mean, divided by the group's spread; the update raises the log-probability of answers with positive advantage and lowers the rest. A KL penalty (β = ${RL.beta}) holds the model near where it started. No labels: only the grader.</p>
+
+    <h3 style="margin-top:22px">a · Can RL learn from this start at all?</h3>
+    <p class="mut" style="max-width:80ch">A group only teaches when its answers disagree. So before training, sample ${PR ? PR.G : 16} answers per trap email from each starting model and count the groups that contain at least one right answer. Zero means RL gets no signal on that trap, however long it runs. <span class="tag m">measured</span></p>
+    ${PR ? `<div class="scroll"><table><thead><tr><th>Starting model</th>${TRAPS.map(k => `<th class="n">${KIND[k]}</th>`).join("")}<th class="n">P(right) / P(teacher's), avg</th></tr></thead><tbody>${START.filter(([k]) => PR.models[k]).map(([k, n]) => { const r = PR.models[k], ps = TRAPS.map(t => r.p[t]); const a = ps.reduce((s, p) => s + p[0], 0) / 4, b = ps.reduce((s, p) => s + p[1], 0) / 4; return `<tr><td>${n}</td>${TRAPS.map(t => `<td class="n">${pct(r.sampling[t].groups_with_right)}</td>`).join("")}<td class="n">${(100 * a).toFixed(a < .01 ? 2 : 0)}% / ${(100 * b).toFixed(0)}%</td></tr>`; }).join("")}</tbody></table></div>
+    <p class="note">Share of groups of ${PR.G} samples (temperature ${PR.temperature}) with at least one exactly right answer, ${PR.n} emails per trap. Last column: the probability the model puts on the full right answer versus the teacher's wrong one.</p>` : ""}
+    ${D.rl_pure ? `<p style="max-width:80ch"><b>Stuck, measured:</b> ${D.rl_pure.iters} RL steps from the teacher-only model moved trap accuracy from ${pct(D.sft_pure.curve.at(-1).hard)} to ${pct(D.rl_pure.curve.filter(r => r.hard != null).at(-1).hard)}. RL sharpens what a model already samples; it does not find what it never tries.</p>` : ""}
+
+    <h3 style="margin-top:22px">b · The main run, from “abstains + ${S.cold} hand-checked”</h3>
+    <div class="two"><div>
+      <div class="kpis"><div><b>${pct(sfT.episode)} → ${pct(rlT.episode)}</b><span>all test emails</span></div><div><b>${pct(evals[0].hard)} → ${pct(evals.at(-1).hard)}</b><span>emails with a trap (200-email check)</span></div><div><b>${RL.minutes} min</b><span>${RL.iters} steps on this CPU</span></div></div>
+      <div class="grp"><h4>After RL, by kind (thin gray bar: before)</h4>${KINDS.filter(k => rlT.by_kind[k] != null).map(k => `<div class="bar"><span>${KIND[k]}</span><div class="t"><i style="width:${100 * rlT.by_kind[k]}%;background:var(--blue)"></i><i style="width:${100 * (sfT.by_kind[k] ?? 0)}%;background:var(--gray);height:4px;top:auto"></i></div><span class="v">${pct(rlT.by_kind[k])}</span></div>`).join("")}</div>
+      <p class="mut" style="font-size:14px">On ${F.rl.held.n} emails whose names and companies never appeared in training: ${pct(F.sft.held.episode)} before, ${pct(F.rl.held.episode)} after.</p>
+    </div><div>
+      <div class="fig" id="f-rl"></div>
+      ${legend([["all test emails", "var(--ink)"], ["emails with a trap", "var(--red)"], ["plain emails", "var(--blue)"]])}
+      <p class="mut" style="font-size:13.5px;margin-top:6px">Exact accuracy on 200 test emails every ${evals.length > 2 ? evals[2].iter - evals[1].iter : "–"} RL steps. <span class="tag m">measured</span></p>
+    </div></div>
+
+    ${D.rl_zero ? `<h3 style="margin-top:22px">b2 · Three RL runs, three starting points</h3>
+    <div class="two"><div>
+      <p>Same RL, same ${RL.iters} steps budget, different starts. From the <b>teacher-only</b> model nothing happens: there is no signal. From the model whose teacher <b>abstained</b>, with <b>zero hand-checked labels</b>, RL has to discover the traps from the grader alone: traps go from ${pct(D.rl_zero.curve.find(r => r.hard != null).hard)} to ${pct(D.rl_zero.curve.filter(r => r.hard != null).at(-1).hard)}, all emails ${pct(F.sft_abstain.test.episode)} → ${pct(F.rl_zero.test.episode)} on the full test. Adding ${S.cold} hand-checked examples to that start gives the main run.</p>
+    </div><div>
+      <div class="fig" id="f-three"></div>
+      ${legend([["main: abstains + 200 hand-checked", "var(--ink)"], ["zero hand labels: teacher abstains", "var(--blue)"], ["teacher only (stuck)", "var(--red)"]])}
+      <p class="mut" style="font-size:13.5px;margin-top:6px">Exact accuracy on trap emails, 200-email check. <span class="tag m">measured</span></p>
+    </div></div>` : ""}
+
+    <h3 style="margin-top:22px">c · Watch the probability move</h3>
+    <p class="mut" style="max-width:80ch">For 10 trap emails of each kind, the probability the model gives to the whole right answer (blue) and to the teacher's wrong answer (red), at every check during RL. This is the update rule at work: probability flows from answers that score below their group to answers that score above it.</p>
+    <div class="pair" id="pmove"></div>
+
+    <h3 style="margin-top:22px">d · The learning signal, and who gets it</h3>
+    <div class="two"><div>
+      <p>The reward is averaged over every sampled answer; the lead and the subagents are scored separately. The lower lines are the share of groups whose answers disagree: the only groups that produce a gradient. As the agent gets things right, groups agree, and the signal runs out. That is why RL slows down near the top, and why harder or more varied tasks keep it learning.</p>
+    </div><div>
+      <div class="fig" id="f-sig"></div>
+      ${legend([["reward, lead agent", "var(--ink)"], ["reward, subagents", "var(--blue)"], ["groups that disagree, lead", "var(--gray)"], ["groups that disagree, subagents", "var(--green)"]])}
+    </div></div>
+
+    <h3 style="margin-top:22px">e · What each setting does</h3>
+    <p class="mut" style="max-width:80ch">The same RL from the same start, ${D.rl_g4 ? D.rl_g4.iters : 150} steps each, one setting changed. <span class="tag m">measured</span></p>
+    <div id="abl"></div>
+
+    <h3 style="margin-top:22px">f · The same emails, before and after</h3>
+    <div id="exrows"></div>`);
+  lineChart($("#f-rl"), [
+    { color: "var(--blue)", pts: evals.map(r => [r.iter, r.plain]), dots: true },
+    { color: "var(--red)", pts: evals.map(r => [r.iter, r.hard]), dots: true },
+    { color: "var(--ink)", pts: evals.map(r => [r.iter, r.episode]), dots: true, w: 2.6 },
+  ], { x0: 0, xticks: [0, RL.iters / 2, RL.iters], xlabel: "RL step", hlines: F.oracle ? [{ y: F.oracle.test.episode, color: "var(--green)", label: "imitation with true labels" }] : [], label: "RL curve" });
+  if (D.rl_zero) lineChart($("#f-three"), [
+    { color: "var(--red)", pts: D.rl_pure.curve.filter(r => r.hard != null).map(r => [r.iter, r.hard]), dots: true },
+    { color: "var(--blue)", pts: D.rl_zero.curve.filter(r => r.hard != null).map(r => [r.iter, r.hard]), dots: true },
+    { color: "var(--ink)", pts: evals.map(r => [r.iter, r.hard]), dots: true, w: 2.6 },
+  ], { x0: 0, x1: RL.iters, xticks: [0, RL.iters / 2, RL.iters], xlabel: "RL step", label: "three RL runs" });
+  const pm = $("#pmove");
+  for (const t of TRAPS) {
+    const d = document.createElement("div"); d.innerHTML = `<h4 style="margin:0 0 2px;font-size:14px">${KIND[t]}</h4><div class="fig" style="height:170px"></div>`; pm.appendChild(d);
+    lineChart(d.querySelector(".fig"), [
+      { color: "var(--red)", pts: evals.filter(r => r.p).map(r => [r.iter, r.p[t][1]]) },
+      { color: "var(--blue)", pts: evals.filter(r => r.p).map(r => [r.iter, r.p[t][0]]), w: 2.6 },
+    ], { x0: 0, xticks: [0, RL.iters], yticks: [0, .5, 1], label: `probability on right vs teacher answers, ${t}` });
+  }
+  pm.insertAdjacentHTML("afterend", legend([["probability of the right answer", "var(--blue)"], ["probability of the teacher's wrong answer", "var(--red)"]]));
+  const s1 = smooth(cur.map(r => r.reward_lead ?? r.reward)), s2 = smooth(cur.map(r => r.reward_sub ?? r.reward)), s3 = smooth(cur.map(r => r.useful_lead ?? r.useful_groups)), s4 = smooth(cur.map(r => r.useful_sub ?? r.useful_groups));
+  lineChart($("#f-sig"), [
+    { color: "var(--gray)", pts: cur.map((r, i) => [r.iter, s3[i]]), w: 1.5 },
+    { color: "var(--green)", pts: cur.map((r, i) => [r.iter, s4[i]]), w: 1.5 },
+    { color: "var(--ink)", pts: cur.map((r, i) => [r.iter, s1[i]]) },
+    { color: "var(--blue)", pts: cur.map((r, i) => [r.iter, s2[i]]) },
+  ], { x0: 0, xticks: [0, RL.iters], xlabel: "RL step (10-step average)", label: "reward and signal" });
+  const AB = [["rl", `Main: G = ${RL.G}, β = ${RL.beta}, partial credit`], ["rl_g4", "Group of 4"], ["rl_g16", "Group of 16"], ["rl_beta0", "No KL penalty (β = 0)"], ["rl_beta02", "Strong KL penalty (β = 0.2)"], ["rl_exact", "Reward 1/0 only, no partial credit"]].filter(([k]) => D[k]);
+  if (AB.length > 1) {
+    const L = Math.min(...AB.map(([k]) => D[k].iters));
+    const at = (k, it) => { const e = D[k].curve.filter(r => r.episode != null && r.iter <= it); return e.at(-1); };
+    $("#abl").innerHTML = `<div class="scroll"><table><thead><tr><th>Setting</th><th class="n">Traps at step ${L}</th><th class="n">All at step ${L}</th><th class="n">Groups with signal</th><th class="n">Seconds / step</th></tr></thead><tbody>${AB.map(([k, n]) => { const r = at(k, L), c = D[k].curve.filter(x => x.reward != null && x.iter <= L); return `<tr${k === "rl" ? ` style="font-weight:700"` : ""}><td>${n}</td><td class="n">${pct(r.hard)}</td><td class="n">${pct(r.episode)}</td><td class="n">${pct(c.reduce((s, x) => s + x.useful_groups, 0) / c.length)}</td><td class="n">${(c.reduce((s, x) => s + x.sec, 0) / c.length).toFixed(1)}</td></tr>`; }).join("")}</tbody></table></div>
+      <div class="fig" id="f-abl" style="height:260px;margin-top:10px"></div>${legend(AB.map(([k, n], i) => [n, ["var(--ink)", "var(--red)", "var(--blue)", "var(--green)", "var(--gray)", "var(--yel)"][i]]))}
+      <p class="note">Trap accuracy on the 200-email check over the first ${L} steps. Groups with signal: average share of groups whose sampled answers did not all score the same.</p>`;
+    lineChart($("#f-abl"), AB.map(([k], i) => ({ color: ["var(--ink)", "var(--red)", "var(--blue)", "var(--green)", "var(--gray)", "var(--yel)"][i], w: k === "rl" ? 3 : 1.8, pts: D[k].curve.filter(r => r.hard != null && r.iter <= L).map(r => [r.iter, r.hard]) })), { x0: 0, x1: L, xticks: [0, L], xlabel: "RL step", label: "ablation curves" });
+  }
+  const showAct = r => r.called.length ? r.called.map(s => `${s}: ${r.actions[s] ?? "?"}`).join("<br>") : "archive";
+  const picks = []; for (const k of TRAPS) picks.push(...F.examples.filter(e => e.hard === k && !e.sft.ok && e.rl.ok).slice(0, 1));
+  $("#exrows").innerHTML = `<div class="exrow mut" style="font-size:13px;font-weight:600"><span>Email</span><span>Before RL</span><span>After RL</span></div>` + picks.map(e => `<div class="exrow"><div class="mono">${esc(e.text).replace(/\n/g, "<br>")}</div><div class="mono"><span class="${e.sft.ok ? "ok" : "bad"}">${e.sft.ok ? "✓" : "✗"}</span> ${showAct(e.sft)}</div><div class="mono"><span class="${e.rl.ok ? "ok" : "bad"}">${e.rl.ok ? "✓" : "✗"}</span> ${showAct(e.rl)}</div></div>`).join("");
+
+  // ---- copy or memorise ------------------------------------------------------------------------------------------
+  {
+    const V1 = await load("tiny_agent_v1");
+    const rows = [["calendar", "add <day> <time> <sender>"], ["finance", "pay <amount> <company>"], ["forward", "fwd <name>"]];
+    const line = (lab, Fx) => `<tr><td>${lab}</td><td class="n">${pct(Fx.rl.test.lead)}</td>${rows.map(([k]) => `<td class="n">${pct(Fx.rl.test.actions[k])} → ${pct(Fx.rl.held.actions[k])}</td>`).join("")}<td class="n">${pct(Fx.rl.test.episode)} → ${pct(Fx.rl.held.episode)}</td></tr>`;
+    sec("copy", `<h2>Does it copy, or did it memorise?</h2>
+      <p>A subagent has to write a name or a company it reads in the email. The test below uses emails whose names and companies never appeared in training. <span class="tag m">measured</span></p>
+      <div class="scroll"><table><thead><tr><th>Training world</th><th class="n">Lead right</th>${rows.map(([k, f]) => `<th class="n">${k}: <code>${esc(f)}</code><br>known → unseen names</th>`).join("")}<th class="n">Whole email<br>known → unseen</th></tr></thead><tbody>
+        ${V1 && V1.final ? line("v1: 40 fixed names, 16 companies", V1.final) : ""}${D.world_version === 2 ? line("v2: names and companies generated fresh for every email", F) : line("current", F)}
+      </tbody></table></div>
+      <p class="note">${D.world_version === 2 ? `In v1 the subagents got the day, time and amount right but swapped any unseen name for one they had memorised (“Jade” became “ravi”). v2 trains on thousands of generated names (“Vegri”, “Tethstel”), so copying is the only strategy that works.` : `The subagents get days, times and amounts right but swap an unseen name for one they memorised (“Jade” becomes “ravi”): forty fixed training names were learned as a closed list. The next build trains on generated names to force copying.`}</p>`);
+  }
+
+  // ---- retrain -------------------------------------------------------------------------------------------------
+  if (RT) {
+    const nv = RT.naive_curve, rp = RT.replay_curve;
+    sec("retrain", `<h2>3 · Retrain: add a travel subagent without breaking the others</h2>
+      <div class="two"><div>
+        <p>A fourth subagent arrives: <code>book lyon fri</code>. The trained agent starts at ${pct(RT.before.travel)} on travel emails. Fine-tuning on ${RT.new_pairs.toLocaleString()} travel demonstrations alone teaches it travel but costs the old jobs: <b>${pct(nv.at(-1).old)}</b> on the old test emails after ${nv.at(-1).step} steps, down from ${pct(RT.before.old)}.</p>
+        <p>Mixing in an equal share of <i>replay</i> (old emails answered by the agent itself, not by the flawed teacher) keeps the old jobs at <b>${pct(rp.at(-1).old)}</b> while travel reaches ${pct(rp.at(-1).travel)}.${RR ? ` A further ${RR.iters} RL steps in the new four-subagent world end at ${pct(RR.curve.filter(r => r.old != null).at(-1).old)} old and ${pct(RR.curve.filter(r => r.travel != null).at(-1).travel)} travel.` : ""}</p>
+      </div><div>
+        <div class="fig" id="f-rt"></div>
+        ${legend([["old jobs, new data only", "var(--red)"], ["old jobs, with replay", "var(--blue)"], ["travel, new data only", "var(--red)"], ["travel, with replay", "var(--blue)"]])}
+        <p class="mut" style="font-size:13.5px;margin-top:6px">Dashed: travel emails. Solid: the original test emails. <span class="tag m">measured</span></p>
+      </div></div>`);
+    lineChart($("#f-rt"), [
+      { color: "var(--red)", pts: [[0, RT.before.old], ...nv.map(r => [r.step, r.old])], dots: true },
+      { color: "var(--blue)", pts: [[0, RT.before.old], ...rp.map(r => [r.step, r.old])], dots: true },
+      { color: "var(--red)", pts: [[0, RT.before.travel], ...nv.map(r => [r.step, r.travel])], dash: "5 4" },
+      { color: "var(--blue)", pts: [[0, RT.before.travel], ...rp.map(r => [r.step, r.travel])], dash: "5 4" },
+    ], { x0: 0, xticks: [0, nv.at(-1).step], xlabel: "fine-tuning step", label: "retraining curves" });
+  }
+
+  // ---- next to real models -------------------------------------------------------------------------------------
+  if (BL) {
+    const rows = [["Tiny agent, after RL", P, F.rl.test, true], ["Tiny agent, imitation only", P, F.sft.test, true], ...Object.entries(BL.models).map(([n, r]) => [n.split("/").pop() + " (prompted)", r.params, r, false])];
+    sec("compare", `<h2>Next to real small models</h2>
+      <p>The same emails given to existing open instruction-tuned models, each prompted with the rules and ${BL.shots} worked examples (including one of each trap), greedy decoding, same grader. They were not trained on this world; the tiny agent was. The comparison says what a task-specific model this small can do, not that it is a better language model. Prompted models: first ${BL.n} test emails; tiny agent: ${rlT.n}.</p>
+      <div class="scroll"><table><thead><tr><th>Model</th><th class="n">Parameters</th><th class="n">All</th>${KINDS.map(k => `<th class="n">${KIND[k]}</th>`).join("")}</tr></thead><tbody>${rows.map(([n, p, r, mine]) => `<tr${mine ? ` style="font-weight:700"` : ""}><td>${esc(n)}</td><td class="n">${p >= 1e9 ? (p / 1e9).toFixed(2) + "B" : (p / 1e6).toFixed(p < 1e7 ? 2 : 0) + "M"}</td><td class="n">${pct(r.episode)}</td>${KINDS.map(k => `<td class="n">${pct(r.by_kind[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      <p class="note">Small prompted models mostly fail on format and on the traps; the full prompt and the examples are in <code>scripts/tiny_agent_baselines.py</code>. <span class="tag m">measured</span></p>`);
+  }
+
+  // ---- inside --------------------------------------------------------------------------------------------------
+  if (HD) {
+    const grid = (h, key = "episode") => {
+      const L = Math.max(...h.heads.map(r => r.layer)) + 1, H = Math.max(...h.heads.map(r => r.head)) + 1;
+      return `<div class="hgrid" style="grid-template-columns:auto repeat(${H},minmax(0,1fr))">${Array.from({ length: L }, (_, l) => `<span class="mut" style="font-size:12.5px;align-self:center">L${l}</span>` + Array.from({ length: H }, (_, k) => { const r = h.heads.find(x => x.layer === l && x.head === k), drop = h.base.episode - r.episode; const t = Math.min(1, Math.max(0, drop / h.base.episode)); return `<div style="background:color-mix(in srgb,var(--red) ${Math.round(85 * t)}%,var(--cell));color:${t > .5 ? "#fff" : "var(--ink)"}" title="layer ${l} head ${k}: ${pct(r.episode, 1)} with this head off">${drop > 0.005 ? "−" + (100 * drop).toFixed(0) : "·"}</div>`; }).join("")).join("")}</div>`;
+    };
+    const top = h => h.heads.map(r => ({ ...r, drop: h.base.episode - r.episode })).sort((a, b) => b.drop - a.drop)[0];
+    const ts = top(HD.sft), tr = top(HD.rl);
+    sec("inside", `<h2>Inside: switch each head off and see what breaks</h2>
+      <p>Each of the 16 attention heads was switched off in turn (its output zeroed at every position) and the whole agent re-run on 200 test emails. The number is how many points of exact accuracy are lost. <span class="tag m">measured by intervention</span></p>
+      <div class="pair"><div><h3>Imitation model (${pct(HD.sft.base.episode)} with all heads)</h3>${grid(HD.sft)}<p class="mut" style="font-size:13.5px">Most needed: layer ${ts.layer} head ${ts.head}, ${pct(ts.episode)} without it.</p></div>
+      <div><h3>After RL (${pct(HD.rl.base.episode)} with all heads)</h3>${grid(HD.rl)}<p class="mut" style="font-size:13.5px">Most needed: layer ${tr.layer} head ${tr.head}, ${pct(tr.episode)} without it.</p></div></div>
+      <p class="note">With characters as tokens, a subagent has to find the right span and copy it letter by letter. In the demo above, hover any character of an action to see where the last layer was reading when it wrote that character.</p>`);
+  }
+
+  // ---- prior work ----------------------------------------------------------------------------------------------
+  sec("prior", `<h2>What this borrows from</h2>
+    <ul class="refs">
+      <li><b>TinyStories</b> (Eldan and Li, 2023): very small transformers trained on a narrow, well-designed distribution can be fluent and coherent. Here the narrow distribution is an inbox.</li>
+      <li><b>nanoGPT</b> (Karpathy): the model is the same small pre-norm GPT recipe, written out in <code>prism/tiny/model.py</code> and again in plain JavaScript in <code>web/tiny_engine.js</code>.</li>
+      <li><b>TinyAgent</b> (Erdogan et al., 2024): small models trained for function calling with a planner that orders the calls, running on device. Here a lead agent picks subagents and each subagent writes one call.</li>
+      <li><b>GRPO</b> (DeepSeekMath, Shao et al., 2024; used in DeepSeek-R1, 2025) and <b>TinyZero</b>: reinforcement learning from a verifiable reward without a value network, scored per group of samples.</li>
+      <li><b>Continual learning with replay</b>: mixing earlier data into new training to prevent forgetting, here using the agent's own answers rather than stored labels.</li>
+    </ul>
+    <p class="note">What this is not: a general language model. It knows one world of templated emails; text far from it gets confident nonsense. Every number on this page is measured on generated emails that were not used for training, and is stored in <code>web/bundles/tiny_agent.json</code>; <code>scripts/build_tiny_agent.py</code> rebuilds it.</p>`);
+  $("#foot").innerHTML = `Prism · tiny agent · built ${esc(D.date || "")} · <a href="./">Prism app</a> · <a href="journey.html">Journey</a>`;
+})();
+}
+</script>
+</body>
+</html>

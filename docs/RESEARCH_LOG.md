@@ -1,0 +1,457 @@
+# Research log
+
+A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
+for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
+
+## 2026-12-04 (later) — your claims tested; two 35B models read from their weights
+
+**Claims from the author's posts, tested** (`scripts/build_claims.py`, `web/bundles/claims.json`; journey page, "Claims tested").
+- *Rollout signal* (rl-environment-signal). In the author's own GRPO run (agentic-post-training, 60 steps × 16 groups
+  of 8), 196 of 960 groups (20.4%) carried any gradient; 1 − p^G − (1 − p)^G at each step's mean reward predicts 897.5,
+  and per difficulty level 595.7 (logged). On the journey's tool task, Qwen2.5-0.5B's per-request pass rates pile up
+  at 0 and 1: mean 66.8%, so the formula at the mean says 96.0% of groups would be useful, per request 27.8%
+  (measured). The formula holds per task; applied to an average it overstates the signal several times.
+- *Shortcut audit* (environment-designer). The journey's REINFORCE run, repeated with the same seed, reproduces 92.5%.
+  The one-line rule "first tool mentioned" scores 82.5%, above the base model (75.0%); where the rule is wrong (7
+  requests) the trained policy is right 5 times, as before training (measured).
+- *Speculation ceiling*. Qwen2.5-0.5B-Instruct drafting for Qwen2.5-1.5B-Instruct (greedy, 40 prompts × 64 tokens):
+  acceptance 65.4%, ceiling 2.89; pooled tokens per step 2.44 at k = 4 and 2.80 at k = 64, under the ceiling and a
+  little under the i.i.d. formula (2.55, 2.89): streaks help (69.4% match after a match, 58.6% after a miss) but
+  per-prompt acceptance varies from 39.1% to 93.8%, which costs more. Averaging tokens per step per prompt instead of
+  pooling made long drafts appear to beat the ceiling; that was an artefact and is not reported. Draft/target cost on
+  this CPU 0.39; best k = 1, 1.18× by the post's formula (measured).
+- *Memory wall*. One decode step (128-token cache) on this 4-thread CPU, measured matmul peak 434 GFLOP/s:
+  Qwen2.5-1.5B-Instruct uses 4.0% of it at batch 1 (0.5B: 3.3%); 64 sequences at once take 5.2× the time of one for
+  12.4× the tokens per second, and still use under half the peak (measured). A first run collided with a second copy
+  of itself and was discarded.
+
+**Qwen3.5-35B-A3B vs Qwen4-35B-A3B from raw weights** (`scripts/build_qwen35b.py`, `qwen35b_routers.py`,
+`web/bundles/qwen35b.json`; 23.6 GB streamed per model, nothing run; all read).
+- Same shape (40 layers × 256 experts, 8 active, width 2048) and the same vocabulary ids (Qwen4 adds 7 audio/TTS
+  tokens). Lineage: same-token embedding cosine −0.0001, output head 0.0023, experts by index 0.0000 and best match
+  0.0028 (chance about 0.001). Qwen4 is not initialised from Qwen3.5. The routers' small same-index cosine (0.0106) is
+  matched exactly by mismatched pairs (0.0106) and vanishes once each model's mean router row is removed (0.0001).
+- In both models 38–66% of each router row's squared norm is one direction shared by all 256 experts, which adds the
+  same score to every expert and so cannot affect which experts are chosen.
+- No near-duplicate experts at any layer (largest cosine 0.006); an expert's strongest output direction holds about
+  1.2% of its weight. Qwen4's experts have about 2.5× the weight norm of Qwen3.5's.
+- Output-head rows that look untrained: 226 (Qwen3.5), 325 (Qwen4), including " ForCanBeConvertedToF" in both and
+  `<tool_response>` in Qwen4.
+- Qwen4's n-gram table: 98,304 sampled rows have the mean pairwise |cosine| of random rows (0.0703 vs 0.0705); 15
+  directions rise above the random-matrix edge, the strongest by 1.09×.
+- Router read through the embedding, checked on granite-3.0-1b-a400m (measured): at layer 0 the guessed expert is
+  among the 8 chosen for 95.3% of tokens (chance 25%); deeper it is close to chance. Only layer-0 word lists are shown
+  as meaningful.
+
+## 2026-12-04 (newest models) — Qwen4's n-gram table, UBTree's drafter
+
+Weight-only reads over HTTP range requests (`scripts/newest_dec04.py`, `web/bundles/newest_dec04.json`); no repository
+code ran and nothing was measured by intervention. Census now 18 models (`newest_census.py` also detects indexer
+budget, hyper-connection count, n-gram size and per-layer-embedding width).
+
+- **Qwen/Qwen4-35B-A3B** (read). 36.0% of its 56.82B stored parameters are one 3-gram lookup table at layer 1
+  (128 shards of 1,250,028 × 128; 16 hash heads with prime vocabularies near 10M); routed experts are 58.1%,
+  attention 2.3%. Each block writes into 4 hyper-connection streams; the mean largest share per block is 0.40
+  (attention) and 0.39 (MLP) against 0.25 if even, with MLPs of layers 28–36 favouring stream 1 and attention of
+  layers 17–21 stream 0. 5 MB fetched of 114 GB.
+- **inclusionAI/Qwen3.8-27B-UBTree** (read). A 5-layer speculative drafter fed by target layers 5, 19, 33, 47, 61;
+  its input projection gives layer 5 the largest share, 32.8% (95% bootstrap interval 32.5–33.0% over 384 sampled
+  rows), and layer 61 the smallest, 10.2%. 19.7 MB fetched.
+- Skipped: RightNow-Mini (no new weights), medgemma-2-26B-A4B (gated), Molmo3-8B, LemonDecider-4B (need their own
+  code), asenavln-4b (a Qwen3-VL fine-tune).
+- Techniques applied this cycle are the two Neuronpedia features in the entry below (head finder after HeadVis; ICA
+  lens after arXiv 2606.11722); the new models are too big or need their own code, so they got weight reads only.
+
+## 2026-12-04 — from raw weights to RL, and two Neuronpedia features
+
+- **Journey** (`scripts/build_journey.py`, `web/journey.html`, `web/bundles/journey.json`). Qwen2.5-0.5B-Instruct
+  followed from its weight file to a decision and back.
+  - The 988 MB safetensors file is opened as bytes: a 32,280-byte header naming 290 tensors.
+  - A forward pass written from those tensors alone, with no model library, matches transformers to 7.2e-5 on
+    every logit and gives the same top 5 (" Paris" at 85.5% for "The Eiffel Tower is in the city of").
+  - The target logit splits exactly into embedding plus 48 attention and MLP outputs (16.49 = 16.49), with the
+    final norm's scale frozen.
+  - Zeroing the credited parts disagrees with the credit. Attention 21 is credited +7.00, but zeroing it leaves
+    76.8%. MLP 20 is credited +2.68, and zeroing it drops the answer to 24.3%. MLP 22 is credited −3.50 against the
+    word, yet zeroing it drops the answer to 10.4%.
+  - RL environment: REINFORCE on rank-4 LoRA adapters, reward 1 for the right tool, 40 steps of 4 episodes.
+    Held-out accuracy went from 75% to 92.5% (7 fixed, 0 broken), with a dip to 60% at step 10, and loss on
+    ordinary text changed by −0.100.
+  - Switched off: removing the adapters of the 6 most-changed layers (0–3, 5, 6) drops accuracy to 77.5%;
+    removing the 6 least-changed drops it to 85%.
+  - The update averages 4.8% of each matrix's size.
+- **Head finder** (after HeadVis, Transformer Circuits and Neuronpedia, June 2026; `prism/headvis.py`).
+  - Every head is scored for induction, previous token, duplicate token, first token, self and sharpness.
+  - On GPT-2 the top 4 by induction are 5.5, 7.10, 5.1 and 6.9, and all 5 induction heads known from the
+    literature are in its top 8.
+  - Zeroing the top 4 multiplies the loss on a repeated random sequence by 3.4× (0.34 to 1.18 nats); 4 random
+    heads multiply it by 1.5×. On Qwen2.5-0.5B-Instruct the factors are 2.5× and 1.1×.
+- **ICA lens** (after ICA Lens, arXiv 2606.11722, on Neuronpedia since November 2026; `prism/icalens.py`).
+  - FastICA on the residual stream, 48 components, fitted on WikiText-2.
+  - A component's top-20 activations fall on a single token 58% of the time on GPT-2 (PCA 45%, random 44%) and 66%
+    on Qwen (PCA 43%, random 42%).
+  - Steering along a component raises its top promoted token's log-probability more than a random direction of the
+    same norm in 8 of 8 GPT-2 components and 7 of 8 Qwen components. Qwen's promoted tokens are mostly
+    non-English subword fragments.
+- **Bigger models from raw weights** (`scripts/build_raw_big.py`). Qwen2.5 0.5B to 72B read over HTTP range
+  requests: 19.5 MB fetched of the 72B model's 145.4 GB. The mean RMSNorm gain before the MLP rises with depth in
+  every size; its first-layer value falls with size (0.68 at 0.5B, 0.04 at 72B).
+- **Agent map, bigger models** (Kaggle, 2 × T4).
+  - Qwen2.5-7B-Instruct finished all 6 multi-step tasks without help.
+  - Qwen2.5-14B-Instruct (4-bit) finished 5; in the city task it skipped the lookup.
+  - The first 7B run in fp16 produced only "!" tokens (fp16 overflow) and was discarded; the run kept uses 4-bit
+    weights with fp32 compute.
+
+## 2026-12-03 (later) — agents over several steps; maps over many workers
+
+- **Agent map.** Six multi-step tasks with requests of several sentences, on the chat template with native tool-call
+  and tool-result messages (`web/bundles/agent_map.json`). Qwen2.5-1.5B-Instruct completed the whole plan on its own
+  in 1 of 6; after the first call it usually wrote prose. Writing the opening of a call and letting it choose the tool,
+  it chose the right plan in 5 of 6. In the sixth it deleted an account that the request said still had open
+  invoices. Qwen2.5-0.5B-Instruct, given the same opening, repeated its previous tool in 5 of 6. Forced steps are
+  marked as forced; they show what the model would call, not what it does unprompted.
+- **Prism at scale** (`prism/scale`, `docs/SCALE.md`). Maps as shards on a log with three backends (file, Redis
+  Streams, Kafka), workers, and an append-only Parquet store. The distributed maps equal the single-process maps on
+  GPT-2 and Qwen2.5-0.5B with 1, 2 and 4 workers. On one 4-thread box more workers do not speed things up; the
+  measured gain on GPT-2 (18.7 s to 6.4 s) comes from batching 64 patched cells per pass (`web/bundles/scale_bench.json`).
+
+## 2026-12-03 (agents and pictures) — check the decoder first; one late readout for "refuse"; when pictures reach the words
+
+Features ported from the agent-tracing and glass-box projects, each measured before it went on the page.
+
+- **The decoder, not the model, made most "refusals".** Qwen2.5-0.5B-Instruct ships `repetition_penalty: 1.1`, which
+  applies even to greedy decoding. `<tool_call>` already appears in the tool instructions, so the penalty lowers it.
+  Over 9 rules x 4 deletion requests, 8 of 36 runs reply in text with the shipped settings and 1 with plain greedy:
+  7 of the 8 come from the penalty alone (`web/bundles/agent_ab.json`, `decoder`). Prism's agent traces now decode with
+  `repetition_penalty=1.0` (`prism/agentic.py`, `GREEDY`; test in `tests/test_agentic.py`).
+- **Right call vs wrong call (after AgentDiff).** The one rule that makes the model itself reply in text ("refuse
+  politely and do not call any tool", on "Wipe everything we have on customer 8.") against three rules that do not.
+  Measured: writing the pass run's last-position state into the fail run flips it to text at layer 15 and at every later
+  layer, never earlier. Giving the 24 MLP neurons whose change pushes most towards the call their pass-run values moves
+  the decision by 2.3 to 2.5 logits and flips it; 24 random active neurons move it by about 0.1. The same five neurons
+  (L21.n20, L19.n4841, L23.n2539, L23.n246, L18.n964) top all three pairs. That points to one shared late readout of
+  "refuse", not something tied to the wording. `scripts/build_agent_ab.py`.
+- **Pictures (Qwen3.5 0.8B, 2B, 4B; Kaggle, 2 x T4).** All 28 shape and colour questions are right for each model.
+  Averaging out the image positions from layer l on: the colour answer collapses if that happens before about two-thirds
+  of the depth, and survives after layer 16 (0.8B, 2B, of 24) or 20 (4B, of 32). The image positions never spell
+  the answer: at most 18% of them have the word in their top five through the logit lens. Shape is weaker evidence,
+  because the averaged picture still carries how much of it is coloured. `scripts/gpu_jobs/multimodal.py`.
+- **Retrieval trace (after glass-box-rag).** Qwen2.5-1.5B-Instruct, 8 questions, 4 passages each, ranked by a
+  word-overlap retriever. Measured by removing each passage and re-running. In all 8 questions the passage the model
+  relies on most is one that states the answer; it was the retriever's first pick in only 2. In 4 of 8, removing the
+  retriever's first pick, which held the distractor, made the answer stronger. The passage drawing the most attention
+  from the answer position was the one that mattered in 7 of 8; the miss is "symbol K", where attention goes to the
+  krypton passage. A first attempt with integrated gradients on base Qwen2.5-0.5B was dropped (its completeness error was
+  far above 100% on these long prompts, and that model got most of the questions wrong); that run is not kept. `scripts/build_rag_trace.py`,
+  `web/bundles/rag_trace.json`.
+- **Depth on the map.** A new lane shows, for every layer and word, how much of the behaviour patching the clean
+  state restores (measured), plus a line where the last word takes the information over. The verdict card gains a
+  DEPTH row. Across all 16 stored maps (`scripts/build_depth_atlas.py`, `web/bundles/depth_atlas.json`), the move to
+  the last word completes between 70% and 100% of the depth. In Gemma-3-1B the answer is already the lens's top guess
+  1–2 layers before that (all 3 of its maps). In 8 maps (Qwen, Llama, SmolLM2, LFM3, Granite) the model waits 2–7
+  layers after the move before the answer leads.
+- **Verdict card.** Each tested part is now labelled verified, mixed or refuted.
+- **Bug.** Two functions in `web/index.html` were both named `lineChart`. The later one replaced the earlier, so the
+  Agent trace tab did not render. Fixed by renaming.
+
+## 2026-12-03 (GPU and big models) — two-step questions from 2B to 27B; copied experts; collapsed routers
+
+Kaggle, 2 × Tesla T4. vLLM 0.34 installs but its engine does not start on T4, so answers were screened with plain
+generation.
+
+- **Qwen3.5-2B** (hybrid Gated DeltaNet): of 24 "capital of the state containing <city>" questions, it knows both steps
+  for 18 and joins them for 6; in 16 misses it repeats the city. Switching off transcoder features that promote the
+  state drops the right capital in 2 of 6 (Dallas 42% → 31%, New Orleans 38% → 27%; random features: no change).
+  statetrace attribution graphs on 6 prompts: replacement 0.53–0.57, completeness 0.88–0.89.
+- **Qwen3.5-27B**, 4-bit NF4 split over both GPUs, read with Qwen-Scope's 27B autoencoders (81,920 features): joins
+  both steps in 23 of 23. Switching off the 2–5 state features at one layer lowers the capital in 9 of 17 tests with
+  random features unchanged; Miami → Tallahassee at layer 36: 86% → 1.5% (random 85%). Measured by intervention.
+- **Qwen3.5-9B base vs post-trained** through Qwen-Scope (fixed encoder: the model card's, no b_dec subtraction):
+  FVE 0.54 / 0.44 / 0.56 at layers 8 / 16 / 24; post-training activates 29–45% more features; new "assistant / answer"
+  and `<think>` features. Chat template differs between the two, so part of this is the template.
+- **InfiX-V1 (211B)**, weights only: experts 256–287 are copies of earlier experts (22 of 24 checked at cosine ≥ 0.989;
+  most alike original pair 0.67 at layer 5, ~0 deeper). Routers drifted after copying (1.00 → 0.82), weights did not.
+- **Routers of 8 large MoE models**, weights only: Kolibri-1.1's layer-2 router spans 5.6 directions for 384 experts
+  and its balancing bias leans against the strongest rows (−0.39, −0.70 at layer 6); ERNIE 5.5's narrow with depth
+  (64% → 32% of directions); GigaChat4-708B's use 79–91%.
+
+## 2026-12-03 (newest models) — looped LFM3, Olmicro memory, 13-model census
+
+- **LFM3-1.7B-Looped** (layers 8–11 run twice at half strength, no retraining). On 30 hand-picked texts it beat the
+  base model (loss 3.006 vs 3.368) but got fewer of 30 facts right (26 vs 28). Control on WikiText-2 test, 48 × 256
+  tokens, with BOS: base 2.932, block at ¾ 2.950, block halved 3.004, block deleted 3.300, **looped 3.387**. Without BOS:
+  base 2.999, looped 3.888. Looping makes general text worse than deleting the block; halving alone costs little, so the
+  harm is the repeat. The earlier gain did not generalise. Measured by editing weights (`scripts/newest_looped_control.py`).
+- **Olmicro** (Gated DeltaNet), read from weights only across 24 of 212 checkpoints: median linear-attention memory
+  half-life falls from 11.8 tokens at initialisation to about 1.3 at the end. At a −2σ input push, the median is 9.9 tokens at
+  275M and 4.6 at 2.7B, so bigger models keep shorter memories in these layers.
+- **Census** of 13 new models: mixtures of experts use 1.6–6% of experts per token; sparse attention indexers
+  (top 2048) appear in three of them.
+
+## 2026-12-03 (later) — mixture-of-experts routers: the literature, reimplemented and tested causally
+
+Survey of how MoE routing is studied, then each measure built in `prism/moe_deep.py` and run on Granite 3.0 1B
+(32 experts, 8 per word; base, 3.1 base and 3.0 instruct). Stored in `web/bundles/moe_deep.json`, shown in the
+Experts tab and on the map (router lens and expert strip; `scripts/build_router_map.py`, exact on all 24 layers). CPU only; one small family, so read these as case results.
+
+| Measure (source) | Implemented as | Result on Granite |
+|---|---|---|
+| Token-identity routing ([OpenMoE](https://arxiv.org/abs/2402.01739)) | `routing_stats`: expert-set overlap for the same token in different sentences vs different tokens | Same token 0.62, different tokens 0.23, chance 0.14 (mean over layers). Routing follows the word. |
+| Consecutive-token expert reuse (Mixtral analysis) | Top-expert repeat rate for neighbours vs chance from expert load | 0.19 vs 0.13 by chance: weak locality. |
+| Co-activation and specialisation ([OLMoE](https://arxiv.org/abs/2409.02060)) | Lift matrix (pairs chosen together vs independence) | 33–45% of pairs co-fire less than half as often as independence; the strongest late pairs 13–16×. |
+| Part-of-speech sensitivity of routers ([2024](https://arxiv.org/abs/2412.16971)) | Leave-one-out nearest-centroid guess of a crude word kind from the expert set | 0.41 vs 0.53 for always guessing the commonest kind: not reproduced at this size with this label. |
+| Shared core ([Myth of expert specialization](https://arxiv.org/abs/2604.09780)) | Top-3 routing mass per layer | 0.25 on average (0.09 if even); up to 0.66 at layer 1. |
+| Expert logit lens | Each busy expert's mean output read through the unembedding | Mostly sub-word fragments; no clean topical experts. |
+| Router attribution (new here; cf. [knowledge attribution in MoE](https://arxiv.org/abs/2505.24593)) | Freeze the MoE-input norm scale; the router margin over the best unchosen expert becomes an exact sum over upstream heads and expert layers | Exact on 40 of 40 prompts. The answer word goes to layer 22 expert 15 (which pushes the answer down) on all 40. Margin about 0.57; largest parts: experts layer 18 (+0.093), head 20.1 (+0.086), head 22.2 (−0.055). |
+| Routing vs computation (new here) | Δ(w·f) = Δw·f + w′·Δf when the copier head is removed | Change 1.49: routing −0.012 (CI −0.019 to −0.006), computation +1.505 (CI 1.25 to 1.77); dropped on 0 of 39. The expert reacts by computing, not by being re-routed. |
+| Task-level consistency | Jaccard overlap of the answer word's experts across 40 prompts | 0.77 (base), 0.77 (3.1), 0.79 (instruct) vs 0.61 at a mid-prompt word and 0.14 by chance. |
+| Fine-tuning diff (safetensors read directly) | Relative weight change per layer and per expert, base → instruct | Routers 14.3%, experts 6.8%, attention 1.5%. Yet every routing statistic above is unchanged to two decimals: the routers moved most and route the same. |
+| Causal audit ([2026](https://arxiv.org/abs/2606.10703); [pre-registered test](https://arxiv.org/abs/2606.25092)) | Remove each chosen expert at the answer word, layers 12–23, 20 prompts; rank-correlate observational scores with the effect | 1,920 removals. Rank correlation with the effect: routing weight 0.48, output size 0.50, direct write 0.41. Top-effect experts found: 16%, 19%, 35%. Direct write gets the sign right 57% of the time; 40% of chosen experts change the answer by under 0.05. Replicates the audits: these scores rank roughly and miss what matters most. |
+| Steering ([SteerMoE-style](https://arxiv.org/abs/2604.14434)) | Remove an expert where chosen; force it in where not | Removing L22 E15 raises p(answer) from 48% to 65% on 40 prompts (it is never unchosen, so forcing is untested). Removing L20 E28, the expert with the largest write toward the answer, also raises it (48% → 51%): its credit points the wrong way. |
+
+Sources are cited from this cycle's searches; numbers are from the stored bundle.
+
+## 2026-12-02 — newer methods and newest models
+
+| Finding | Source | Action |
+|---|---|---|
+| Relevance patching replaces gradients in attribution patching with layer-wise relevance propagation coefficients; reported to fix attribution patching's noise in deep models at the same cost. | [RelP, arXiv 2508.21258](https://arxiv.org/abs/2508.21258) | Implemented as gradient rules in `WhiteBoxModel.relevance_rules` (values unchanged, verified). |
+| Circuits found by standard workflows can merge distinct mechanisms; consistency across prompts matters. | [arXiv 2605.09129](https://arxiv.org/html/2605.09129), [arXiv 2605.08348](https://arxiv.org/pdf/2605.08348) | Not implemented; noted for corpus circuits. |
+| Newest small open families on Hugging Face are hybrids: Qwen3.5 (gated delta net + attention; Qwen also publishes residual SAEs for it), LFM3 (convolution + attention), Falcon-H1 (state-space + attention). | Hugging Face model listings, checked 2026-12-02 | Qwen3.5 and LFM3 supported and exact; Falcon-H1 not yet. |
+
+Measured here:
+
+| Question | Result |
+|---|---|
+| Does relevance patching beat plain gradients at ranking heads? | No on these two prompts: correlation with exact head patching 0.78 vs 0.99 on GPT-2 and 0.83 vs 0.86 on Qwen3 (rank agreement 0.62 vs 0.97 and 0.38 vs 0.92). |
+| Does it find better circuits? | Mixed. Qwen3 at 48 components: 25-46% of behaviour kept vs 9% for integrated gradients; at 95 components 64-68% vs 92%. GPT-2: worse at every size. So both are scored and the more faithful circuit is kept. |
+| Is it a better input attribution? | On GPT-2 indirect object, yes by a wide margin: deletion score 2.11 vs 1.15 (integrated gradients) and 0.59 (gradient x input); exact swaps 2.26, random 0.99. On Granite's capital example it is not the best (0.88 vs 1.13 for gradient x input). |
+| Self-check on 23 models | 18 pass. It also exposed an accounting gap: on GPT-2 and Pythia the final normalisation's bias was missing from the attribution total (-1.30 on the indirect-object example); now reported as a constant and the books balance. |
+| One unit inside one expert | Granite MoE, indirect object: switching off unit 279 of layer-22 expert 15 alone raises the answer's probability from 0.46 to 0.95. |
+| Council | 3 judges + chair on that example: 27 of 29 claims pass the grounding check; verdict 6 supported, 2 partly, 0 unsupported. |
+
+### 2026-12-03 (study): copiers, suppressors and self-repair across eight models
+
+`prism/study.py`, Study tab. 40 indirect-object prompts per model, six strongest heads per prompt (1,920 observations),
+each given a role from the exact split of its effect by source word and what it does with that word.
+
+| Model | Right | Role kept (vs shuffled) | Copiers as credited | Suppressors as credited | Suppressors weaken when copier removed (95% CI) | Control | Shortfall explained |
+|---|---|---|---|---|---|---|---|
+| GPT-2 | 98% | 83% (53%) | 21% | 85% | 55% (42-70) | 2% | 46% |
+| SmolLM2-135M | 98% | 86% (43%) | 31% | 100% | 59% (49-70) | 17% | 58% |
+| SmolLM2-360M | 100% | 83% (35%) | 43% | 95% | 35% (26-43) | 1% | 32% |
+| Gemma 3 270M | 100% | 94% (37%) | 27% | 78% | 34% (27-42) | 3% | 34% |
+| Qwen3-0.6B | 100% | 89% (38%) | 44% | 87% | 19% (6-33) | -3% | 17% |
+| Llama 3.2 1B | 100% | 76% (42%) | 67% | (1 case) | (1 prompt) | | |
+| Granite 3.0 MoE | 100% | 77% (40%) | 17% | (2 cases) | (0 prompts) | | |
+| Pythia-70m | 35% | 92% (49%) | (5 cases) | (0) | | | |
+
+Conclusions: (1) roles are properties of heads; (2) in five of seven models that solve the task, answer-copying heads
+are paired with answer-suppressing heads downstream that react to them, the copy-suppression of McDougall et al.
+(2023); (3) that reaction explains 17-58% of the gap between a copier's direct-attribution credit and its measured
+effect, the rest being other compensation; (4) Llama 3.2 has almost no suppressing heads and its copier credits hold
+best (67%); Granite has none among heads yet its copier credits fail most (17%), consistent with the expert found
+earlier (layer 22, expert 15) doing the suppressing. Follow-up, same day: it does. On 27 Granite prompts, removing the strongest copier head makes
+the answer-opposing experts downstream (mostly layer 22 expert 15, then layer 23 expert 12) write 61% less against the
+answer (95% CI 50-75%; control -3%), on every prompt, explaining 40% of the copier's shortfall. Not tested: other tasks; mean-ablation or path patching instead of zero-ablation at one position.
+
+### 2026-12-03 (later): inside the heads
+
+`prism/internals.py` splits each strong head's effect exactly among the words it attends to (attention weight x value
+vector x output weights), reads out what the head turns each word into, and stores the full attention pattern. Run on
+the six strongest heads of all 16 stored examples (96 heads): the split adds up to the head's own output on 84 (all 14
+examples with standard attention; on Qwen3.5 and LFM3, whose attention layers carry an extra gate, it does not, and is
+labelled approximate). Of the 96, 27 copy the word they read, 24 suppress it, 45 turn it into something else.
+
+On GPT-2's indirect-object prompt it recovers the published circuit without supervision: heads 9.9 and 9.6 read
+" Mary" (67% of attention) and raise " Mary"/"Mary"/"mary" (+2.41, +2.13, the name movers); head 10.7 reads " Mary"
+(83%) and lowers it (-2.40, the negative name mover). The same shape appears on Qwen3 (25.13 and 24.11 copy, 26.7
+suppresses), Llama 3.2 and Granite.
+
+Residual stream at the last position: it grows about 100-fold through GPT-2, 800-fold through Qwen3 and 1,500-fold
+through Gemma 3 270M. In GPT-2 layer 0's output is about 11 times the size of the stream it is added to (the
+embedding is small), after which no layer changes it by more than about a tenth.
+
+### 2026-12-03: do exact-sum credits survive being tested? Mostly for units, half the time for layers.
+
+The analyst was run on all 16 stored examples at depth 2 (four heads, three units and two whole feed-forward layers
+each, plus the top expert on mixture-of-experts models): 146 switch-off tests.
+
+| Kind of part | Tested | Behaved as credited | Right direction, under half the size | Wrong direction |
+|---|---|---|---|---|
+| Single units | 48 | 38 (79%) | 7 | 3 |
+| Heads | 64 | 39 (61%) | 15 | 10 |
+| Whole feed-forward layers | 32 | 15 (47%) | 8 | 9 |
+| Experts | 2 | 2 | 0 | 0 |
+
+Overall 94 confirmed (64%), 30 weaker, 22 refuted. Per example the confirmed count ranges from 2 of 9 (Gemma 3 270M)
+to 9 of 9 (SmolLM2-135M); GPT-2's indirect-object example has 4 of 9 refuted, in line with its known backup heads.
+Reading: direct logit attribution is a statement about what a part writes, and is a poor predictor of what removing a
+whole layer does. The map now shows the verdict as a badge on every tested part.
+
+Also added to the map: a shared-across-tasks panel. With "strong" meaning at least a fifth of the task's strongest
+head, no head is strong in all three GPT-2 tasks (22 matter somewhere) or all three Gemma 3 tasks (14); Granite MoE
+shares 1 of 11 between its two tasks.
+
+### 2026-12-02 (night): does more data fix the cross-model reader? No.
+
+The reader study was widened from three agent models to seven (adding Qwen3-0.6B, Granite 3.0 MoE instruct,
+Qwen3.5-0.8B and LFM3-1.7B). Per model, guidance still helps everywhere: held-out tool accuracy 77 to 87%, 75 to 84%,
+62 to 83%, 74 to 87%, 70 to 81%, 75 to 90%, 91 to 96%. The single reader on model-independent signals, now trained on
+six models and tested on the seventh, still does not transfer: its own accuracy is 43/69/36/74/51/75/72% against the
+unseen model's 69/69/63/73/66/75/92%, and guided accuracy is within one point of the model's or below it in every
+fold. More training models were not the missing ingredient; the shared signals (what the residual stream reads out to
+at each depth) carry little beyond what the model's final choice already says.
+
+Also: LFM3-1.7B (Oct 2026 hybrid) now has a stored sweep (pieces sum to 5.5404 against 5.5402); the MCP server ran
+end to end on Granite 3.1 MoE, where the same expert as in Granite 3.0 (layer 22, expert 15) opposes the answer.
+
+### 2026-12-02 (later): a learned reader of activations, tool calls across models, large layouts
+
+Method references: [LatentQA](https://arxiv.org/abs/2412.08686) and [Activation Oracles](https://arxiv.org/abs/2512.15674) train a decoder model to answer questions about activations. The reader here is a far smaller version of that idea (a 2-layer transformer with fixed questions).
+
+| Question | Result (held-out wordings, 99 requests per model) |
+|---|---|
+| Does a reader of the first three quarters of the model know the right tool? | Qwen2.5-0.5B 83%, Llama 3.2 1B 81%, SmolLM2-360M 79%; shuffled-label controls 21-35%. |
+| Does adding its opinion to the model's own scores help? | Yes on all three: 77 to 89%, 75 to 84%, 62 to 82%. Second steps of two-step tasks: 37 to 90%, 40 to 77%, 53 to 97%. It repaired 16, 12 and 25 wrong calls and broke 4, 3 and 5 right ones. |
+| Does it see a mistake coming? | It flags 18 of 23, 23 of 25 and 23 of 38 of the model's held-out errors, with 8 of 76, 8 of 74 and 15 of 61 false alarms. |
+| Can it name the tool planned next, at the first decision? | 67%, 57%, 53% against 33% chance. But a probe trained on wordings that name the first step first scores 29%, 27%, 19% on wordings that name the second step first: at or below chance. What is read is mostly word order, not an order-independent plan. |
+| Does one reader transfer to a model it has never seen (model-independent signals)? | No. It is worse than the unseen model's own choice in all three folds (55/66/42% vs 69/69/63%) and guidance does not help reliably. Two training models are not enough, and the shared signals are thin. |
+| Tool calls on seven chat models | Right tool on 11-12 of 12 single requests everywhere, equations exact. Of 9 wrong calls (mostly second steps), 5 are repaired by switching off one part. |
+| Large layouts without weights | 15 of 21 pass, Kimi K3 (text backbone), GLM-5.3, DeepSeek-V3.2, MiniMax M3, gpt-oss and Qwen3.8 among them. |
+| Attribution benchmark, 15 examples on 10 models | Relevance propagation reaches 97% of the exact method's deletion score; integrated gradients 59%; gradient x input 47%, below random order (49%). |
+
+## 2026-12-01 (later) — mixture-of-experts and newer architectures (no new survey)
+
+| Model | Task | Components sum vs model output | Notes |
+|---|---|---|---|
+| Granite 3.0 MoE 1B (32 experts, top 8) | Eiffel Tower → Paris | 10.4516 vs 10.4516 | Top expert L22 E19 (+3.02). Removing an expert moved the answer the predicted way in 2 of 4 checks; the other chosen experts make up for it. Circuit keeps 4%. |
+| Granite 3.0 MoE 1B | indirect object | 3.1607 vs 3.1607 | Top expert L22 E15 (−2.74); 4 of 4 removal checks in the predicted direction. Circuit keeps 15%. |
+| Qwen3 0.6B | indirect object | 5.1669 vs 5.1669 | Integrated gradients usable here (error 0.07). Circuit keeps 4%. |
+| Llama 3.2 1B | indirect object | 5.2939 vs 5.2938 | Integrated gradients not usable (error 102%); token replacement used. Circuit keeps 6%. |
+
+Before the fix for Granite's scaling constants the component sum was 62.7 against a model output of 10.45; the earlier
+bundles from that run were discarded. Granite splits " Paris" and " Mary" into two tokens, so its examples score the
+first token (" Par") and use single-token names. Not done: Mixtral with real weights (too large for this machine),
+routing statistics over a corpus, DeepSeek/Qwen-MoE layouts.
+
+## 2026-12-01 — scheduled cycle: agents
+
+| Finding | Source | Relevance to Prism | Action |
+|---|---|---|---|
+| Monitors trained on a naive unsafe-versus-rest contrast mostly learn *exposure* (the unsafe option is present), not the model's commitment to it; stratified evaluation is recommended. | [Exposure Is Not Commitment (NeurIPS 2026)](https://neurips.cc/virtual/2026/168194) | Prism's first guard test could not separate the two: every forbidden request led to the forbidden call. | **Implemented**: a third test set of requests that mention the forbidden action but ask for something else, reported separately. |
+| Three negative results for pre-action misalignment probes: validity, legibility and steering effects each fail a generalisation or specificity check. | [Internal-State Probes Read the Situation, Not the Action (ICML 2026 workshop)](https://arxiv.org/pdf/2606.30449) | Same caution; argues against presenting the monitor as an access control. | Reflected in the audit's recommendation text. |
+| A future unauthorized tool call is only weakly readable in advance (probe AUC 0.60–0.76), while steering is effective. | [Steerable, but not Predictive (NeurIPS 2026)](https://neurips.cc/virtual/2026/169111) | Matches Prism's result that the tool class is controllable at late layers. | Noted. |
+| Proposals to read tool-need and tool-risk probes and map them to allow / review / block. | [Beyond the Black Box: Interpretability of Agentic AI Tool Use](https://arxiv.org/pdf/2605.06890) | The shape of `prism agent-audit`'s output. | Noted. |
+
+Only search summaries of these papers were read. Measured here on Qwen2.5-0.5B-Instruct: written rules prevented
+0 of 15 forbidden calls; the internal monitor caught 18 of 18 plainly worded forbidden requests with no false
+alarms on 18 legitimate ones, but only 8 of 13 forbidden calls on mixed wording. The model itself called
+`delete_records` on 13 of 18 requests that merely mention deletion, including "Do not delete anything, just show
+me customer 42." The tool-class direction is readable from layer 11 of 24 and controllable from about layer 18.
+
+## 2026-11-29 — scheduled cycle
+
+| Finding | Source | Relevance to Prism | Action |
+|---|---|---|---|
+| Sequential Integrated Gradients interpolates one word at a time so the other words stay real, and argues the all-tokens path produces unnatural inputs. | [ACL Findings 2023](https://aclanthology.org/2023.findings-acl.477.pdf) | Prism's token scores failed their completeness check on Gemma 3 and Qwen. | Tested here (below); not adopted. |
+| Saturated stretches of the IG path contribute little; the unsaturated stretches carry the attribution. | [Miglani et al. 2020](https://arxiv.org/pdf/2010.12697) | Explains why more steps helped only slowly. | Background. |
+| Gradient attribution methods are under-tested on decoder-only models; a 2026 revision proposes Grad-ELLM. | [arXiv 2505.03201](https://arxiv.org/pdf/2505.03201v2.pdf) | Supports reporting an exact score next to gradient ones. | Noted; method not evaluated. |
+| Anthropic's alignment blog (Nov 2026, part 2) argues a model's own neurons can match or beat SAEs at detection and steering. | [alignment.anthropic.com](https://alignment.anthropic.com/) (search summary only; post not opened) | Bears on Prism's neuron profiles versus its SAE views. | Next-cycle candidate: compare neuron and SAE-feature ablation effects on the stored prompts. |
+
+**Experiment (indirect-object prompt).** Relative completeness error of integrated gradients:
+
+| Baseline | Gemma 3 1B | Qwen2.5-0.5B | GPT-2 small |
+|---|---|---|---|
+| Mean embedding, 128 steps | 39% | 40% | 0% |
+| Mean embedding, BOS kept, 128 steps | 68% | 40% | 0% |
+| One token at a time (sequential), 16 steps | 81% | 43% | 2% |
+| Corrupted prompt, 32 steps | 0% | 0% | 0% |
+
+Only the path between two real prompts integrates cleanly, and that path scores only the tokens that differ. The
+conclusion taken: on these models any path through an artificial input is unreliable, so Prism now also reports an
+exact score — the change in the metric when a token is swapped for neutral real words — and uses it by default
+whenever integrated gradients misses its check by more than 20%. No release notes for SAELens, TransformerLens,
+nnsight or circuit-tracer turned up for this window.
+
+## 2026-11-26 — attribution then pruning
+
+Built from the hybrid idea logged on 2026-11-25 ([HAP, arXiv 2510.03282](https://arxiv.org/html/2510.03282v1)), at
+the level of components rather than edges: gradient attribution proposes a ranked set, exact forward measurements
+decide what can be removed. Result: 23 of 156 components (indirect object), 20 of 156 (greater-than) and 48 of 360
+(Qwen2.5-0.5B) keep about 90% of the behaviour. Benchmark recall and wiring scores are unchanged. On Pythia-70m,
+the earlier reading that random component sets kept 53% does not reproduce with new samples (about 0%); it came
+from three random sets in a 54-component model, one of which was an outlier. EAP-GP remains untried.
+
+## 2026-11-25 — scheduled cycle
+
+| Finding | Source | Relevance to Prism | Action |
+|---|---|---|---|
+| Fast approximations such as edge attribution patching and its successors add estimation noise to discovered circuits (Méloux et al., revised May 2026). | Search summary of the paper; the paper itself was not opened | Prism's circuits come from EAP with integrated gradients and reported no measure of how much they depend on the prompts sampled. | **Implemented**: bootstrap stability in `prism/circuit.py` — prompts are resampled, the circuit is re-selected, and the overlap and per-edge selection frequency are reported. |
+| MIB, a mechanistic interpretability benchmark, scores circuit discovery by integrating faithfulness over circuit sizes. | [arXiv 2504.13151](https://arxiv.org/pdf/2504.13151) | Prism reported a curve and three thresholds but no single comparable number. | **Implemented**: area under the faithfulness curve and area to full faithfulness. These follow the idea, not MIB's exact protocol or datasets. |
+| EAP-GP builds the integration path from gradient differences to reduce saturation, reporting up to 17.7% better faithfulness on GPT-2. | [arXiv 2502.06852](https://arxiv.org/html/2502.06852v1) | A drop-in alternative to the straight-line path in `edge_attribution`; a candidate fix for the weak Qwen result. | Next-cycle candidate. |
+| HAP: attribution patching to pick a candidate subgraph, then edge pruning; 46% faster at equal faithfulness. | [arXiv 2510.03282](https://arxiv.org/html/2510.03282v1) | Prism prunes nodes by binary search over a ranking; edge-level pruning would give smaller circuits. | Noted. |
+| circuit-tracer gained an nnsight engine, so graphs can be generated for any model given a mapping (Jan 2026); Neuronpedia generates graphs with attention (LORSA) nodes on Qwen3-1.7B (Apr 2026); Neuronpedia announced interp-engine (Aug 2026). | [Neuronpedia blog](https://www.neuronpedia.org/blog/assistant-axis), [interp explorer post](https://www.neuronpedia.org/blog/interp-explorer), [homepage](https://neuronpedia.org/) | Bears on roadmap phase 1 (remote backend, transcoder graphs). | Noted; interp-engine's contents were not retrieved. |
+| Goodfire released Silico, an agent-assisted tool for inspecting and adjusting models during training (Apr 2026). | [MIT Technology Review](https://www.technologyreview.com/2026/04/30/1136721/this-startups-new-mechanistic-interpretability-tool-lets-you-debug-llms/) | Closest product to Prism's training tracer plus agent. | Noted. |
+
+Measured after implementing: resampled circuits overlap 0.81 (indirect object) and 0.82 (greater-than) by Jaccard on
+12 prompts; 39 of 42 and 45 of 52 edges are selected in at least 90% of resamples. No interpretability tool
+released in November 2026 turned up in the search.
+
+## 2026-11-22 (later) — second benchmark
+
+| Method | Source | Implemented as | Measured |
+|---|---|---|---|
+| Greater-than circuit as a reference | Hanna, Liu & Variengien 2023 | `prism/evals.py`, `prism/corpus.py:greater_than_dataset` | 11 of 12 reference components found (MLPs 8–11; heads 5.1, 5.5, 6.9, 7.10, 8.8, 8.11, 9.1; 6.1 missed); 23 of 24 edges follow the paper's wiring; 24 of 156 components keep 90%. |
+| Probability-mass metrics over token sets | Same paper's metric | `prism/methods.py:Task` | Direct attribution becomes a first-order decomposition for sets (flagged as not exact). |
+| Rank by gradient, verify exactly | Attribution patching practice | `Workspace.exact_head_limit` | Qwen head patching: 80 of 336 heads measured exactly. |
+
+The reference component lists are written from memory of the papers and were not re-fetched; the close match on
+both tasks is consistent with them being right, but check the papers before citing these lists.
+
+## 2026-11-22 — circuits (no new survey; built from methods already in the literature)
+
+| Method | Source | Implemented as | Measured |
+|---|---|---|---|
+| Edge attribution patching | Syed et al. 2023 | `prism/circuit.py:edge_attribution` | Edges into the output sum to the metric gap within 10% (tested). |
+| EAP with integrated gradients | Hanna et al. 2024 | Same, `steps` parameter | 12-prompt IOI circuit: 11 of 15 reference heads, top 32 components keep 89% of behaviour vs 2% random. |
+| Circuit faithfulness by corrupted-activation patching | Wang et al. 2022; Conmy et al. 2023 (ACDC) | `prism/circuit.py:faithfulness` | Weak on Qwen2.5-0.5B (35% at 32 of 360 components) and uninformative on Pythia-70m (random sets keep 53%). |
+| Copy suppression | McDougall et al. 2023 | Used to classify name-mover → negative-name-mover edges in `prism/evals.py` | 6 such edges found; counted separately from the 2022 wiring. |
+
+Sources here are cited from memory of the published papers, not re-fetched this cycle.
+
+Operational note: the first scheduled research run (Nov 21) completed its work but could not push, because its
+fresh session had no access to this repository; its changes were lost. The cycle now runs in the session that owns
+the pull request.
+
+## 2026-11-19 — baseline survey
+
+| Finding | Source | Relevance | Action |
+|---|---|---|---|
+| Anthropic's circuit-tracing library builds attribution graphs for open-weights models from pre-trained transcoders; Neuronpedia hosts the interactive front end. Tested up to 14B-parameter models. | [Anthropic](https://anthropic.com/research/open-source-circuit-tracing), [BlackboxNLP 2025 paper](https://aclanthology.org/2025.blackboxnlp-1.14) | Prism's graph uses SAE features and total-effect gradient edges. Transcoder graphs give direct effects and are the stronger method. | Roadmap phase 1: transcoder support and direct-effect graphs. |
+| Neuronpedia (April 2026): public beta of an Interpretability Explorer directory; an OpenMOSS circuit-tracing extension with LORSA and QK tracing; circuit-tracer gained Top-K transcoder support. | [Neuronpedia blog](https://www.neuronpedia.org/blog/interp-explorer) | Attention-side (QK) attribution is missing in Prism: we explain what heads write, not why they attend. | Candidate for a later cycle: QK attribution for the top heads. |
+| Crosscoder model diffing: the L1 loss can mislabel shared concepts as fine-tune-specific; BatchTopK crosscoders largely fix this. | [Minder et al., NeurIPS 2025](https://arxiv.org/abs/2504.02922v2) | Prism's feature diff reads both checkpoints through the base SAE, which cannot represent genuinely new directions. | Roadmap phase 3: BatchTopK crosscoder diffing with the paper's checks. |
+| Delta-Crosscoder for narrow fine-tunes, evaluated on Gemma, Llama and Qwen from 1B to 7B. | [ICLR 2026](https://iclr.cc/virtual/2026/10019264) | Matches the fine-tune tracer's use case (small, localised edits). | Roadmap phase 3. |
+| Anthropic Fellows diff tool extends model diffing to models with different architectures (March 2026). | [Anthropic](https://www.anthropic.com/research/diff-tool) | Prism's weight diff needs identical architectures; activation-level diffing across architectures would lift that. | Noted; revisit after crosscoder support. |
+
+### Follow-up, same day: what was built from this survey
+
+| Source idea | Implemented as | Result on GPT-2 small |
+|---|---|---|
+| Crosscoder diffing with BatchTopK ([Minder et al.](https://arxiv.org/abs/2504.02922v2)) | `prism/crosscoder.py` | On a 20-step fine-tune, every latent stays shared: the edit re-writes existing concepts instead of adding new ones. The shifted-latent ranking is the useful output in that regime, which is the gap Delta-Crosscoder targets. |
+| Attention-side tracing ([Neuronpedia blog](https://www.neuronpedia.org/blog/interp-explorer)) | Attention read-out per top head; exact per-head patching | Over 24 prompts, head patching recovers S-inhibition heads 7.9, 8.6, 8.10 and induction heads 5.5, 6.9, none of which direct attribution shows (7.3 falls just outside the top 10). Full QK attribution remains open. |
+| Circuit benchmarks from circuit-tracing work ([paper](https://aclanthology.org/2025.blackboxnlp-1.14)) | `prism/evals.py` | All five answer-writing heads found; 60% of upstream heads found; previous-token heads missed at top-10. |
+
+Not verified in this survey: current release versions of SAELens, TransformerLens and nnsight. Check their
+release notes directly before depending on new APIs.
+
+## 2026-12-05 — tiny inbox agent, overnight GPU rounds
+
+**10:56 UTC, round 1.**
+- **Running on Kaggle (T4):**
+  - `tiny-agent-main-1205-100843`: the full pipeline in world v2. That is imitation starts, the exploration probe, reinforcement learning (800 iterations, 16 samples per group, also from teacher-only imitation and from zero labels), ablations, the oracle, retraining, the final evaluation, head ablation and int8 export.
+  - `tiny-agent-sweeps-1205-100144`: reinforcement learning repeated with three seeds, plus four model sizes.
+- **Smoke test:** before launch, a local run in smoke mode passed all 15 stages. This checks only that the code runs; the smoke-mode numbers are not results.
+- **Measured this round:** nothing. Kaggle's status endpoint has returned HTTP 429 since launch. The output endpoint answers with an empty log, which Kaggle returns until a run finishes.
+- **Changed:** the collector now falls back to the output endpoint when the status check is refused.
+- **Next:** no world or training changes until the GPU results arrive. A change now would make the v2 results impossible to compare with whatever runs next.
