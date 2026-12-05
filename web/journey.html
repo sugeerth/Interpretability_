@@ -165,7 +165,7 @@ const S = {};
     ["bytes", "Bytes", fmtB(RW.file_bytes)], ["tensors", "Matrices", fmtP(RW.params)], ["forward", "Forward pass", F.max_abs_diff.toExponential(0)],
     ["prediction", "The word", pct(F.top5[0].p)], ["heads", "Heads", HI ? HI.models.length + " models" : "–"], ["directions", "Directions", HI ? "ICA" : "–"],
     ["agent", "Agent", A.tool.replace("_", " ")], ["rl", "RL", pct(RL.checkpoints[0].accuracy, 1) + " → " + pct(RL.checkpoints.at(-1).accuracy, 1)], ["after", "Back to weights", (100 * WA.mean_relative).toFixed(2) + "%"]];
-  $("#nav").innerHTML = ST.map(s => `<a href="#${s[0]}" data-k="${s[0]}">${s[1]}</a>`).join("") + (R ? `<a href="#bigger" data-k="bigger">Bigger models</a>` : "") + (OW ? `<a href="#yours" data-k="yours">Your other work</a>` : "") + (CL ? `<a href="#tested" data-k="tested">Claims tested</a>` : "") + (QB ? `<a href="#q35" data-k="q35">35B, from weights</a>` : "");
+  $("#nav").innerHTML = ST.map(s => `<a href="#${s[0]}" data-k="${s[0]}">${s[1]}</a>`).join("") + (R ? `<a href="#bigger" data-k="bigger">Bigger models</a>` : "") + (OW ? `<a href="#yours" data-k="yours">Your other work</a>` : "") + (CL ? `<a href="#tested" data-k="tested">Claims tested</a>` : "") + (QB ? `<a href="#q35" data-k="q35">35B, from weights</a>` : "") + `<a href="tiny.html">Tiny agent ↗</a>`;
   const lensP = P.lens.map(d => d.p_target);
   const mini = {
     bytes: (W, H) => RW.example.bytes_hex.split(" ").slice(0, 8).map((b, i) => `<text x="${(i % 4) * W / 4 + W / 8}" y="${i < 4 ? 24 : 48}" text-anchor="middle" class="mono" style="font-family:JetBrains Mono,monospace;font-size:12px">${b}</text>`).join(""),

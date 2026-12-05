@@ -75,9 +75,12 @@ def _calendar(rng, today, who, hard):
                         f"Can we meet {dtxt} at {ttxt}? Sorry, scratch that: {dtxt2} at {ttxt2} instead.",
                         f"I suggested {dtxt} at {ttxt} for our meeting, but let's move it to {dtxt2} at {ttxt2}."])
         return s, f"add {day2} {t2} {who.lower()}", truth            # truth, teacher (first mention)
-    s = rng.choice([f"Could we meet on {dtxt} at {ttxt}?", f"Are you free {dtxt} at {ttxt} for a call?",
-                    f"Let's meet {dtxt} at {ttxt} to go over the plan.", f"Can we schedule a meeting {dtxt}, {ttxt}?",
-                    f"I'd like to set up a call on {dtxt} at {ttxt}."])
+    plain = [f"Could we meet on {dtxt} at {ttxt}?", f"Are you free {dtxt} at {ttxt} for a call?",
+             f"Let's meet {dtxt} at {ttxt} to go over the plan.", f"Can we schedule a meeting {dtxt}, {ttxt}?",
+             f"I'd like to set up a call on {dtxt} at {ttxt}."]
+    if RICH:    # v2: the openings used by corrections also appear in plain emails, so the opening alone gives nothing away
+        plain += [f"Can we meet {dtxt} at {ttxt}?", f"I suggested {dtxt} at {ttxt} for our meeting.", f"Could we meet on {dtxt} at {ttxt}? That works for me."]
+    s = rng.choice(plain)
     return s, truth, truth
 
 

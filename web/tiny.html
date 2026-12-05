@@ -193,6 +193,7 @@ const bars = (rows, max = 1) => `<div class="bars">${rows.map(([n, v, c]) => `<d
       <div class="ex" id="exs">${exs.map(([n], i) => `<button data-i="${i}">${esc(n)}</button>`).join("")}</div>
       <textarea id="mail" spellcheck="false" aria-label="Email"></textarea>
       <div class="ctl" style="margin-top:10px"><div class="seg" id="which"><button data-m="sft">Imitation only</button><button data-m="rl" class="on">After RL</button></div><button class="go" id="go">Run the agent</button><span class="mut" id="ms" style="font-size:13px"></span></div>
+      ${D.world_version !== 2 ? `<p class="note" style="margin:0 0 10px"><b>Known failures in this build, both measured:</b> names it never saw in training get swapped for memorised ones (try “Tomorrow”), and after RL it misreads a plain “Can we meet Wednesday at 2pm?”: in training that opening only ever started a correction, and RL learned the shortcut. A rebuild that fixes both is training.</p>` : ""}
       <p class="mut" style="font-size:13.5px">The first line must be <code>Date: Mon</code>…<code>Sun</code> (it resolves “tomorrow”), the second <code>From: Name</code>. Hover a character of an action to see what the subagent was reading when it wrote it.</p>
     </div><div><div class="flow" id="flow"><p class="mut">Press “Run the agent”.</p></div></div></div>`);
   const nets = {};

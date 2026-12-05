@@ -63,7 +63,7 @@ if a.site:
     page = re.sub(r"<!doctype html>\s*<meta charset[^>]*>\s*<meta name=\"viewport\"[^>]*>\s*<meta name=\"claude:[^>]*>\s*", head, html, count=1)
     assert page != html
     page = page.replace("<title>Prism Interpretability</title>", f"<title>{title}</title>", 1)
-    page = page.replace('<a href="#agent">Investigator</a>', '<a href="#agent">Investigator</a><a href="journey.html">Journey ↗</a>', 1)   # the standalone walk-through
+    page = page.replace('<a href="#agent">Investigator</a>', '<a href="#agent">Investigator</a><a href="journey.html">Journey ↗</a><a href="tiny.html">Tiny agent ↗</a>', 1)   # the standalone walk-through
     page = page.replace("</style>\n", "</style>\n</head>\n<body>\n", 1) + "\n</body>\n</html>\n"
     page = page.replace("<script>\n\"use strict\";", "<script>window.PRISM_STATIC = true;</script>\n<script>\n\"use strict\";", 1)   # no API on a static host
     assert "PRISM_STATIC = true" in page
@@ -98,5 +98,16 @@ else:
     inner = re.sub(r'<meta charset[^>]*>\s*|<meta name="viewport"[^>]*>\s*|</head>\s*<body>\s*', "", inner)
     inner = inner.replace("<script>\n{", "<script>window.PRISM_DATA = " + json.dumps(data, separators=(",", ":")).replace("</", "<\\/") + ";</script>\n<script>\n{", 1)
     inner = inner.replace('<a href="./#map">Open the full Prism app</a>', '<a href="https://sugeerth.github.io/prism/">Open the full Prism app</a>')
+    inner = inner.replace('<a href="tiny.html">Tiny agent ↗</a>', '<a href="https://sugeerth.github.io/prism/tiny.html">Tiny agent ↗</a>')
     (dist / "journey-artifact.html").write_text('<meta name="claude:viewport-fit-sides" content="cover">\n' + inner)
+    # The tiny agent page as its own artifact: results and the in-browser engine inlined.
+    tp = (dist / "tiny.html").read_text()
+    tdata = {n: json.loads((dist / "bundles" / f"{n}.json").read_text()) for n in ["tiny_agent", "tiny_agent_v1"] if (dist / "bundles" / f"{n}.json").exists()}
+    inner = tp[tp.index("<title>"):tp.index("</body>")]
+    inner = re.sub(r'<meta charset[^>]*>\s*|<meta name="viewport"[^>]*>\s*|</head>\s*<body>\s*', "", inner)
+    inner = inner.replace('<script src="tiny_engine.js"></script>', "<script>\n" + (dist / "tiny_engine.js").read_text() + "</script>", 1)
+    inner = inner.replace("<script>\n{", "<script>window.PRISM_DATA = " + json.dumps(tdata, separators=(",", ":")).replace("</", "<\\/") + ";</script>\n<script>\n{", 1)
+    inner = inner.replace('href="journey.html"', 'href="https://sugeerth.github.io/prism/journey.html"').replace('href="./"', 'href="https://sugeerth.github.io/prism/"')
+    assert "PRISM_DATA" in inner and "TinyEngine" in inner
+    (dist / "tiny-artifact.html").write_text('<meta name="claude:viewport-fit-sides" content="cover">\n' + inner)
 print("built", dist, sum(f.stat().st_size for f in dist.rglob("*") if f.is_file()) // 1024, "KB")
