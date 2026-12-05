@@ -77,3 +77,14 @@ def test_stored_results_are_consistent():
             assert abs(m["check"]["original"] - m["check"]["int8"]) <= 0.02
     if "rl" in d:
         assert all(0 <= r["useful_groups"] <= 1 for r in d["rl"]["curve"] if "useful_groups" in r)
+
+
+def test_generated_names_fix_unseen_names():
+    """v2 trains on generated names; the page claims unseen-name emails go from 13% (v1) to over 60% (v2)."""
+    p1, p2 = B.with_name("tiny_agent_v1.json"), B.with_name("tiny_agent_v2cpu.json")
+    if not (p1.exists() and p2.exists()):
+        return
+    v1, v2 = json.loads(p1.read_text())["final"], json.loads(p2.read_text())["final"]
+    assert v1["rl"]["held"]["episode"] < 0.2
+    assert v2["rl"]["held"]["episode"] > 0.6 and v2["sft"]["held"]["episode"] > 0.6
+    assert v2["rl"]["test"]["episode"] < v2["sft"]["test"]["episode"]       # RL lowered v2's known-name score (stated on the page)

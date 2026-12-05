@@ -465,3 +465,32 @@ release notes directly before depending on new APIs.
   - reinforcement learning (400 iterations, 8 samples per group);
   - the final evaluation on test, held-out names and travel.
 - **Why:** this answers the open v1 question, whether generated names in training fix the 12.7% score on unseen names, without waiting for GPU quota.
+
+**14:56 UTC, round 3 (morning).**
+- **Kaggle:** both jobs still `queued`, read from the status endpoint at 16:08. They have not started in 6 hours and gave no results.
+- **Local run lost:** the round-2 CPU run died when the container restarted at about 13:01.
+- **Rerun:** the same core v2 path, rerun locally (imitation 4000 steps; reinforcement learning 400 iterations, 8 samples per group; final evaluation). Result: `web/bundles/tiny_agent_v2cpu.json`.
+- **Housekeeping:** the 10:00 smoke-test checkpoints were moved to `.prism/tiny2_smoke`, so the final evaluation could not mistake them for real models.
+
+Final evaluation, measured on 600 test emails and 300 emails with unseen names:
+
+| Model | Test (known names) | Unseen names |
+|---|---|---|
+| v1 after RL (stored) | 0.918 | 0.127 |
+| v2 imitation start | 0.932 | 0.673 |
+| v2 after RL | 0.887 | 0.630 |
+
+- **Generated names work:** emails with unseen names went from 0.127 in v1 to 0.63–0.67 in v2. The v1 subagents scored 0 on every unseen name.
+- **RL hurt in v2:** test fell from 0.932 to 0.887. Most of the drop is in plain emails (0.997 → 0.943) and finance (0.930 → 0.852). The 200-email quick evaluation used during training sat flat at about 0.93 and did not show it. The saved model is the last iteration, not the best.
+- **Weakest points left:** unseen-name discounts (0.37), negation (0.45) and redirect (0.44).
+- **Travel = 0:** expected, because no travel retraining ran in this run.
+
+**Next experiment, not run:**
+- RL in v2 with 16 samples per group (the best setting in the v1 ablations).
+- Keep the best checkpoint by a 600-email validation set, not the last one.
+- Add unseen-name hard emails to the RL batches.
+- Run it on GPU once the Kaggle quota frees, or locally with the session kept active.
+
+**Changed:**
+- `tiny.html` shows v1 and v2 side by side in "Does it copy, or did it memorise?", including the RL regression.
+- A test checks the stated numbers.

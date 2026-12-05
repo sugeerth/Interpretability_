@@ -102,7 +102,7 @@ else:
     (dist / "journey-artifact.html").write_text('<meta name="claude:viewport-fit-sides" content="cover">\n' + inner)
     # The tiny agent page as its own artifact: results and the in-browser engine inlined.
     tp = (dist / "tiny.html").read_text()
-    tdata = {n: json.loads((dist / "bundles" / f"{n}.json").read_text()) for n in ["tiny_agent", "tiny_agent_v1"] if (dist / "bundles" / f"{n}.json").exists()}
+    tdata = {n: json.loads((dist / "bundles" / f"{n}.json").read_text()) for n in ["tiny_agent", "tiny_agent_v1", "tiny_agent_v2cpu"] if (dist / "bundles" / f"{n}.json").exists()}
     inner = tp[tp.index("<title>"):tp.index("</body>")]
     inner = re.sub(r'<meta charset[^>]*>\s*|<meta name="viewport"[^>]*>\s*|</head>\s*<body>\s*', "", inner)
     inner = inner.replace('<script src="tiny_engine.js"></script>', "<script>\n" + (dist / "tiny_engine.js").read_text() + "</script>", 1)

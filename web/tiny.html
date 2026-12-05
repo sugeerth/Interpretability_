@@ -381,14 +381,16 @@ const bars = (rows, max = 1) => `<div class="bars">${rows.map(([n, v, c]) => `<d
   // ---- copy or memorise ------------------------------------------------------------------------------------------
   {
     const V1 = await load("tiny_agent_v1");
+    const V2 = await load("tiny_agent_v2cpu");
     const rows = [["calendar", "add <day> <time> <sender>"], ["finance", "pay <amount> <company>"], ["forward", "fwd <name>"]];
     const line = (lab, Fx) => `<tr><td>${lab}</td><td class="n">${pct(Fx.rl.test.lead)}</td>${rows.map(([k]) => `<td class="n">${pct(Fx.rl.test.actions[k])} → ${pct(Fx.rl.held.actions[k])}</td>`).join("")}<td class="n">${pct(Fx.rl.test.episode)} → ${pct(Fx.rl.held.episode)}</td></tr>`;
     sec("copy", `<h2>Does it copy, or did it memorise?</h2>
       <p>A subagent has to write a name or a company it reads in the email. The test below uses emails whose names and companies never appeared in training. <span class="tag m">measured</span></p>
       <div class="scroll"><table><thead><tr><th>Training world</th><th class="n">Lead right</th>${rows.map(([k, f]) => `<th class="n">${k}: <code>${esc(f)}</code><br>known → unseen names</th>`).join("")}<th class="n">Whole email<br>known → unseen</th></tr></thead><tbody>
-        ${V1 && V1.final ? line("v1: 40 fixed names, 16 companies", V1.final) : ""}${D.world_version === 2 ? line("v2: names and companies generated fresh for every email", F) : line("current", F)}
+        ${D.world_version === 2 ? (V1 && V1.final ? line("v1: 40 fixed names, 16 companies", V1.final) : "") + line("v2: names and companies generated fresh for every email", F)
+          : line("v1: 40 fixed names, 16 companies", F) + (V2 && V2.final && V2.final.rl ? line("v2: names and companies generated fresh for every email", V2.final) : "")}
       </tbody></table></div>
-      <p class="note">${D.world_version === 2 ? `In v1 the subagents got the day, time and amount right but swapped any unseen name for one they had memorised (“Jade” became “ravi”). v2 trains on thousands of generated names (“Vegri”, “Tethstel”), so copying is the only strategy that works.` : `The subagents get days, times and amounts right but swap an unseen name for one they memorised (“Jade” becomes “ravi”): forty fixed training names were learned as a closed list. The next build trains on generated names to force copying.`}</p>`);
+      <p class="note">${D.world_version === 2 || (V2 && V2.final && V2.final.rl) ? `In v1 the subagents got the day, time and amount right but swapped any unseen name for one they had memorised (“Jade” became “ravi”). v2 trains on generated names (“Vegri”, “Tethstel”), so a closed list no longer works: whole emails with unseen names go from 13% to 63% after RL, and 67% straight after imitation. <span class="tag m">measured</span> Two costs, also measured: in v2, 400 RL iterations (8 samples per group) lowered the score on known names from 93% to 89%, mostly on plain emails (99.7% → 94.3%), so the v2 agent is not yet better than v1 after RL; and unseen names still lose a third of emails, worst on discounts (37%).` : `The subagents get days, times and amounts right but swap an unseen name for one they memorised (“Jade” becomes “ravi”): forty fixed training names were learned as a closed list. The next build trains on generated names to force copying.`}</p>`);
   }
 
   // ---- retrain -------------------------------------------------------------------------------------------------
