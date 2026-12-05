@@ -444,3 +444,14 @@ the pull request.
 
 Not verified in this survey: current release versions of SAELens, TransformerLens and nnsight. Check their
 release notes directly before depending on new APIs.
+
+## 2026-12-05 — tiny inbox agent, overnight GPU rounds
+
+**10:56 UTC, round 1.**
+- **Running on Kaggle (T4):**
+  - `tiny-agent-main-1205-100843`: the full pipeline in world v2. That is imitation starts, the exploration probe, reinforcement learning (800 iterations, 16 samples per group, also from teacher-only imitation and from zero labels), ablations, the oracle, retraining, the final evaluation, head ablation and int8 export.
+  - `tiny-agent-sweeps-1205-100144`: reinforcement learning repeated with three seeds, plus four model sizes.
+- **Smoke test:** before launch, a local run in smoke mode passed all 15 stages. This checks only that the code runs; the smoke-mode numbers are not results.
+- **Measured this round:** nothing. Kaggle's status endpoint has returned HTTP 429 since launch. The output endpoint answers with an empty log, which Kaggle returns until a run finishes.
+- **Changed:** the collector now falls back to the output endpoint when the status check is refused.
+- **Next:** no world or training changes until the GPU results arrive. A change now would make the v2 results impossible to compare with whatever runs next.

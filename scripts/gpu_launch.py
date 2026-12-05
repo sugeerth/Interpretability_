@@ -23,9 +23,16 @@ else:
         j = json.loads(ln)
         try:
             st = G.call(f"/kernels/status?userName={j['user']}&kernelSlug={j['slug']}")
-        except Exception as e:
-            print(j["slug"], "status failed:", str(e)[:120]); continue
+        except Exception as e:                           # status is rate-limited on its own; the output endpoint is not
+            st = {"status": f"unknown ({str(e)[:40]})"}
         line = f"{j['slug']} {st.get('status')} {st.get('failureMessage', '')}"
+        if st["status"].startswith("unknown"):
+            try:
+                out, tail, errs = G.collect(j["user"], j["slug"])
+                line += f" saved={list(out)} last={tail[-1][:160] if tail else '(no log yet: still running)'}"
+            except Exception as e:
+                line += f" collect failed: {e}"
+            print(line, flush=True); continue
         if st.get("status") in ("complete", "error", "running"):
             try:
                 out, tail, errs = G.collect(j["user"], j["slug"])
