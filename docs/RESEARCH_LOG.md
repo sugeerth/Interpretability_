@@ -455,3 +455,13 @@ release notes directly before depending on new APIs.
 - **Measured this round:** nothing. Kaggle's status endpoint has returned HTTP 429 since launch. The output endpoint answers with an empty log, which Kaggle returns until a run finishes.
 - **Changed:** the collector now falls back to the output endpoint when the status check is refused.
 - **Next:** no world or training changes until the GPU results arrive. A change now would make the v2 results impossible to compare with whatever runs next.
+
+**12:56 UTC, round 2.**
+- **Kaggle:** both jobs report `queued`, read from the status endpoint, now answering again. They were launched about 3 hours ago and have not started.
+- **Other sessions:** the account's kernel list shows no other recent run. My reading is that the weekly GPU quota was used up by the Dec 3–4 runs. That is an inference; I could not check the quota through the API.
+- **Measured:** nothing yet.
+- **Changed:** the Kaggle jobs stay queued. The core v2 path now runs locally on the CPU, writing to `web/bundles/tiny_agent_v2cpu.json`:
+  - imitation with the teacher skipping hard emails plus 200 hand-checked examples (4000 steps);
+  - reinforcement learning (400 iterations, 8 samples per group);
+  - the final evaluation on test, held-out names and travel.
+- **Why:** this answers the open v1 question, whether generated names in training fix the 12.7% score on unseen names, without waiting for GPU quota.
