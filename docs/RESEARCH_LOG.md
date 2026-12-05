@@ -3,6 +3,87 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-05 (newest models) — a language flow model's denoising clock
+
+- **What was new since Dec 4:**
+  - Hugging Face, newest and trending text-generation models.
+  - One genuinely new architecture: [black-forest-labs/flung-8b](https://huggingface.co/black-forest-labs/flung-8b). It writes text by denoising continuous token vectors in 128-token blocks over 64 steps, with a FLUX-style transformer of 34 blocks.
+  - The rest were about 30 copies of Qwen4-35B-A3B (quantised, abliterated, LoRA), fine-tunes of Gemma 4, Qwen3.5/3.8 and gpt-oss, and a few hours-old small uploads.
+- **Techniques:**
+  - I found no new interpretability method from the last two weeks that I could implement and verify. The one primary-source item is Anthropic's [priorities update](https://transformer-circuits.pub/2026/priorities-update/index.html) (Dec 3), which favours behaviour-specific localisation.
+  - Applied instead: time-resolved localisation from weights. It adapts the time probes of [Subliminal Clocks](https://arxiv.org/abs/2607.01774) and the timestep-aware sparse autoencoders of [TIDE](https://arxiv.org/abs/2503.07050).
+- **Method:**
+  - flung needs its own code, which was read as text and never run.
+  - Its time embedding and the gate rows of all 68 adaLN modulations were read over HTTP range requests.
+  - Each block's residual gate was recomputed exactly at the sampler's 65 noise levels, plus t = 0 for clean context.
+
+**Finding (read from weights, not measured by intervention).** The gates at pure noise against near-clean text, by group of blocks:
+
+| Blocks | Noise ÷ clean |
+|---|---|
+| 0–10 | 1.59× |
+| 11–23 | 1.10× |
+| 24–33 | 1.65× |
+
+- The denoising clock scales the first and last blocks and leaves the middle nearly constant.
+- Block 18's attention is the only part whose gate is largest near clean (0.90×).
+- The last ten blocks hold 69% of total gate size near clean.
+- The flow-map input (the next noise level) moves gates by a median 3.6%, at most 13%.
+- Clean context (t = 0) and near-clean (t = 0.01) are within 1.2% in total.
+- Caveat: gate size is not write size, because what each sublayer outputs depends on running the model.
+
+`scripts/newest_flung.py` → `web/bundles/newest_flung.json`; checked in `tests/test_new_bundles.py`.
+
+## 2026-12-05 — tiny inbox agent, overnight GPU rounds
+
+**10:56 UTC, round 1.**
+- **Running on Kaggle (T4):**
+  - `tiny-agent-main-1205-100843`: the full pipeline in world v2. That is imitation starts, the exploration probe, reinforcement learning (800 iterations, 16 samples per group, also from teacher-only imitation and from zero labels), ablations, the oracle, retraining, the final evaluation, head ablation and int8 export.
+  - `tiny-agent-sweeps-1205-100144`: reinforcement learning repeated with three seeds, plus four model sizes.
+- **Smoke test:** before launch, a local run in smoke mode passed all 15 stages. This checks only that the code runs; the smoke-mode numbers are not results.
+- **Measured this round:** nothing. Kaggle's status endpoint has returned HTTP 429 since launch. The output endpoint answers with an empty log, which Kaggle returns until a run finishes.
+- **Changed:** the collector now falls back to the output endpoint when the status check is refused.
+- **Next:** no world or training changes until the GPU results arrive. A change now would make the v2 results impossible to compare with whatever runs next.
+
+**12:56 UTC, round 2.**
+- **Kaggle:** both jobs report `queued`, read from the status endpoint, now answering again. They were launched about 3 hours ago and have not started.
+- **Other sessions:** the account's kernel list shows no other recent run. My reading is that the weekly GPU quota was used up by the Dec 3–4 runs. That is an inference; I could not check the quota through the API.
+- **Measured:** nothing yet.
+- **Changed:** the Kaggle jobs stay queued. The core v2 path now runs locally on the CPU, writing to `web/bundles/tiny_agent_v2cpu.json`:
+  - imitation with the teacher skipping hard emails plus 200 hand-checked examples (4000 steps);
+  - reinforcement learning (400 iterations, 8 samples per group);
+  - the final evaluation on test, held-out names and travel.
+- **Why:** this answers the open v1 question, whether generated names in training fix the 12.7% score on unseen names, without waiting for GPU quota.
+
+**14:56 UTC, round 3 (morning).**
+- **Kaggle:** both jobs still `queued`, read from the status endpoint at 16:08. They have not started in 6 hours and gave no results.
+- **Local run lost:** the round-2 CPU run died when the container restarted at about 13:01.
+- **Rerun:** the same core v2 path, rerun locally (imitation 4000 steps; reinforcement learning 400 iterations, 8 samples per group; final evaluation). Result: `web/bundles/tiny_agent_v2cpu.json`.
+- **Housekeeping:** the 10:00 smoke-test checkpoints were moved to `.prism/tiny2_smoke`, so the final evaluation could not mistake them for real models.
+
+Final evaluation, measured on 600 test emails and 300 emails with unseen names:
+
+| Model | Test (known names) | Unseen names |
+|---|---|---|
+| v1 after RL (stored) | 0.918 | 0.127 |
+| v2 imitation start | 0.932 | 0.673 |
+| v2 after RL | 0.887 | 0.630 |
+
+- **Generated names work:** emails with unseen names went from 0.127 in v1 to 0.63–0.67 in v2. The v1 subagents scored 0 on every unseen name.
+- **RL hurt in v2:** test fell from 0.932 to 0.887. Most of the drop is in plain emails (0.997 → 0.943) and finance (0.930 → 0.852). The 200-email quick evaluation used during training sat flat at about 0.93 and did not show it. The saved model is the last iteration, not the best.
+- **Weakest points left:** unseen-name discounts (0.37), negation (0.45) and redirect (0.44).
+- **Travel = 0:** expected, because no travel retraining ran in this run.
+
+**Next experiment, not run:**
+- RL in v2 with 16 samples per group (the best setting in the v1 ablations).
+- Keep the best checkpoint by a 600-email validation set, not the last one.
+- Add unseen-name hard emails to the RL batches.
+- Run it on GPU once the Kaggle quota frees, or locally with the session kept active.
+
+**Changed:**
+- `tiny.html` shows v1 and v2 side by side in "Does it copy, or did it memorise?", including the RL regression.
+- A test checks the stated numbers.
+
 ## 2026-12-04 (later) — your claims tested; two 35B models read from their weights
 
 **Claims from the author's posts, tested** (`scripts/build_claims.py`, `web/bundles/claims.json`; journey page, "Claims tested").
@@ -444,53 +525,3 @@ the pull request.
 
 Not verified in this survey: current release versions of SAELens, TransformerLens and nnsight. Check their
 release notes directly before depending on new APIs.
-
-## 2026-12-05 — tiny inbox agent, overnight GPU rounds
-
-**10:56 UTC, round 1.**
-- **Running on Kaggle (T4):**
-  - `tiny-agent-main-1205-100843`: the full pipeline in world v2. That is imitation starts, the exploration probe, reinforcement learning (800 iterations, 16 samples per group, also from teacher-only imitation and from zero labels), ablations, the oracle, retraining, the final evaluation, head ablation and int8 export.
-  - `tiny-agent-sweeps-1205-100144`: reinforcement learning repeated with three seeds, plus four model sizes.
-- **Smoke test:** before launch, a local run in smoke mode passed all 15 stages. This checks only that the code runs; the smoke-mode numbers are not results.
-- **Measured this round:** nothing. Kaggle's status endpoint has returned HTTP 429 since launch. The output endpoint answers with an empty log, which Kaggle returns until a run finishes.
-- **Changed:** the collector now falls back to the output endpoint when the status check is refused.
-- **Next:** no world or training changes until the GPU results arrive. A change now would make the v2 results impossible to compare with whatever runs next.
-
-**12:56 UTC, round 2.**
-- **Kaggle:** both jobs report `queued`, read from the status endpoint, now answering again. They were launched about 3 hours ago and have not started.
-- **Other sessions:** the account's kernel list shows no other recent run. My reading is that the weekly GPU quota was used up by the Dec 3–4 runs. That is an inference; I could not check the quota through the API.
-- **Measured:** nothing yet.
-- **Changed:** the Kaggle jobs stay queued. The core v2 path now runs locally on the CPU, writing to `web/bundles/tiny_agent_v2cpu.json`:
-  - imitation with the teacher skipping hard emails plus 200 hand-checked examples (4000 steps);
-  - reinforcement learning (400 iterations, 8 samples per group);
-  - the final evaluation on test, held-out names and travel.
-- **Why:** this answers the open v1 question, whether generated names in training fix the 12.7% score on unseen names, without waiting for GPU quota.
-
-**14:56 UTC, round 3 (morning).**
-- **Kaggle:** both jobs still `queued`, read from the status endpoint at 16:08. They have not started in 6 hours and gave no results.
-- **Local run lost:** the round-2 CPU run died when the container restarted at about 13:01.
-- **Rerun:** the same core v2 path, rerun locally (imitation 4000 steps; reinforcement learning 400 iterations, 8 samples per group; final evaluation). Result: `web/bundles/tiny_agent_v2cpu.json`.
-- **Housekeeping:** the 10:00 smoke-test checkpoints were moved to `.prism/tiny2_smoke`, so the final evaluation could not mistake them for real models.
-
-Final evaluation, measured on 600 test emails and 300 emails with unseen names:
-
-| Model | Test (known names) | Unseen names |
-|---|---|---|
-| v1 after RL (stored) | 0.918 | 0.127 |
-| v2 imitation start | 0.932 | 0.673 |
-| v2 after RL | 0.887 | 0.630 |
-
-- **Generated names work:** emails with unseen names went from 0.127 in v1 to 0.63–0.67 in v2. The v1 subagents scored 0 on every unseen name.
-- **RL hurt in v2:** test fell from 0.932 to 0.887. Most of the drop is in plain emails (0.997 → 0.943) and finance (0.930 → 0.852). The 200-email quick evaluation used during training sat flat at about 0.93 and did not show it. The saved model is the last iteration, not the best.
-- **Weakest points left:** unseen-name discounts (0.37), negation (0.45) and redirect (0.44).
-- **Travel = 0:** expected, because no travel retraining ran in this run.
-
-**Next experiment, not run:**
-- RL in v2 with 16 samples per group (the best setting in the v1 ablations).
-- Keep the best checkpoint by a 600-email validation set, not the last one.
-- Add unseen-name hard emails to the RL batches.
-- Run it on GPU once the Kaggle quota frees, or locally with the session kept active.
-
-**Changed:**
-- `tiny.html` shows v1 and v2 side by side in "Does it copy, or did it memorise?", including the RL regression.
-- A test checks the stated numbers.

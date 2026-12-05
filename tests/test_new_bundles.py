@@ -212,3 +212,17 @@ def test_qwen35b_consistent():
         assert len(m["layers"]) == 40
         for l, labs in m["labels"].items():
             assert len(labs) == 256 and sum(x["n_words"] for x in labs) == d["word_tokens"]
+
+
+def test_newest_flung_consistent():
+    p = B / "newest_flung.json"
+    if not p.exists():
+        return
+    d = json.loads(p.read_text())
+    assert len(d["blocks"]) == 34 and len(d["t"]) == 66 and d["t"][0] == 1.0 and d["t"][-1] == 0.0
+    for b in d["blocks"]:
+        assert len(b["attn"]) == len(b["mlp"]) == 66 and min(b["attn"] + b["mlp"]) > 0
+    g = d["groups"]
+    assert abs(sum(x["share_of_clean"] for x in g) - 1) < 1e-2
+    assert g[1]["ratio"] < 1.15 < 1.5 < min(g[0]["ratio"], g[2]["ratio"])     # the stated finding: ends move, middle does not
+    assert d["flowmap_change"]["median"] < 0.05
