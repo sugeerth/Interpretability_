@@ -122,10 +122,26 @@ def _travel(rng, today):
     return s, t, t
 
 
+ONSET = ["b", "c", "d", "f", "g", "h", "j", "k", "l", "m", "n", "p", "r", "s", "t", "v", "w", "z", "br", "ch", "dr", "gr", "kl", "pr", "sh", "st", "tr"]
+NUCLEUS = ["a", "e", "i", "o", "u", "a", "e", "i", "o", "ai", "ei", "ou"]
+CODA = ["", "", "", "n", "r", "l", "s", "m", "x", "th"]
+RICH = False     # world v2: training names and companies are drawn fresh from a large generated pool, so a subagent can
+                 # only get them right by copying from the email (v1 used 40 fixed names, which the model memorised)
+
+
+def coined(rng, syllables=None):
+    k = syllables or rng.choice([2, 2, 2, 3])
+    w = "".join(rng.choice(ONSET) + rng.choice(NUCLEUS) + rng.choice(CODA) for _ in range(k))
+    return w[:9].capitalize()
+
+
 def make_email(rng, split="train", hard_rate=0.35, version=1, force=None):
     """One email with its true actions and the teacher's (possibly wrong) actions, keyed by subagent."""
     names = NAMES if split == "train" else (HELD_NAMES if split == "held" else NAMES)
     comps = COMPANIES if split == "train" else (HELD_COMPANIES if split == "held" else COMPANIES)
+    if RICH and split == "train":
+        names = list(dict.fromkeys([coined(rng) for _ in range(6)] + rng.sample(NAMES, 2)))
+        comps = [coined(rng)] + rng.sample(COMPANIES, 1)
     today = rng.randrange(7)
     who = rng.choice(names)
     pool = SUBAGENTS_V2 if version == 2 else SUBAGENTS

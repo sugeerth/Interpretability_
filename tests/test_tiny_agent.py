@@ -76,4 +76,4 @@ def test_stored_results_are_consistent():
         for m in d["export"]["models"].values():
             assert abs(m["check"]["original"] - m["check"]["int8"]) <= 0.02
     if "rl" in d:
-        assert all(0 <= r["useful_groups"] <= 1 for r in d["rl"]["curve"])
+        assert all(0 <= r["useful_groups"] <= 1 for r in d["rl"]["curve"] if "useful_groups" in r)

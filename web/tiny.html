@@ -162,7 +162,7 @@ const bars = (rows, max = 1) => `<div class="bars">${rows.map(([n, v, c]) => `<d
   if (!D || !D.final) { $("#lede").textContent = "The tiny agent's results are not in this build."; return; }
   const F = D.final, S = D.sft, RL = D.rl, OR = D.oracle, RT = D.retrain, RR = D.retrain_rl, BL = D.baselines, HD = D.heads, EX = D.export;
   const P = S.params, rlT = F.rl.test, sfT = F.sft.test;
-  const sections = [["try", "Try it"], ["world", "The world"], ["imitate", "1 · Imitate"], ["reinforce", "2 · Reinforce (RL)"], ["retrain", "3 · Retrain"], ["compare", "Next to real models"], ["inside", "Inside"], ["prior", "Prior work"]];
+  const sections = [["try", "Try it"], ["world", "The world"], ["imitate", "1 · Imitate"], ["reinforce", "2 · Reinforce (RL)"], ["copy", "Copy or memorise"], ["retrain", "3 · Retrain"], ["compare", "Next to real models"], ["inside", "Inside"], ["prior", "Prior work"]];
   $("#nav").innerHTML = `<a href="#top" style="color:var(--ink);font-weight:800">Tiny agent</a>` + sections.map(([id, t]) => `<a href="#${id}">${t}</a>`).join("") + `<a href="journey.html">Journey ↗</a>`;
   $("#lede").innerHTML = `A ${(P / 1e6).toFixed(2)}M-parameter transformer that reads characters, trained from random weights on one 4-core CPU. A <b>lead agent</b> reads an email and names the <b>subagents</b> to call; each subagent writes one action; a small world runs the actions and grades the result. It learns by imitating a flawed teacher, then by <b>reinforcement learning</b> against the grader, then learns a new subagent without forgetting the old ones. It runs in this page.`;
   $("#slab").innerHTML = `<div class="big">${pct(sfT.episode)} → ${pct(rlT.episode)}</div><p>emails handled exactly right, before and after reinforcement learning (${rlT.n} fresh test emails; the teacher it imitated gets ${pct(F.teacher.test.episode)})</p>`;
@@ -376,6 +376,19 @@ const bars = (rows, max = 1) => `<div class="bars">${rows.map(([n, v, c]) => `<d
   const showAct = r => r.called.length ? r.called.map(s => `${s}: ${r.actions[s] ?? "?"}`).join("<br>") : "archive";
   const picks = []; for (const k of TRAPS) picks.push(...F.examples.filter(e => e.hard === k && !e.sft.ok && e.rl.ok).slice(0, 1));
   $("#exrows").innerHTML = `<div class="exrow mut" style="font-size:13px;font-weight:600"><span>Email</span><span>Before RL</span><span>After RL</span></div>` + picks.map(e => `<div class="exrow"><div class="mono">${esc(e.text).replace(/\n/g, "<br>")}</div><div class="mono"><span class="${e.sft.ok ? "ok" : "bad"}">${e.sft.ok ? "✓" : "✗"}</span> ${showAct(e.sft)}</div><div class="mono"><span class="${e.rl.ok ? "ok" : "bad"}">${e.rl.ok ? "✓" : "✗"}</span> ${showAct(e.rl)}</div></div>`).join("");
+
+  // ---- copy or memorise ------------------------------------------------------------------------------------------
+  {
+    const V1 = await load("tiny_agent_v1");
+    const rows = [["calendar", "add <day> <time> <sender>"], ["finance", "pay <amount> <company>"], ["forward", "fwd <name>"]];
+    const line = (lab, Fx) => `<tr><td>${lab}</td><td class="n">${pct(Fx.rl.test.lead)}</td>${rows.map(([k]) => `<td class="n">${pct(Fx.rl.test.actions[k])} → ${pct(Fx.rl.held.actions[k])}</td>`).join("")}<td class="n">${pct(Fx.rl.test.episode)} → ${pct(Fx.rl.held.episode)}</td></tr>`;
+    sec("copy", `<h2>Does it copy, or did it memorise?</h2>
+      <p>A subagent has to write a name or a company it reads in the email. The test below uses emails whose names and companies never appeared in training. <span class="tag m">measured</span></p>
+      <div class="scroll"><table><thead><tr><th>Training world</th><th class="n">Lead right</th>${rows.map(([k, f]) => `<th class="n">${k}: <code>${esc(f)}</code><br>known → unseen names</th>`).join("")}<th class="n">Whole email<br>known → unseen</th></tr></thead><tbody>
+        ${V1 && V1.final ? line("v1: 40 fixed names, 16 companies", V1.final) : ""}${D.world_version === 2 ? line("v2: names and companies generated fresh for every email", F) : line("current", F)}
+      </tbody></table></div>
+      <p class="note">${D.world_version === 2 ? `In v1 the subagents got the day, time and amount right but swapped any unseen name for one they had memorised (“Jade” became “ravi”). v2 trains on thousands of generated names (“Vegri”, “Tethstel”), so copying is the only strategy that works.` : `The subagents get days, times and amounts right but swap an unseen name for one they memorised (“Jade” becomes “ravi”): forty fixed training names were learned as a closed list. The next build trains on generated names to force copying.`}</p>`);
+  }
 
   // ---- retrain -------------------------------------------------------------------------------------------------
   if (RT) {

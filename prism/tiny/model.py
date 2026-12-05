@@ -82,7 +82,10 @@ class TinyGPT(nn.Module):
 
     @torch.no_grad()
     def generate(self, prompts, max_new=28, temperature=0.0, stop="\n", head_mask=None):
-        """Answers for a batch of prompt strings: greedy at temperature 0, sampled otherwise."""
+        """Answers for a batch of prompt strings: greedy at temperature 0, sampled otherwise. Runs in chunks of 256."""
+        if len(prompts) > 256:
+            return [t for i in range(0, len(prompts), 256)
+                    for t in self.generate(prompts[i:i + 256], max_new, temperature, stop, head_mask)]
         x = torch.tensor([pad_prompt(p) for p in prompts])
         L = PL
         caches = [dict() for _ in self.blocks]

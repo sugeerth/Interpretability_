@@ -15,6 +15,7 @@ Checkpoints go to .prism/tiny/ (not committed).
 """
 import base64
 import json
+import os
 import random
 import sys
 import time
@@ -27,7 +28,9 @@ sys.path.insert(0, str(ROOT))
 from prism.tiny import train as T, world as W          # noqa: E402
 from prism.tiny.model import CHARS, PL, TinyGPT        # noqa: E402
 
-CK = ROOT / ".prism/tiny"; CK.mkdir(parents=True, exist_ok=True)
+V2 = bool(os.environ.get("TINY_V2"))     # world v2: generated names and companies in training (see world.RICH)
+W.RICH = V2
+CK = ROOT / (".prism/tiny2" if V2 else ".prism/tiny"); CK.mkdir(parents=True, exist_ok=True)
 OUT = ROOT / "web/bundles/tiny_agent.json"
 torch.set_num_threads(4)
 TEST = W.dataset(600, 1001, "test")
@@ -208,7 +211,7 @@ def stage_final():
                        sft=x, rl=y))
     res["examples"] = ex
     save("final", res)
-    save("date", time.strftime("%Y-%m-%d"))
+    save("date", time.strftime("%Y-%m-%d")); save("world_version", 2 if V2 else 1)
 
 
 def stage_heads():
