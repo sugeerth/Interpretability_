@@ -3,6 +3,45 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-06 — X-ray of the tiny agent: every neuron explained, tested and switched off
+
+- **New page:** `web/xray.html` (live at /prism/xray.html).
+- **Engine:** an instrumented copy of the in-browser engine (`web/xray_engine.js`) runs the 0.8M-parameter agent and keeps every intermediate value.
+- **Engine checks:** identical answers to the checked engine on 64 of 64 prompts; the logit-gap split adds up to the real gap within 1.3e-6 (`scripts/check_xray_engine.js`, run by the tests).
+
+**What the page shows, all computed live:**
+- the answer forming layer by layer (logit lens);
+- each head's attention over the email;
+- an exact split of the gap between the chosen character and the runner-up, across embeddings, heads, MLPs and biases;
+- the neurons behind that gap;
+- knockouts that really rerun the model, plus a bench that switches off each head or MLP alone.
+
+**Neuron atlas** (`scripts/build_neuron_atlas.py`, `web/bundles/tiny_neurons.json`). Built from the same int8 weights as the page, on 300 fresh emails: half used to write explanations (set A), half to score them (set B). The numbers are for the after-RL model:
+
+| Measure | Result |
+|---|---|
+| Single-character explanations, fit on held-out emails | r > 0.5 for 2.1% of neurons; median r 0.20 |
+| Explanations chosen from four families | r > 0.5 for 12% of neurons; median r 0.34 overall, 0.45 for the 128 most important (measured on held-out emails) |
+| Most important neurons, by gradient estimate, switched off alone | 26 of 128 break at least one of 347 held-out answers, at most 2 |
+| Random neurons switched off alone | 1 of 32 break an answer |
+| Gradient estimate vs measured effect | r = 0.35 |
+
+- **Single characters explain little:** this model's neurons respond to context more than to characters.
+- **The four explanation families:** the character read, the one before it, the character read in the answer or the email, and the role's answer at a given character.
+- **No single neuron carries an answer:** switching off any one costs at most 2 answers.
+- **The gradient estimate ranks neurons but does not size their effect.**
+- **Before-RL model:** similar figures, in the bundle.
+
+**Analyst.** For any neuron, the page states its explanation, then:
+- tests it on 21 fresh prompts the atlas never saw;
+- looks for the strongest firing the explanation misses;
+- switches the neuron off against a random neuron of the same layer;
+- gives a verdict.
+
+Examples:
+- n0.396 fires when reading "u" (as in "due" and "Tue") and pushes toward "n" and "e": r = 0.76 on fresh text.
+- n0.387 looks like a digit detector, but the counter-example step showed it also fires on the space before a payment amount.
+
 ## 2026-12-05 (newest models) — a language flow model's denoising clock
 
 - **What was new since Dec 4:**

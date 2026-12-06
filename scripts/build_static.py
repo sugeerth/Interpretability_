@@ -107,7 +107,21 @@ else:
     inner = re.sub(r'<meta charset[^>]*>\s*|<meta name="viewport"[^>]*>\s*|</head>\s*<body>\s*', "", inner)
     inner = inner.replace('<script src="tiny_engine.js"></script>', "<script>\n" + (dist / "tiny_engine.js").read_text() + "</script>", 1)
     inner = inner.replace("<script>\n{", "<script>window.PRISM_DATA = " + json.dumps(tdata, separators=(",", ":")).replace("</", "<\\/") + ";</script>\n<script>\n{", 1)
-    inner = inner.replace('href="journey.html"', 'href="https://sugeerth.github.io/prism/journey.html"').replace('href="./"', 'href="https://sugeerth.github.io/prism/"')
+    inner = inner.replace('href="journey.html"', 'href="https://sugeerth.github.io/prism/journey.html"').replace('href="./"', 'href="https://sugeerth.github.io/prism/"').replace('href="xray.html"', 'href="https://sugeerth.github.io/prism/xray.html"')
     assert "PRISM_DATA" in inner and "TinyEngine" in inner
     (dist / "tiny-artifact.html").write_text('<meta name="claude:viewport-fit-sides" content="cover">\n' + inner)
+    # The X-ray page as its own artifact: both engines and a slim copy of the data (weights and the examples) inlined.
+    xp = (dist / "xray.html").read_text()
+    ta = json.loads((dist / "bundles" / "tiny_agent.json").read_text())
+    xdata = {"tiny_agent": {"export": ta["export"], "final": {"examples": ta["final"]["examples"]}}}
+    if (dist / "bundles" / "tiny_neurons.json").exists():
+        xdata["tiny_neurons"] = json.loads((dist / "bundles" / "tiny_neurons.json").read_text())
+    inner = xp[xp.index("<title>"):xp.index("</body>")]
+    inner = re.sub(r'<meta charset[^>]*>\s*|<meta name="viewport"[^>]*>\s*|</head>\s*<body>\s*', "", inner)
+    for js in ("tiny_engine.js", "xray_engine.js"):
+        inner = inner.replace(f'<script src="{js}"></script>', "<script>\n" + (dist / js).read_text() + "</script>", 1)
+    inner = inner.replace("<script>\n{", "<script>window.PRISM_DATA = " + json.dumps(xdata, separators=(",", ":")).replace("</", "<\\/") + ";</script>\n<script>\n{", 1)
+    inner = inner.replace('href="tiny.html"', 'href="https://sugeerth.github.io/prism/tiny.html"')
+    assert "PRISM_DATA" in inner and "XrayEngine" in inner and 'src="xray_engine.js"' not in inner
+    (dist / "xray-artifact.html").write_text('<meta name="claude:viewport-fit-sides" content="cover">\n' + inner)
 print("built", dist, sum(f.stat().st_size for f in dist.rglob("*") if f.is_file()) // 1024, "KB")

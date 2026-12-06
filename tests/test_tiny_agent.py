@@ -88,3 +88,30 @@ def test_generated_names_fix_unseen_names():
     assert v1["rl"]["held"]["episode"] < 0.2
     assert v2["rl"]["held"]["episode"] > 0.6 and v2["sft"]["held"]["episode"] > 0.6
     assert v2["rl"]["test"]["episode"] < v2["sft"]["test"]["episode"]       # RL lowered v2's known-name score (stated on the page)
+
+
+def test_xray_engine_matches_checked_engine():
+    """The X-ray page's instrumented engine answers exactly like the checked one and splits logit gaps exactly."""
+    import shutil
+    import subprocess
+    if not (shutil.which("node") and B.exists()):
+        return
+    r = subprocess.run(["node", str(B.parents[2] / "scripts/check_xray_engine.js"), "2"], capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_neuron_atlas_consistent():
+    """The page's neuron claims: explanations scored on held-out emails, importance measured against random neurons."""
+    p = B.with_name("tiny_neurons.json")
+    if not p.exists():
+        return
+    d = json.loads(p.read_text())
+    for name, m in d["models"].items():
+        N, s = m["neurons"], m["summary"]
+        assert len(N) == 2048 and {(x["l"], x["n"]) for x in N} == {(l, n) for l in range(4) for n in range(512)}
+        assert all(-1 <= x["score"] <= 1 and x["fam"] in ("cur", "prev", "cur_where", "role_pos") and 1 <= len(x["set"]) <= 6 for x in N)
+        assert abs(s["score_over_half"] - sum(x["score"] > 0.5 for x in N) / 2048) < 1e-3
+        meas = [x for x in N if x["meas"] and not x["rand"]]; rand = [x for x in N if x["rand"]]
+        assert len(meas) == s["n_measured"] == 128 and len(rand) == s["n_random"] == 32
+        assert s["measured_any_exact_drop"] == sum(x["meas"][1] < 0 for x in meas)
+        assert s["measured_any_exact_drop"] / len(meas) > 2 * s["measured_random_exact_drop"] / len(rand)   # top neurons matter more than random
