@@ -135,3 +135,12 @@ def test_transcoder_features_consistent():
     assert s["measured_any_exact_drop"] == sum(x["meas"][1] < 0 for x in meas)
     assert 0 < s["replaced_all"]["exact"] <= 1 and all(0 <= v < 1 for v in s["fvu_B"])
     assert len(d["weights"]) == 4 and all(w["enc"]["shape"] == [s["features_per_layer"], 128] for w in d["weights"])
+
+
+def test_circuit_check_stored():
+    """The circuit's stated trust level: right direction, overstated size (web/bundles/tiny_circuit_check.json)."""
+    p = B.with_name("tiny_circuit_check.json")
+    if not p.exists():
+        return
+    d = json.loads(p.read_text())
+    assert d["n"] >= 100 and d["same_sign"] / d["n"] > 0.9 and d["r_pred_meas"] > 0.5 and 0 < d["median_measured_over_predicted"] < 1

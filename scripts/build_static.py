@@ -122,6 +122,8 @@ else:
             if f:
                 f["ctx"] = f["ctx"][:4]
         xdata["tiny_features"] = fa
+    if (dist / "bundles" / "tiny_circuit_check.json").exists():
+        xdata["tiny_circuit_check"] = json.loads((dist / "bundles" / "tiny_circuit_check.json").read_text())
     inner = xp[xp.index("<title>"):xp.index("</body>")]
     inner = re.sub(r'<meta charset[^>]*>\s*|<meta name="viewport"[^>]*>\s*|</head>\s*<body>\s*', "", inner)
     for js in ("tiny_engine.js", "xray_engine.js"):

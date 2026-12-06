@@ -401,7 +401,7 @@ function drawWeights(N) {
 }
 
 // ---- the neuron atlas and its analyst ---------------------------------------------------------------------------
-let NA = null, FA = null, FAL = null;
+let NA = null, FA = null, FAL = null, CC = null;
 const catOf = c => /[0-9]/.test(c) ? "digit" : /[a-z]/.test(c) ? "lower" : /[A-Z]/.test(c) ? "upper" : c === " " || c === "\n" ? "space" : "punct";
 const CATS = [["digit", "--blue", "digits"], ["lower", "--mut", "lowercase"], ["upper", "--green", "capitals"], ["punct", "--red", "punctuation"], ["space", "--yel", "space or newline"]];
 const chips = (arr, col) => arr.map(([c]) => `<span class="chipc" style="background:color-mix(in srgb, var(${col}) 16%, transparent);color:var(${col})">${esc(vis(c))}</span>`).join("");
@@ -453,7 +453,7 @@ function drawAtlas() {
   if (F) {
     const rp = sm.replaced_all, bs = sm.base;
     $("#fintro").innerHTML = `Neurons mix many jobs, so a second way of reading the same MLPs was trained: a <b>transcoder</b> for each layer, ${sm.features_per_layer.toLocaleString()} candidate features of which only the ${sm.k} strongest may be active at any character, trained to reproduce that MLP's output from its input (<code>scripts/build_tiny_transcoders.py</code>, 2,000 fresh training emails). ${sm.alive.toLocaleString()} features fire often enough to explain (at least 15 times on set A). Each was explained and tested exactly like the neurons: the same four kinds of explanation chosen on one half of the atlas emails and scored on the other half, the same switch-off test. The question is whether these parts are easier to understand than neurons, and whether the model still works when built from them.`;
-    $("#akpi").innerHTML = [[`${Math.round(100 * sm.score_over_half)}% <span style="font-size:17px;color:var(--mut)">vs ${Math.round(100 * sm.neuron_score_over_half)}%</span>`, `of features have an explanation that fits held-out text with r above 0.5, against neurons; median r ${sm.score_median.toFixed(2)} vs ${sm.neuron_score_median.toFixed(2)}`],
+    $("#akpi").innerHTML = [[`${Math.round(100 * sm.score_over_half)}% <span style="font-size:17px;color:var(--mut)">vs ${Math.round(100 * sm.neuron_score_over_half)}%</span>`, `of features have an explanation that fits held-out text with r above 0.5, against neurons. The gain is in the clean tail: ${FAL.filter(x => x.score > .8).length} features fit above r = 0.8, against ${NA ? NA.models[sm.model].neurons.filter(x => x.score > .8).length : "?"} neurons; the median is about the same (${sm.score_median.toFixed(2)} vs ${sm.neuron_score_median.toFixed(2)})`],
       [`${pct(rp.exact)} <span style="font-size:17px;color:var(--mut)">vs ${pct(bs.exact)}</span>`, `whole answers right on ${nb} held-out prompts with all four MLPs replaced by their features (no error term), against the real model; answer characters ${pct(rp.char_acc)} vs ${pct(bs.char_acc)}`],
       [`${sm.measured_any_exact_drop} of ${sm.n_measured}`, `most important features, switched off one at a time (error term kept), break at least one answer (at most ${worst}); random live features: ${sm.measured_random_exact_drop} of ${sm.n_random}. Estimate vs measured effect: r = ${sm.credit_vs_measured_r.toFixed(2)}`]]
       .map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join("");
@@ -505,7 +505,7 @@ const featShort = x => { if (!x) return "rarely fires";
   return "reads " + x.trig.map(t => vis(t[0])).join(" "); };
 function drawCircuit(N, R, a, b, cA, cB) {
   const box = $("#graph");
-  if (!FA) { $("#circuit").hidden = true; return; }
+  if (!FA || !FAL) { $("#circuit").hidden = true; return; }
   $("#circh").textContent = `The circuit behind “${cA}” instead of “${cB}”`;
   if (!N.tc) { $("#circnote").textContent = "The features were trained for the model after RL; switch the model to “after RL” to see its circuit."; box.innerHTML = ""; $("#csplit").innerHTML = ""; return; }
   const G = XrayEngine.featureGraph(N, R, a, b), by = new Map(FAL.map(x => [nid(x), x]));
@@ -531,7 +531,8 @@ function drawCircuit(N, R, a, b, cA, cB) {
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="feature circuit">${ed}${nd}</svg>`;
   box.querySelectorAll(".nd").forEach(g => { const go = () => { if (by.has(g.dataset.id)) openNeuron(g.dataset.id, true, "features"); }; g.onclick = go; g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
   const fsum = G.layers.reduce((s, L) => s + L.features, 0), rest = G.layers.reduce((s, L) => s + L.skip + L.bias, 0), err = G.layers.reduce((s, L) => s + L.error, 0);
-  $("#circnote").innerHTML = `Here every MLP is read through its transcoder: at this character each layer acts through just ${FA.summary.k} active features, ${G.nodes.length} in all. A box is one feature; its number is its whole effect on the gap between “${esc(cA)}” and “${esc(cB)}”: what it writes straight to the output plus what flows on through later features it switches on or off at this same position (each layer's norm scale frozen at its actual value; paths through attention to later characters are not drawn). The 6 largest per layer are shown. Together the active features write ${fsum >= 0 ? "+" : ""}${fsum.toFixed(2)} of the gap directly, the transcoders' linear bypass and biases ${rest >= 0 ? "+" : ""}${rest.toFixed(2)}, and the part they fail to reproduce ${err >= 0 ? "+" : ""}${err.toFixed(2)}. <span class="tag">computed from weights on this run</span>`;
+  $("#circnote").innerHTML = `Here every MLP is read through its transcoder: at this character each layer acts through just ${FA.summary.k} active features, ${G.nodes.length} in all. A box is one feature; its number is its whole effect on the gap between “${esc(cA)}” and “${esc(cB)}”: what it writes straight to the output plus what flows on through later features it switches on or off at this same position (each layer's norm scale frozen at its actual value; paths through attention to later characters are not drawn). The 6 largest per layer are shown. Together the active features write ${fsum >= 0 ? "+" : ""}${fsum.toFixed(2)} of the gap directly, the transcoders' linear bypass and biases ${rest >= 0 ? "+" : ""}${rest.toFixed(2)}, and the part they fail to reproduce ${err >= 0 ? "+" : ""}${err.toFixed(2)}. <span class="tag">computed from weights on this run</span>` +
+    (CC ? `<br>How far to trust the drawing: across ${CC.n} answer characters, switching off the three strongest features changed the gap in the predicted direction ${CC.same_sign} times, and predicted and measured drops correlate (r = ${CC.r_pred_meas.toFixed(2)}), but the measured drop is a median ${Math.round(100 * CC.median_measured_over_predicted)}% of the predicted one: the rest of the network partly makes up for what is removed. Read the numbers as a ranking, not as sizes. <span class="tag m">measured</span>` : "");
   $("#askc").onclick = () => circuitAnalyst(N, R, a, b, cA, cB, G);
   $("#clog").innerHTML = "";
   $("#csplit").innerHTML = G.layers.map(L => `<div><b>MLP ${L.l}: ${L.total >= 0 ? "+" : ""}${L.total.toFixed(2)}</b>features ${L.features >= 0 ? "+" : ""}${L.features.toFixed(2)} · bypass ${(L.skip + L.bias) >= 0 ? "+" : ""}${(L.skip + L.bias).toFixed(2)} · unexplained ${L.error >= 0 ? "+" : ""}${L.error.toFixed(2)}</div>`).join("");
@@ -649,6 +650,7 @@ function seg(id, items, key, after) {
   $("#bench1").onclick = () => bench("heads"); $("#bench2").onclick = () => bench("mlps");
   try { NA = window.PRISM_DATA && window.PRISM_DATA.tiny_neurons || await (await fetch(BASE + "tiny_neurons.json")).json(); } catch (e) { NA = null; }
   try { FA = window.PRISM_DATA && window.PRISM_DATA.tiny_features || await (await fetch(BASE + "tiny_features.json")).json(); FAL = FA.features.filter(Boolean); } catch (e) { FA = null; }
+  try { CC = window.PRISM_DATA && window.PRISM_DATA.tiny_circuit_check || await (await fetch(BASE + "tiny_circuit_check.json")).json(); } catch (e) { CC = null; }
   if (FA) { $("#akind").innerHTML = [["neurons", "Neurons"], ["features", "Features"]].map(([v, t]) => `<button type="button" data-v="${v}" class="${S.kind === v ? "on" : ""}">${t}</button>`).join("");
     $("#akind").querySelectorAll("button").forEach(b => b.onclick = () => setKind(b.dataset.v, true)); } else $("#akind").hidden = true;
   $("#afind").oninput = $("#awrite").oninput = () => drawList();

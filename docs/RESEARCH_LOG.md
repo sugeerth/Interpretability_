@@ -3,6 +3,36 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-06 — features instead of neurons: the tiny agent's MLPs rewritten, its circuits drawn and tested
+
+Neurons were hard to read (12% of explanations fit held-out text with r > 0.5). Each MLP of the after-RL model was
+rewritten as a transcoder: 2,048 candidate features, only the 12 largest active per character, plus a linear bypass,
+trained on 2,000 fresh training emails to reproduce that MLP's output from its input (`scripts/build_tiny_transcoders.py`,
+`web/bundles/tiny_features.json`, 49 min on 4 CPUs). Then every feature was put through the neuron atlas's tests unchanged.
+
+Measured on the 150 held-out atlas emails (347 answers), int8 weights as the page runs them:
+
+| | neurons | features |
+|---|---|---|
+| explanations with held-out r > 0.5 | 12% (246 of 2,048) | 24.5% (1,136 of 4,628 live) |
+| r > 0.8 | 2 | 238 |
+| median held-out r | 0.34 | 0.33 |
+| top 128 by credit that break ≥ 1 answer when switched off alone | 26 | 28 (worst: 7 answers) |
+| random ones that do | 1 of 32 | 1 of 32 |
+
+- The rewritten model still works: with all four MLPs replaced by features and no error term, 94.5% of answers are
+  exactly right against 95.4% for the real model (characters 99.51% vs 99.57%). Unexplained variance per layer on
+  held-out text: 2.0%, 6.7%, 5.7%, 3.7%.
+- Features do not make the typical unit clearer (same median); they add a clean tail of units with one job.
+- On the X-ray page the probed character's 48 active features are drawn as a circuit: each feature's effect on the gap
+  to the runner-up, direct plus what flows through later features at the same position (norm scales frozen). The split
+  of each MLP into features, bypass and error is exact (4.7e-7, `scripts/check_xray_engine.js`).
+- The drawing ranks but overstates. For 141 answer characters, the 3 strongest features were switched off everywhere,
+  answer so far held fixed (`scripts/check_feature_circuits.js`, `web/bundles/tiny_circuit_check.json`): the drop had
+  the predicted sign 136 times and correlates with the prediction (r = 0.64), but is a median 36% of its size. The rest
+  of the network partly makes up for removed features. The page says so, and its circuit analyst reports predicted
+  against measured for every character it is asked about.
+
 ## 2026-12-06 — X-ray of the tiny agent: every neuron explained, tested and switched off
 
 - **New page:** `web/xray.html` (live at /prism/xray.html).
