@@ -115,3 +115,23 @@ def test_neuron_atlas_consistent():
         assert len(meas) == s["n_measured"] == 128 and len(rand) == s["n_random"] == 32
         assert s["measured_any_exact_drop"] == sum(x["meas"][1] < 0 for x in meas)
         assert s["measured_any_exact_drop"] / len(meas) > 2 * s["measured_random_exact_drop"] / len(rand)   # top neurons matter more than random
+
+
+def test_transcoder_features_consistent():
+    """The page's feature claims: features scored like neurons, the rewritten model's accuracy, measured switch-offs."""
+    p = B.with_name("tiny_features.json")
+    if not p.exists():
+        return
+    d = json.loads(p.read_text()); s, F = d["summary"], d["features"]
+    live = [x for x in F if x]
+    assert len(F) == 4 * s["features_per_layer"] and len(live) == s["alive"]
+    assert all(-1 <= x["score"] <= 1 and x["fam"] in ("cur", "prev", "cur_where", "role_pos") for x in live)
+    assert abs(s["score_over_half"] - sum(x["score"] > 0.5 for x in live) / len(live)) < 1e-3
+    n = json.loads(B.with_name("tiny_neurons.json").read_text())["models"][s["model"]]["summary"]
+    assert s["neuron_score_over_half"] == n["score_over_half"]
+    assert sum(s["hist"]["features"]) == len(live) and sum(s["hist"]["neurons"]) == 2048
+    meas = [x for x in live if x["meas"] and not x["rand"]]; rand = [x for x in live if x["rand"]]
+    assert len(meas) == s["n_measured"] and len(rand) == s["n_random"]
+    assert s["measured_any_exact_drop"] == sum(x["meas"][1] < 0 for x in meas)
+    assert 0 < s["replaced_all"]["exact"] <= 1 and all(0 <= v < 1 for v in s["fvu_B"])
+    assert len(d["weights"]) == 4 and all(w["enc"]["shape"] == [s["features_per_layer"], 128] for w in d["weights"])

@@ -116,6 +116,12 @@ else:
     xdata = {"tiny_agent": {"export": ta["export"], "final": {"examples": ta["final"]["examples"]}}}
     if (dist / "bundles" / "tiny_neurons.json").exists():
         xdata["tiny_neurons"] = json.loads((dist / "bundles" / "tiny_neurons.json").read_text())
+    if (dist / "bundles" / "tiny_features.json").exists():
+        fa = json.loads((dist / "bundles" / "tiny_features.json").read_text())
+        for f in fa["features"]:
+            if f:
+                f["ctx"] = f["ctx"][:4]
+        xdata["tiny_features"] = fa
     inner = xp[xp.index("<title>"):xp.index("</body>")]
     inner = re.sub(r'<meta charset[^>]*>\s*|<meta name="viewport"[^>]*>\s*|</head>\s*<body>\s*', "", inner)
     for js in ("tiny_engine.js", "xray_engine.js"):

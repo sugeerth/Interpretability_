@@ -106,7 +106,20 @@ canvas.hm{width:100%;height:auto;display:block;image-rendering:pixelated;border-
 .log li.y{border-color:var(--green)}.log li.n{border-color:var(--red)}
 .log li b{display:block;font-size:13px;color:var(--mut);font-weight:700}
 .busy{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:7px;font-weight:700;font-size:14px}
-@media(max-width:860px){.top,.two{grid-template-columns:minmax(0,1fr)}}
+.circ{overflow-x:auto}
+.circ svg{display:block;min-width:820px;width:100%;height:auto}
+.circ .nd{cursor:pointer}
+.circ .nd rect{stroke:var(--line);stroke-width:1}
+.circ .nd.sel rect{stroke:var(--ink);stroke-width:2}
+.circ .nd.off rect{stroke-dasharray:4 3;stroke:var(--red);stroke-width:2}
+.circ text{stroke:none;font-size:12.5px}
+.circ text.b{font-weight:700;font-size:13px}
+.circ text.s{font-family:Manrope,sans-serif;fill:var(--mut);font-size:12px}
+.split{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.split div{border-top:3px solid var(--line);padding-top:6px;font-size:13.5px}
+.split b{display:block;font-size:14px}
+.hist{height:170px}
+@media(max-width:860px){.top,.two{grid-template-columns:minmax(0,1fr)}.split{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.br{grid-template-columns:minmax(96px,120px) minmax(0,1fr) 52px 70px;font-size:13px}.nr{grid-template-columns:64px minmax(0,1fr) 52px 70px}.nr .strip{grid-column:1/-1;order:9}.heads{grid-template-columns:30px repeat(4,minmax(0,1fr))}}
 </style>
 </head>
@@ -160,12 +173,24 @@ canvas.hm{width:100%;height:auto;display:block;image-rendering:pixelated;border-
   </div>
 </div></section>
 
+<section class="band" id="circuit"><div class="wrap">
+  <h2 id="circh">The circuit behind it</h2>
+  <p class="mut" id="circnote"></p>
+  <div class="circ" id="graph"></div>
+  <div class="key"><span><span style="display:inline-block;width:22px;height:3px;background:var(--blue);vertical-align:middle;margin-right:5px"></span>pushes toward the answer</span><span><span style="display:inline-block;width:22px;height:3px;background:var(--red);vertical-align:middle;margin-right:5px"></span>pushes toward the runner-up</span><span>line width: how much flows along that link</span><span>“lead #1”: while writing the 1st character of the lead answer; ᵃ / ᵉ: read in the answer / the email</span><span>click a feature for its explanation and tests</span></div>
+  <div class="split" id="csplit"></div>
+  <div class="row" style="margin-top:18px"><button class="btn" id="askc" type="button">Ask the analyst to explain this character</button><span class="note">Reads the circuit, predicts what switching its strongest features off will do, then does it</span></div>
+  <ol class="log" id="clog"></ol>
+</div></section>
+
 <section class="band" id="atlas"><div class="wrap">
-  <h2>Every neuron, explained and tested</h2>
-  <p class="mut">Each layer's MLP computes 512 numbers for every character it reads: these are its neurons. A neuron is understood when three things are known: what makes it fire, what it writes, and whether the answers need it. All three were measured for all 2,048 neurons on 300 fresh emails (<code>scripts/build_neuron_atlas.py</code>), and each one-line explanation is scored on emails it was not written from.</p>
+  <div class="row" style="justify-content:space-between;align-items:baseline"><h2 id="atlash">Every neuron, explained and tested</h2><span class="seg" id="akind"></span></div>
+  <p class="mut" id="nintro">Each layer's MLP computes 512 numbers for every character it reads: these are its neurons. A neuron is understood when three things are known: what makes it fire, what it writes, and whether the answers need it. All three were measured for all 2,048 neurons on 300 fresh emails (<code>scripts/build_neuron_atlas.py</code>), and each one-line explanation is scored on emails it was not written from.</p>
+  <p class="mut" id="fintro" hidden></p>
   <div class="kpis" id="akpi"></div>
-  <h3>The map: every neuron, most important first</h3>
-  <p class="note">One row per layer, 512 neurons each, sorted by estimated importance (left). Colour: the kind of character it fires on. Faded: its explanation fits held-out text poorly. A dark mark below: switching it off alone was measured to break at least one answer. Click any neuron.</p>
+  <div id="fcmp" hidden><h3>How well the explanations fit held-out text: features against neurons</h3><p class="note">Share of units at each held-out r, same corpus, same four kinds of explanation, same scoring.</p><div class="fig hist" id="hist"></div></div>
+  <h3 id="maph">The map: every neuron, most important first</h3>
+  <p class="note" id="mapnote">One row per layer, 512 neurons each, sorted by estimated importance (left). Colour: the kind of character it fires on. Faded: its explanation fits held-out text poorly. A dark mark below: switching it off alone was measured to break at least one answer. Click any neuron.</p>
   <canvas id="amap" class="hm" style="height:104px;cursor:pointer"></canvas>
   <div class="key" id="akey"></div>
   <div class="row" style="margin:16px 0 8px"><label for="afind" class="note">Find neurons that fire on</label><input id="afind" maxlength="1" class="mono" style="width:3.2em;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)" value=":"><span class="note">or that push the answer toward</span><input id="awrite" maxlength="1" class="mono" style="width:3.2em;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)" value=""></div>
@@ -215,12 +240,12 @@ const BASE = window.PRISM_BUNDLES || "bundles/";
 const KIND = { plain: "plain", correction: "correction", discount: "discount", redirect: "redirect", negation: "no need to meet" };
 const ROLES = ["lead", "calendar", "finance", "forward"];
 const DEPTH = ["embedding", "attn 0", "mlp 0", "attn 1", "mlp 1", "attn 2", "mlp 2", "attn 3", "mlp 3"];
-const S = { model: "rl", role: "lead", ex: 0, sel: 0, auto: true, head: null, neuron: null, ko: { heads: new Set(), mlps: new Set(), neurons: new Set() } };
+const S = { model: "rl", role: "lead", ex: 0, sel: 0, auto: true, head: null, neuron: null, kind: "neurons", pick: {}, ko: { heads: new Set(), mlps: new Set(), neurons: new Set(), features: new Set() } };
 let D, nets = {}, cur = null, base = null;
 const css = n => { const e = document.createElement("span"); e.style.color = `var(${n})`; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; };   // resolved, so canvas can use it
 const mix = (c, a) => `color-mix(in srgb, ${c} ${Math.round(100 * Math.max(0, Math.min(1, a)))}%, var(--cell))`;
 async function loadData() { if (window.PRISM_DATA && window.PRISM_DATA.tiny_agent) return window.PRISM_DATA.tiny_agent; const r = await fetch(BASE + "tiny_agent.json"); return r.json(); }
-const net = () => nets[S.model] || (nets[S.model] = TinyEngine.load(D.export, S.model));
+const net = () => { const n = nets[S.model] || (nets[S.model] = TinyEngine.load(D.export, S.model)); if (FA && S.model === FA.summary.model && !n.tc) XrayEngine.loadTranscoders(n, FA); return n; };
 const busy = on => { $("#busy").hidden = !on; };
 const tick = () => new Promise(r => setTimeout(r, 0));
 const prompt = () => $("#email").value.trim() + "\n>" + S.role + ":";
@@ -230,7 +255,7 @@ function truth() {
   if (S.role === "lead") return " " + (e.subs.length ? e.subs.join(" ") : "archive");
   return e.truth[S.role] ? " " + e.truth[S.role] : null;
 }
-const koCount = () => S.ko.heads.size + S.ko.mlps.size + S.ko.neurons.size;
+const koCount = () => S.ko.heads.size + S.ko.mlps.size + S.ko.neurons.size + S.ko.features.size;
 
 async function run() {
   busy(true); await tick();
@@ -311,19 +336,20 @@ function drawProbe(N) {
   cand.sort((a, b) => Math.abs(b.val) - Math.abs(a.val));
   const top = cand.slice(0, 10), nm = Math.max(...top.map(c => Math.abs(c.val)), 1e-6);
   $("#neurons").innerHTML = top.map(c => { const id = c.l + "." + c.n, off = S.ko.neurons.has(id), w = 50 * Math.abs(c.val) / nm;
-    const ax = atl() && atl().neurons.find(y => nid(y) === id);
+    const ax = NA && NA.models[S.model].neurons.find(y => nid(y) === id);
     return `<div class="nr"><button type="button" class="tog nlink" data-id="${id}" title="${ax ? esc(explain(ax)) : ""}" style="font-family:'JetBrains Mono',monospace">n${id}</button><div class="t br" style="display:block"><div class="t"><i style="${c.val >= 0 ? `left:50%;width:${w}%;background:var(--blue)` : `right:50%;width:${w}%;background:var(--red)`}"></i></div></div><canvas class="strip" data-l="${c.l}" data-n="${c.n}"></canvas><span class="v" style="text-align:right;font-variant-numeric:tabular-nums">${c.val >= 0 ? "+" : ""}${c.val.toFixed(2)}</span><button type="button" class="tog${off ? " on" : ""}" data-id="${id}">${off ? "off" : "switch off"}</button></div>`; }).join("");
-  $("#neurons").querySelectorAll(".nlink").forEach(b => b.onclick = () => openNeuron(b.dataset.id));
+  $("#neurons").querySelectorAll(".nlink").forEach(b => b.onclick = () => openNeuron(b.dataset.id, true, "neurons"));
   $("#neurons").querySelectorAll(".tog:not(.nlink)").forEach(b => b.onclick = () => { const id = b.dataset.id; S.ko.neurons.has(id) ? S.ko.neurons.delete(id) : S.ko.neurons.add(id); run(); });
   const blue = css("--blue");
   $("#neurons").querySelectorAll("canvas.strip").forEach(cv => { const l = +cv.dataset.l, n = +cv.dataset.n, xs = []; for (let s = from; s < cur.acts.length; s++) xs.push(Math.max(0, cur.acts[s][l][n]));
     const m = Math.max(...xs, 1e-6); cv.width = xs.length; cv.height = 1; const cx = cv.getContext("2d");
     xs.forEach((a, k) => { cx.globalAlpha = Math.min(1, a / m); cx.fillStyle = k === step - from ? "#ffb400" : blue; cx.fillRect(k, 0, 1, 1); }); cv.title = `neuron ${l}.${n}: peak ${m.toFixed(2)}; the yellow mark is the probed character`; });
+  drawCircuit(N, R, chosen, runner, cA, cB);
   drawChips();
 }
 
 function drawChips() {
-  const c = []; S.ko.heads.forEach(k => c.push(["head " + k, () => S.ko.heads.delete(k)])); S.ko.mlps.forEach(l => c.push(["MLP " + l, () => S.ko.mlps.delete(l)])); S.ko.neurons.forEach(k => c.push(["neuron " + k, () => S.ko.neurons.delete(k)]));
+  const c = []; S.ko.heads.forEach(k => c.push(["head " + k, () => S.ko.heads.delete(k)])); S.ko.mlps.forEach(l => c.push(["MLP " + l, () => S.ko.mlps.delete(l)])); S.ko.neurons.forEach(k => c.push(["neuron " + k, () => S.ko.neurons.delete(k)])); S.ko.features.forEach(k => c.push(["feature " + k, () => S.ko.features.delete(k)]));
   $("#chips").innerHTML = c.length ? c.map(([t], i) => `<button type="button" class="chip" data-i="${i}">${esc(t)} ✕</button>`).join("") : `<span class="note">Nothing switched off.</span>`;
   $("#chips").querySelectorAll(".chip").forEach(b => b.onclick = () => { c[+b.dataset.i][1](); run(); });
 }
@@ -375,12 +401,15 @@ function drawWeights(N) {
 }
 
 // ---- the neuron atlas and its analyst ---------------------------------------------------------------------------
-let NA = null;
+let NA = null, FA = null, FAL = null;
 const catOf = c => /[0-9]/.test(c) ? "digit" : /[a-z]/.test(c) ? "lower" : /[A-Z]/.test(c) ? "upper" : c === " " || c === "\n" ? "space" : "punct";
 const CATS = [["digit", "--blue", "digits"], ["lower", "--mut", "lowercase"], ["upper", "--green", "capitals"], ["punct", "--red", "punctuation"], ["space", "--yel", "space or newline"]];
 const chips = (arr, col) => arr.map(([c]) => `<span class="chipc" style="background:color-mix(in srgb, var(${col}) 16%, transparent);color:var(${col})">${esc(vis(c))}</span>`).join("");
 const fitWord = r => r >= .6 ? "fits well" : r >= .35 ? "fits partly" : "does not fit";
-const atl = () => NA && NA.models[S.model];
+const atl = () => S.kind === "features" ? FA && { neurons: FAL, summary: FA.summary } : NA && NA.models[S.model];
+const nB = () => S.kind === "features" ? FA.summary.items_B : NA.corpus.items_B;
+const PF = () => S.kind === "features" ? "f" : "n";
+const UNIT = () => S.kind === "features" ? "feature" : "neuron";
 const q = c => "“" + vis(c) + "”";
 function whenText(x) {                         // the tested explanation, in words
   const S = x.set || [];
@@ -407,26 +436,105 @@ const memberOf = (x, N, ids, s, pos0) => {   // does position s satisfy the neur
 };
 const short = x => `fires ${whenText(x)} → writes ${x.up.slice(0, 2).map(t => vis(t[0])).join(" ")}`;
 const nid = x => x.l + "." + x.n;
+const defaultPick = () => S.pick[S.kind] || nid(atl().neurons.filter(x => x.meas && !x.rand).sort((a, b) => a.meas[1] - b.meas[1] || a.meas[2] - b.meas[2])[0]);
+function setKind(k, redraw) {
+  S.kind = k; $("#akind").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === k));
+  if (k === "features" && S.model !== "rl") { S.model = "rl"; $("#model").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === "rl")); weightsDrawn = null; run(); }
+  $("#afind").previousElementSibling.textContent = `Find ${UNIT()}s that fire on`;
+  if (redraw) { S.neuron = defaultPick(); drawAtlas(); }
+}
 function drawAtlas() {
   const A = atl(); if (!A) return;
-  const Ns = A.neurons, sm = A.summary, meas = Ns.filter(x => x.meas && !x.rand), brk = meas.filter(x => x.meas[1] < 0).length;
-  const nB = NA.corpus.items_B, worst = Math.max(...meas.map(x => Math.round(-x.meas[1] * nB))), imp = meas.map(x => x.score).sort((a, b) => a - b);
-  $("#akpi").innerHTML = [[`${Math.round(100 * sm.score_over_half)}%`, `of the 2,048 explanations fit held-out text with r above 0.5; median r ${sm.score_median.toFixed(2)}, and ${imp[imp.length >> 1].toFixed(2)} for the 128 most important. Most neurons respond to a mix of contexts.`],
-    [`${sm.measured_any_exact_drop} of ${sm.n_measured}`, `of the most important neurons, switched off one at a time, break at least one of ${nB} held-out answers (at most ${worst}); random neurons: ${sm.measured_random_exact_drop} of ${sm.n_random}. No single neuron carries an answer alone.`],
-    [`r = ${sm.credit_vs_measured_r.toFixed(2)}`, `between the gradient estimate of each neuron's importance and its measured effect: good enough to rank, not to size`]]
-    .map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join("");
+  const F = S.kind === "features", Ns = A.neurons, sm = A.summary, meas = Ns.filter(x => x.meas && !x.rand);
+  const nb = nB(), worst = Math.max(...meas.map(x => Math.round(-x.meas[1] * nb))), imp = meas.map(x => x.score).sort((a, b) => a - b);
+  const pct = v => `${(100 * v).toFixed(1)}%`;
+  $("#atlash").textContent = F ? "Every feature, explained and tested" : "Every neuron, explained and tested";
+  $("#nintro").hidden = F; $("#fintro").hidden = !F; $("#fcmp").hidden = !F;
+  if (F) {
+    const rp = sm.replaced_all, bs = sm.base;
+    $("#fintro").innerHTML = `Neurons mix many jobs, so a second way of reading the same MLPs was trained: a <b>transcoder</b> for each layer, ${sm.features_per_layer.toLocaleString()} candidate features of which only the ${sm.k} strongest may be active at any character, trained to reproduce that MLP's output from its input (<code>scripts/build_tiny_transcoders.py</code>, 2,000 fresh training emails). ${sm.alive.toLocaleString()} features fire often enough to explain (at least 15 times on set A). Each was explained and tested exactly like the neurons: the same four kinds of explanation chosen on one half of the atlas emails and scored on the other half, the same switch-off test. The question is whether these parts are easier to understand than neurons, and whether the model still works when built from them.`;
+    $("#akpi").innerHTML = [[`${Math.round(100 * sm.score_over_half)}% <span style="font-size:17px;color:var(--mut)">vs ${Math.round(100 * sm.neuron_score_over_half)}%</span>`, `of features have an explanation that fits held-out text with r above 0.5, against neurons; median r ${sm.score_median.toFixed(2)} vs ${sm.neuron_score_median.toFixed(2)}`],
+      [`${pct(rp.exact)} <span style="font-size:17px;color:var(--mut)">vs ${pct(bs.exact)}</span>`, `whole answers right on ${nb} held-out prompts with all four MLPs replaced by their features (no error term), against the real model; answer characters ${pct(rp.char_acc)} vs ${pct(bs.char_acc)}`],
+      [`${sm.measured_any_exact_drop} of ${sm.n_measured}`, `most important features, switched off one at a time (error term kept), break at least one answer (at most ${worst}); random live features: ${sm.measured_random_exact_drop} of ${sm.n_random}. Estimate vs measured effect: r = ${sm.credit_vs_measured_r.toFixed(2)}`]]
+      .map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join("");
+    drawHist(sm);
+  } else {
+    $("#akpi").innerHTML = [[`${Math.round(100 * sm.score_over_half)}%`, `of the 2,048 explanations fit held-out text with r above 0.5; median r ${sm.score_median.toFixed(2)}, and ${imp[imp.length >> 1].toFixed(2)} for the 128 most important. Most neurons respond to a mix of contexts.`],
+      [`${sm.measured_any_exact_drop} of ${sm.n_measured}`, `of the most important neurons, switched off one at a time, break at least one of ${nb} held-out answers (at most ${worst}); random neurons: ${sm.measured_random_exact_drop} of ${sm.n_random}. No single neuron carries an answer alone.`],
+      [`r = ${sm.credit_vs_measured_r.toFixed(2)}`, `between the gradient estimate of each neuron's importance and its measured effect: good enough to rank, not to size`]]
+      .map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join("");
+  }
+  $("#maph").textContent = F ? "The map: every live feature, most important first" : "The map: every neuron, most important first";
+  $("#mapnote").textContent = `One row per layer, ${F ? "its live features" : "512 neurons each"}, sorted by estimated importance (left). Colour: the kind of character it fires on. Faded: its explanation fits held-out text poorly. A dark mark below: switching it off alone was measured to break at least one answer. Click any ${UNIT()}.`;
   // map
-  const cv = $("#amap"), L = 4, N = 512, RH = 26; cv.width = N; cv.height = L * RH; const cx = cv.getContext("2d"); cx.clearRect(0, 0, N, L * RH);
+  const L = 4, rows = [0, 1, 2, 3].map(l => Ns.filter(x => x.l === l).sort((a, b) => a.credit - b.credit)), N = Math.max(...rows.map(r => r.length));
+  const cv = $("#amap"), RH = 26; cv.width = N; cv.height = L * RH; const cx = cv.getContext("2d"); cx.clearRect(0, 0, N, L * RH);
   const col = {}; CATS.forEach(([k, v]) => col[k] = css(v)); const inkC = css("--ink");
-  const rows = [0, 1, 2, 3].map(l => Ns.filter(x => x.l === l).sort((a, b) => a.credit - b.credit));
   cv._rows = rows;
   rows.forEach((r, l) => r.forEach((x, i) => { cx.globalAlpha = .25 + .75 * Math.max(0, Math.min(1, x.score / .8)); cx.fillStyle = col[catOf(x.trig[0][0])]; cx.fillRect(i, l * RH, 1, RH - 6);
     if (x.meas && x.meas[1] < 0) { cx.globalAlpha = 1; cx.fillStyle = inkC; cx.fillRect(i, l * RH + RH - 5, 1, 4); }
-    if (S.neuron && nid(x) === S.neuron) { cx.globalAlpha = 1; cx.fillStyle = inkC; cx.fillRect(Math.max(0, i - 1), l * RH, 3, RH - 6); } }));
+    if (S.neuron && nid(x) === S.neuron) { cx.globalAlpha = 1; cx.fillStyle = inkC; cx.fillRect(Math.max(0, i - Math.ceil(N / 400)), l * RH, 1 + 2 * Math.ceil(N / 400), RH - 6); } }));
   cx.globalAlpha = 1;
-  cv.onclick = ev => { const r = cv.getBoundingClientRect(), i = Math.floor((ev.clientX - r.left) / r.width * N), l = Math.min(3, Math.floor((ev.clientY - r.top) / r.height * L)); const x = cv._rows[l][Math.max(0, Math.min(N - 1, i))]; openNeuron(nid(x)); };
+  cv.onclick = ev => { const r = cv.getBoundingClientRect(), i = Math.floor((ev.clientX - r.left) / r.width * N), l = Math.min(3, Math.floor((ev.clientY - r.top) / r.height * L)); const row = cv._rows[l]; const x = row[Math.max(0, Math.min(row.length - 1, i))]; if (x) openNeuron(nid(x)); };
   $("#akey").innerHTML = CATS.map(([k, v, t]) => `<span><span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:var(${v});vertical-align:-1px;margin-right:5px"></span>${t}</span>`).join("") + `<span>rows: layer 0 (top) to layer 3</span>`;
   drawList(); drawCard();
+}
+function drawHist(sm) {
+  const box = $("#hist"), H = sm.hist, nf = H.features.reduce((a, b) => a + b, 0), nn = H.neurons.reduce((a, b) => a + b, 0);
+  const draw = () => { const W = box.clientWidth, Ht = box.clientHeight, m = { l: 34, r: 10, t: 10, b: 26 }, k = H.features.length;
+    const fs = H.features.map(v => v / nf), ns = H.neurons.map(v => v / nn), mx = Math.max(...fs, ...ns);
+    const X = i => m.l + (W - m.l - m.r) * i / k, Y = v => Ht - m.b - (Ht - m.t - m.b) * v / mx, bw = (W - m.l - m.r) / k;
+    const x0 = X((0.5 - H.bins[0]) / (H.bins[1] - H.bins[0]));
+    let g = `<line x1="${m.l}" x2="${W - m.r}" y1="${Ht - m.b}" y2="${Ht - m.b}" stroke="var(--line)"/>`;
+    g += fs.map((v, i) => `<rect x="${(X(i) + 1).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${(bw / 2 - 1).toFixed(1)}" height="${(Ht - m.b - Y(v)).toFixed(1)}" fill="var(--blue)"><title>features, r ${H.bins[i]}–${H.bins[i + 1]}: ${(100 * v).toFixed(1)}%</title></rect>`).join("");
+    g += ns.map((v, i) => `<rect x="${(X(i) + bw / 2).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${(bw / 2 - 1).toFixed(1)}" height="${(Ht - m.b - Y(v)).toFixed(1)}" fill="var(--mut)" opacity=".55"><title>neurons, r ${H.bins[i]}–${H.bins[i + 1]}: ${(100 * v).toFixed(1)}%</title></rect>`).join("");
+    g += `<line x1="${x0}" x2="${x0}" y1="${m.t}" y2="${Ht - m.b}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${x0 + 5}" y="${m.t + 12}" style="font-size:12px">r = 0.5</text>`;
+    g += [0, 0.5, 1].map(v => { const x = X((v - H.bins[0]) / (H.bins[1] - H.bins[0])); return `<text x="${x}" y="${Ht - 6}" text-anchor="middle" style="font-size:12px">${v}</text>`; }).join("");
+    g += `<text x="${W - m.r}" y="${m.t + 12}" text-anchor="end" style="font-size:12px;fill:var(--blue)">features (${nf.toLocaleString()})</text><text x="${W - m.r}" y="${m.t + 28}" text-anchor="end" style="font-size:12px;fill:var(--mut)">neurons (${nn.toLocaleString()})</text>`;
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="explanation quality, features against neurons">${g}</svg>`; };
+  draw(); if (!box._ro) { box._ro = new ResizeObserver(draw); box._ro.observe(box); }
+}
+
+// ---- the circuit: the active transcoder features at the probed character, linked ---------------------------------
+const featShort = x => { if (!x) return "rarely fires";
+  const S_ = (x.set || []).map(v => v[0]);
+  if (x.fam === "cur") return "reads " + S_.slice(0, 4).map(vis).join(" ");
+  if (x.fam === "prev") return "after " + S_.slice(0, 4).map(vis).join(" ");
+  if (x.fam === "cur_where") return "reads " + S_.slice(0, 3).map(v => vis(v.split("|")[0]) + (v.endsWith("answer") ? "ᵃ" : "ᵉ")).join(" ");
+  if (x.fam === "role_pos") return S_.slice(0, 3).map(v => v === "email" ? "email" : v.replace(/:(\d+)/, (m, k) => " #" + (+k + 1))).join(", ");
+  return "reads " + x.trig.map(t => vis(t[0])).join(" "); };
+function drawCircuit(N, R, a, b, cA, cB) {
+  const box = $("#graph");
+  if (!FA) { $("#circuit").hidden = true; return; }
+  $("#circh").textContent = `The circuit behind “${cA}” instead of “${cB}”`;
+  if (!N.tc) { $("#circnote").textContent = "The features were trained for the model after RL; switch the model to “after RL” to see its circuit."; box.innerHTML = ""; $("#csplit").innerHTML = ""; return; }
+  const G = XrayEngine.featureGraph(N, R, a, b), by = new Map(FAL.map(x => [nid(x), x]));
+  const per = 6, shown = [0, 1, 2, 3].map(l => G.nodes.filter(n => n.l === l).sort((p, q) => Math.abs(q.inf) - Math.abs(p.inf)).slice(0, per));
+  const keep = new Set(shown.flat().map(n => n.id)), mx = Math.max(...shown.flat().map(n => Math.abs(n.inf)), 1e-6);
+  const W = 1000, NW = 176, NH = 46, gapY = 12, top = 30, H = top + per * (NH + gapY) + 10, colX = l => 10 + l * 205, outX = W - 150;
+  const pos = new Map(); shown.forEach((ns, l) => ns.forEach((n, i) => pos.set(n.id, [colX(l), top + i * (NH + gapY)])));
+  const total = R.logits[a] - R.logits[b], oy = top + (per * (NH + gapY)) / 2 - 40;
+  const curve = (x1, y1, x2, y2) => `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`;
+  let ed = "";
+  const flows = G.edges.filter(e => keep.has(e.from) && keep.has(e.to) && Math.abs(e.flow) > .04 * mx);
+  for (const e of flows) { const [x1, y1] = pos.get(e.from), [x2, y2] = pos.get(e.to);
+    ed += `<path d="${curve(x1 + NW, y1 + NH / 2, x2, y2 + NH / 2)}" fill="none" stroke="var(${e.flow >= 0 ? "--blue" : "--red"})" stroke-opacity=".55" stroke-width="${(1 + 7 * Math.abs(e.flow) / mx).toFixed(1)}"><title>f${e.from} → f${e.to}: ${e.flow >= 0 ? "+" : ""}${e.flow.toFixed(2)} through it</title></path>`; }
+  for (const n of shown.flat()) if (Math.abs(n.direct) > .04 * mx) { const [x1, y1] = pos.get(n.id);
+    ed += `<path d="${curve(x1 + NW, y1 + NH / 2, outX, oy + 40)}" fill="none" stroke="var(${n.direct >= 0 ? "--blue" : "--red"})" stroke-opacity=".35" stroke-width="${(1 + 7 * Math.abs(n.direct) / mx).toFixed(1)}"><title>f${n.id} writes ${n.direct >= 0 ? "+" : ""}${n.direct.toFixed(2)} directly</title></path>`; }
+  let nd = [0, 1, 2, 3].map(l => `<text x="${colX(l)}" y="16" class="s">MLP ${l} · ${G.nodes.filter(n => n.l === l).length} active</text>`).join("");
+  for (const n of shown.flat()) { const [x, y] = pos.get(n.id), fx = by.get(n.id), w = Math.min(1, Math.abs(n.inf) / mx), off = S.ko.features.has(n.id), lab = featShort(fx);
+    nd += `<g class="nd${S.kind === "features" && S.neuron === n.id ? " sel" : ""}${off ? " off" : ""}" data-id="${n.id}" tabindex="0" role="button" aria-label="feature ${n.id}: ${esc(lab)}"><title>f${n.id}: ${esc(fx ? explain(fx) : "fires too rarely to explain")}\nactivation ${n.act.toFixed(2)}; writes ${n.direct.toFixed(2)} directly; ${n.inf.toFixed(2)} in all</title>
+      <rect x="${x}" y="${y}" width="${NW}" height="${NH}" rx="6" fill="${mix(n.inf >= 0 ? "var(--blue)" : "var(--red)", .12 + .5 * w)}"/>
+      <text x="${x + 8}" y="${y + 18}" class="b">f${n.id}</text><text x="${x + NW - 8}" y="${y + 18}" text-anchor="end" class="b" style="fill:var(${n.inf >= 0 ? "--blue" : "--red"})">${n.inf >= 0 ? "+" : ""}${n.inf.toFixed(2)}</text>
+      <text x="${x + 8}" y="${y + 36}">${esc(lab.length > 22 ? lab.slice(0, 21) + "…" : lab)}</text></g>`; }
+  nd += `<g><rect x="${outX}" y="${oy}" width="140" height="80" rx="8" fill="var(--cell)" stroke="var(--line)"/><text x="${outX + 70}" y="${oy + 26}" text-anchor="middle" class="b">“${esc(cA)}” over “${esc(cB)}”</text><text x="${outX + 70}" y="${oy + 50}" text-anchor="middle" class="s">logit gap</text><text x="${outX + 70}" y="${oy + 68}" text-anchor="middle" class="b">${total.toFixed(2)}</text></g>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="feature circuit">${ed}${nd}</svg>`;
+  box.querySelectorAll(".nd").forEach(g => { const go = () => { if (by.has(g.dataset.id)) openNeuron(g.dataset.id, true, "features"); }; g.onclick = go; g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
+  const fsum = G.layers.reduce((s, L) => s + L.features, 0), rest = G.layers.reduce((s, L) => s + L.skip + L.bias, 0), err = G.layers.reduce((s, L) => s + L.error, 0);
+  $("#circnote").innerHTML = `Here every MLP is read through its transcoder: at this character each layer acts through just ${FA.summary.k} active features, ${G.nodes.length} in all. A box is one feature; its number is its whole effect on the gap between “${esc(cA)}” and “${esc(cB)}”: what it writes straight to the output plus what flows on through later features it switches on or off at this same position (each layer's norm scale frozen at its actual value; paths through attention to later characters are not drawn). The 6 largest per layer are shown. Together the active features write ${fsum >= 0 ? "+" : ""}${fsum.toFixed(2)} of the gap directly, the transcoders' linear bypass and biases ${rest >= 0 ? "+" : ""}${rest.toFixed(2)}, and the part they fail to reproduce ${err >= 0 ? "+" : ""}${err.toFixed(2)}. <span class="tag">computed from weights on this run</span>`;
+  $("#askc").onclick = () => circuitAnalyst(N, R, a, b, cA, cB, G);
+  $("#clog").innerHTML = "";
+  $("#csplit").innerHTML = G.layers.map(L => `<div><b>MLP ${L.l}: ${L.total >= 0 ? "+" : ""}${L.total.toFixed(2)}</b>features ${L.features >= 0 ? "+" : ""}${L.features.toFixed(2)} · bypass ${(L.skip + L.bias) >= 0 ? "+" : ""}${(L.skip + L.bias).toFixed(2)} · unexplained ${L.error >= 0 ? "+" : ""}${L.error.toFixed(2)}</div>`).join("");
 }
 function drawList() {
   const A = atl(), f = $("#afind").value, w = $("#awrite").value;
@@ -434,18 +542,18 @@ function drawList() {
   if (f) L = L.filter(x => x.trig.some(t => t[0] === f));
   if (w) L = L.filter(x => x.up.slice(0, 3).some(t => t[0] === w));
   L.sort((a, b) => a.credit - b.credit);
-  $("#alist").innerHTML = L.slice(0, 12).map(x => `<button type="button" class="tile${nid(x) === S.neuron ? " sel" : ""}" data-id="${nid(x)}"><b>n${nid(x)}</b><span>${esc(short(x))}</span><span>r ${x.score.toFixed(2)} · ${x.meas ? (x.meas[1] < 0 ? `off: ${Math.round(-x.meas[1] * NA.corpus.items_B)} answer${Math.round(-x.meas[1] * NA.corpus.items_B) > 1 ? "s" : ""} break` : "off: no answer breaks") : "importance estimated"}</span></button>`).join("") || `<p class="note">No neuron has that as a main trigger or output.</p>`;
+  $("#alist").innerHTML = L.slice(0, 12).map(x => `<button type="button" class="tile${nid(x) === S.neuron ? " sel" : ""}" data-id="${nid(x)}"><b>${PF()}${nid(x)}</b><span>${esc(short(x))}</span><span>r ${x.score.toFixed(2)} · ${x.meas ? (x.meas[1] < 0 ? `off: ${Math.round(-x.meas[1] * nB())} answer${Math.round(-x.meas[1] * nB()) > 1 ? "s" : ""} break` : "off: no answer breaks") : "importance estimated"}</span></button>`).join("") || `<p class="note">No neuron has that as a main trigger or output.</p>`;
   $("#alist").querySelectorAll(".tile").forEach(b => b.onclick = () => openNeuron(b.dataset.id, false));
 }
-function openNeuron(id, scroll = true) { S.neuron = id; drawAtlas(); if (scroll) $("#atlas").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+function openNeuron(id, scroll = true, kind) { if (kind && kind !== S.kind) setKind(kind, false); S.neuron = id; S.pick[S.kind] = id; drawAtlas(); if (cur) drawProbe(net()); if (scroll) $("#atlas").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
 function drawCard() {
   const A = atl(), x = A.neurons.find(y => nid(y) === S.neuron); if (!x) { $("#acard").innerHTML = ""; return; }
   const mk = s => { const i = s.length - 1; return esc(s.slice(0, i)) + `<mark>${esc(s[i])}</mark>`; };
-  const m = x.meas, matter = m ? `Switched off on ${NA.corpus.items_B} held-out answers: answer-character accuracy ${m[0] >= 0 ? "+" : ""}${(100 * m[0]).toFixed(1)} points, whole answers right ${m[1] >= 0 ? "+" : ""}${(100 * m[1]).toFixed(1)} points (${Math.round(-m[1] * NA.corpus.items_B)} of ${NA.corpus.items_B} answers), log-probability per answer ${m[2] >= 0 ? "+" : ""}${m[2].toFixed(3)}. <span class="tag m">measured</span>`
+  const m = x.meas, matter = m ? `Switched off on ${nB()} held-out answers: answer-character accuracy ${m[0] >= 0 ? "+" : ""}${(100 * m[0]).toFixed(1)} points, whole answers right ${m[1] >= 0 ? "+" : ""}${(100 * m[1]).toFixed(1)} points (${Math.round(-m[1] * nB())} of ${nB()} answers), log-probability per answer ${m[2] >= 0 ? "+" : ""}${m[2].toFixed(3)}. <span class="tag m">measured</span>`
     : `Estimated change in log-probability per answer if switched off: ${x.credit >= 0 ? "+" : ""}${x.credit.toFixed(4)} (activation × gradient). <span class="tag">estimated</span> Ask the analyst to measure it.`;
-  $("#acard").innerHTML = `<h3 style="font-size:20px">Neuron n${esc(nid(x))} <span class="mut" style="font-weight:600;font-size:15px">layer ${x.l}, unit ${x.n}</span></h3>
+  $("#acard").innerHTML = `<h3 style="font-size:20px">${S.kind === "features" ? "Feature" : "Neuron"} ${PF()}${esc(nid(x))} <span class="mut" style="font-weight:600;font-size:15px">layer ${x.l}, ${S.kind === "features" ? `feature ${x.n} of the transcoder, active on ${(100 * x.freq).toFixed(2)}% of characters` : `unit ${x.n}`}</span></h3>
     <p style="font-size:17px;max-width:80ch">${esc(explain(x))}</p>
-    <p class="note">The explanation ${fitWord(x.score)} on emails it was not written from: r = ${x.score.toFixed(2)} between “reads one of these characters” and its activation.</p>
+    <p class="note">The explanation ${fitWord(x.score)} on emails it was not written from: r = ${x.score.toFixed(2)} between “the explanation holds here” and its activation.</p>
     <div class="cg">
       <div><h3>What makes it fire</h3><p class="note" style="margin-bottom:6px">Average activation when each part of the explanation holds:</p>${(() => { const vals = x.set || [], mxv = Math.max(...vals.map(v => v[1]), 1e-6);
         const lab = v => x.fam === "role_pos" ? (v === "email" ? "email" : v.replace(":", " #").replace(/#(\d+)/, (m, k) => "#" + (+k + 1))) : x.fam === "cur_where" ? vis(v.split("|")[0]) + (v.endsWith("answer") ? " ans" : " mail") : x.fam === "prev" ? "after " + vis(v) : vis(v);
@@ -455,37 +563,69 @@ function drawCard() {
       <div><h3>What it writes</h3><p class="note" style="margin-bottom:6px">Its output weights, read through the output head <span class="tag">read from weights</span></p><div>toward ${chips(x.up, "--blue")}</div><div>away from ${chips(x.down, "--red")}</div></div>
       <div><h3>Do the answers need it?</h3><p class="note" style="color:var(--ink)">${matter}</p></div>
     </div>
-    <div class="row" style="margin-top:14px"><button class="btn" id="askan" type="button">Ask the analyst to test it now</button><span class="note">Runs live in this page, about half a minute</span></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="askan" type="button">Ask the analyst to test it now</button><button class="btn" id="kocard" type="button"></button><span class="note">Runs live in this page, about half a minute</span></div>
     <ol class="log" id="anlog"></ol>`;
   $("#askan").onclick = () => analyst(x);
+  const set = S.ko[S.kind], kid = nid(x), kb = $("#kocard");
+  kb.textContent = set.has(kid) ? `Switch ${PF()}${kid} back on` : `Switch ${PF()}${kid} off and rerun above`;
+  kb.onclick = () => { set.has(kid) ? set.delete(kid) : set.add(kid); run().then(drawCard); };
 }
 async function analyst(x) {
-  const N = net(), log = $("#anlog"), id = nid(x), btn = $("#askan"); btn.disabled = true; log.innerHTML = "";
+  const N = net(), log = $("#anlog"), id = nid(x), btn = $("#askan"), F = S.kind === "features", pf = PF(), U = UNIT(); btn.disabled = true; log.innerHTML = "";
   const say = (h, t, cls = "") => { log.insertAdjacentHTML("beforeend", `<li class="${cls}"><b>${esc(h)}</b>${t}</li>`); return log.lastElementChild; };
   say("Hypothesis", esc(explain(x)) + ` <span class="mut">The best of four kinds of explanation on half the atlas emails (r = ${x.rA.toFixed(2)}); r = ${x.score.toFixed(2)} on the other half.</span>`);
   // fresh text: the page's example emails come from a different seed than the atlas emails
   const ex = D.final.examples.slice(0, 8), roleOf = p => p.slice(p.lastIndexOf(">") + 1, -1);
   const runs = ex.flatMap(e => ["lead", ...e.subs].map(role => e.text + "\n>" + role + ":"));
-  const ctrlN = (x.n * 7919 + 13) % 512, ctrl = `${x.l}.${ctrlN === x.n ? (ctrlN + 1) % 512 : ctrlN}`;
-  const prog = say("Running", `${runs.length} prompts from 8 fresh emails, every role: intact, with n${id} off, and with a random neuron of the same layer, n${ctrl}, off.`);
+  const ctrlN = (x.n * 7919 + 13) % 512, same = F ? FAL.filter(y => y.l === x.l && y.n !== x.n) : null;
+  const ctrl = F ? nid(same[(x.n * 7919 + 13) % same.length]) : `${x.l}.${ctrlN === x.n ? (ctrlN + 1) % 512 : ctrlN}`, KO = k => F ? { features: new Set([k]) } : { neurons: new Set([k]) };
+  const prog = say("Running", `${runs.length} prompts from 8 fresh emails, every role: intact, with ${pf}${id} off, and with a random ${U} of the same layer, ${pf}${ctrl}, off.`);
   let ch = 0, cc = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, n = 0, worst = null, peak = 0;
   for (let k = 0; k < runs.length; k++) { await tick();
     const keep = S.role; S.role = roleOf(runs[k]);                            // memberOf reads the role of the run
-    const A0 = XrayEngine.answer(N, runs[k], {}, false), ids = A0.ids.concat(A0.chosen.slice(0, -1));
-    for (let s = A0.pad; s < Math.min(ids.length, A0.acts.length); s++) { const xi = memberOf(x, N, ids, s) ? 1 : 0, yi = A0.acts[s][x.l][x.n];
+    const A0 = XrayEngine.answer(N, runs[k], {}, false, F), ids = A0.ids.concat(A0.chosen.slice(0, -1));
+    for (let s = A0.pad; s < Math.min(ids.length, A0.acts.length); s++) { const xi = memberOf(x, N, ids, s) ? 1 : 0, yi = F ? (A0.facts[s] && A0.facts[s][x.l].get(x.n)) || 0 : A0.acts[s][x.l][x.n];
       sx += xi; sy += yi; sxx += xi * xi; syy += yi * yi; sxy += xi * yi; n++; peak = Math.max(peak, yi);
       if (!xi && (!worst || yi > worst.v)) worst = { v: yi, ctx: ids.slice(Math.max(A0.pad, s - 16), s + 1).map(t => N.chars[t]).join("").replace(/\n/g, "⏎") }; }
     S.role = keep;
-    if (XrayEngine.answer(N, runs[k], { neurons: new Set([id]) }, false).text !== A0.text) ch++;
-    if (XrayEngine.answer(N, runs[k], { neurons: new Set([ctrl]) }, false).text !== A0.text) cc++;
+    if (XrayEngine.answer(N, runs[k], KO(id), false).text !== A0.text) ch++;
+    if (XrayEngine.answer(N, runs[k], KO(ctrl), false).text !== A0.text) cc++;
     prog.querySelector("b").textContent = `Running (${k + 1} of ${runs.length})`; }
   prog.querySelector("b").textContent = "Ran";
   const cov = sxy / n - (sx / n) * (sy / n), r = sx && sx < n ? cov / Math.sqrt((sxx / n - (sx / n) ** 2) * (syy / n - (sy / n) ** 2)) : 0;
   say("Test 1: does the explanation fit text it has never seen?", sx ? `Over ${n} characters of fresh emails and answers, r = ${r.toFixed(2)} (the atlas's held-out r was ${x.score.toFixed(2)}). ${r >= .5 ? "It fits." : r >= .3 ? "It fits partly." : "It does not fit well."}` : "Nothing in these emails matches the explanation, so they cannot test it.", r >= .5 ? "y" : r < .3 ? "n" : "");
   if (worst && peak > 0 && worst.v > .5 * peak) say("Counter-example", `It also fires at ${worst.v.toFixed(2)} (its peak is ${peak.toFixed(2)}) reading the last character of <span class="mono">${esc(worst.ctx)}</span>, which the explanation does not cover.`, "n");
   else say("Counter-example", `None found: every strong firing in these emails is one the explanation covers.`, "y");
-  say("Test 2: switch it off", `With n${id} off, ${ch} of ${runs.length} answers change; with the random n${ctrl} off, ${cc}.`, ch > cc ? "y" : "");
+  say("Test 2: switch it off", `With ${pf}${id} off, ${ch} of ${runs.length} answers change; with the random ${pf}${ctrl} off, ${cc}.`, ch > cc ? "y" : "");
   say("Verdict", `${r >= .5 ? "The explanation is supported" : r >= .3 ? "The explanation is partly supported" : "The explanation is weak: this neuron responds to context more than to any simple rule tried"}. ${ch > cc ? `These answers depend on it: switching it off changes ${ch} against ${cc} for a random neuron.` : ch === 0 ? "No answer here depends on it alone: the network has other routes to the same output." : `Switching it off matters about as much as a random neuron (${ch} vs ${cc}).`} <span class="tag m">measured</span>`, r >= .5 && ch > cc ? "y" : "");
+  btn.disabled = false;
+}
+
+async function circuitAnalyst(N, R, a, b, cA, cB, G) {
+  const log = $("#clog"), btn = $("#askc"), by = new Map(FAL.map(x => [nid(x), x])); btn.disabled = true; log.innerHTML = "";
+  const say = (h, t, cls = "") => { log.insertAdjacentHTML("beforeend", `<li class="${cls}"><b>${esc(h)}</b>${t}</li>`); return log.lastElementChild; };
+  const i = S.sel, p = prompt(), cont = cur.chosen.slice(0, i), gap0 = R.logits[a] - R.logits[b];
+  const f = n => `f${n.id}` + (by.has(n.id) ? ` (${esc(featShort(by.get(n.id)))})` : "");
+  const top = G.nodes.slice().sort((u, v) => Math.abs(v.inf) - Math.abs(u.inf)).slice(0, 3);
+  // the strongest chain: from the top feature of the last layer back through its largest incoming flows
+  const into = id => G.edges.filter(e => e.to === id && e.flow != null).sort((u, v) => Math.abs(v.flow) - Math.abs(u.flow))[0];
+  const end = G.nodes.filter(n => n.l === 3).sort((u, v) => v.direct - u.direct)[0], chain = [end]; let e;
+  while ((e = into(chain[0].id)) && Math.abs(e.flow) > .1 * Math.abs(end.inf)) chain.unshift(G.nodes.find(n => n.id === e.from));
+  const nameOf = n => by.has(n.id) ? explain(by.get(n.id)).split(". Pushes")[0].replace(/^Fires /, "fires ") : "fires too rarely to explain";
+  say("What the circuit says", `To write “${esc(cA)}” rather than “${esc(cB)}” (gap ${gap0.toFixed(2)}), the strongest route at this character is ${chain.map(n => `<span class="mono">f${n.id}</span>, which ${esc(nameOf(n))}`).join(", feeding ")}; the last writes ${end.direct >= 0 ? "+" : ""}${end.direct.toFixed(2)} straight into the gap. <span class="tag">read from this run</span>`);
+  say("Prediction", `The three features with the largest effect are ${top.map(n => `${f(n)} ${n.inf >= 0 ? "+" : ""}${n.inf.toFixed(2)}`).join(", ")}. If the circuit is right, switching each off should shrink the gap by about its number, and all three together by about ${top.reduce((s, n) => s + n.inf, 0).toFixed(2)}.`);
+  const prog = say("Testing", "Switching each off, then all three, everywhere in the text, and rerunning with the answer so far held fixed…");
+  const rows = [];
+  for (const set of [...top.map(n => [n]), top]) { await tick();
+    const L = XrayEngine.logitsAt(N, p, { features: new Set(set.map(n => n.id)) }, cont), gap = L[a] - L[b];
+    let best = 0; for (let k = 1; k < L.length; k++) if (L[k] > L[best]) best = k;
+    rows.push({ set, pred: set.reduce((s, n) => s + n.inf, 0), meas: gap0 - gap, flips: best !== a, now: N.chars[best] }); }
+  prog.querySelector("b").textContent = "Tested";
+  const fit = rows.map(r => `<span class="mono">${r.set.length > 1 ? "all three" : "f" + r.set[0].id}</span> off: predicted drop ${r.pred.toFixed(2)}, measured ${r.meas.toFixed(2)}${r.flips ? `, and it now writes “${esc(vis(r.now))}”` : ""}`).join("<br>");
+  say("Result", fit + ` <span class="tag m">measured</span>`, "");
+  const all = rows[3], ratio = all.meas / (all.pred || 1e-9), good = ratio >= .67 && ratio <= 1.5, part = !good && ratio >= .33 && ratio <= 3;
+  const why = "The difference is what the drawing leaves out: paths through attention to and from other characters, and later features that shift to make up for the missing ones";
+  say("Verdict", `${good ? `The circuit holds: the three features predicted a drop of ${all.pred.toFixed(2)} and switching them off removed ${all.meas.toFixed(2)}` : part ? `The circuit holds in direction but not in size: predicted ${all.pred.toFixed(2)}, measured ${all.meas.toFixed(2)}. ${why}` : `The circuit does not predict this well: predicted ${all.pred.toFixed(2)}, measured ${all.meas.toFixed(2)}. ${why}`}. ${all.flips ? `Without them the model writes “${esc(vis(all.now))}” instead of “${esc(cA)}”: these features are needed for this character.` : `Even without them it still writes “${esc(cA)}”: the gap of ${gap0.toFixed(2)} has room to spare, so other parts carry the rest.`}`, good ? "y" : part ? "" : "n");
   btn.disabled = false;
 }
 
@@ -504,13 +644,16 @@ function seg(id, items, key, after) {
   $("#pick").onchange = () => { S.ex = +$("#pick").value; $("#email").value = ex[S.ex].text; S.sel = 0; S.auto = true; S.head = null; run(); };
   let typing; $("#email").oninput = () => { clearTimeout(typing); typing = setTimeout(() => { S.sel = 0; run(); }, 500); };
   seg("#role", ROLES.map(r => [r, r]), "role", run);
-  seg("#model", [["sft", "before RL"], ["rl", "after RL"]], "model", async () => { weightsDrawn = null; await run(); if (NA) { S.neuron = nid(atl().neurons.filter(x => x.meas && !x.rand).sort((a, b) => a.meas[1] - b.meas[1] || a.meas[2] - b.meas[2])[0]); drawAtlas(); } });
-  $("#clear").onclick = () => { S.ko = { heads: new Set(), mlps: new Set(), neurons: new Set() }; run(); };
+  seg("#model", [["sft", "before RL"], ["rl", "after RL"]], "model", async () => { weightsDrawn = null; await run(); if (S.model !== "rl" && S.kind === "features") setKind("neurons", false); if (NA) { S.neuron = defaultPick(); drawAtlas(); } });
+  $("#clear").onclick = () => { S.ko = { heads: new Set(), mlps: new Set(), neurons: new Set(), features: new Set() }; run(); };
   $("#bench1").onclick = () => bench("heads"); $("#bench2").onclick = () => bench("mlps");
   try { NA = window.PRISM_DATA && window.PRISM_DATA.tiny_neurons || await (await fetch(BASE + "tiny_neurons.json")).json(); } catch (e) { NA = null; }
+  try { FA = window.PRISM_DATA && window.PRISM_DATA.tiny_features || await (await fetch(BASE + "tiny_features.json")).json(); FAL = FA.features.filter(Boolean); } catch (e) { FA = null; }
+  if (FA) { $("#akind").innerHTML = [["neurons", "Neurons"], ["features", "Features"]].map(([v, t]) => `<button type="button" data-v="${v}" class="${S.kind === v ? "on" : ""}">${t}</button>`).join("");
+    $("#akind").querySelectorAll("button").forEach(b => b.onclick = () => setKind(b.dataset.v, true)); } else $("#akind").hidden = true;
   $("#afind").oninput = $("#awrite").oninput = () => drawList();
   await run();
-  if (NA) { S.neuron = nid(atl().neurons.filter(x => x.meas && !x.rand).sort((a, b) => a.meas[1] - b.meas[1] || a.meas[2] - b.meas[2])[0]); drawAtlas(); }
+  if (NA) { S.neuron = defaultPick(); drawAtlas(); }
   else $("#atlas").hidden = true;
 })();
 }
