@@ -1,5 +1,6 @@
 """The frontier investigator on a toy mixture-of-experts model: every switch-off it reports must equal a direct
 re-run, the split it plans from must add up, and the same investigation must run on a real Cairn server."""
+import re
 import socket
 import threading
 import time
@@ -14,6 +15,11 @@ from test_stream import _save
 
 def test_parse_parts():
     assert parse_parts("Test attn 3 + expert 12.40 and mlp 7, then attn 3") == [("attn", 3), ("expert", 12, 40), ("mlp", 7)]
+    # the OFF clause is authoritative; parts only mentioned in prose are not switched off (a real intent from a run)
+    assert parse_parts("OFF: mlp 32; it carries +1.56, and its expert 32.125 alone is credited +1.47") == [("mlp", 32)]
+    assert parse_parts("Switch off 'mlp 32' at the last position. Its expert 32.125 alone is credited +1.47") == [("mlp", 32)]
+    assert parse_parts("Switch off 'attn 21'; the open intent covers attn 22, 24 and 26") == [("attn", 21)]
+    assert parse_parts("OFF: attn 21 + expert 29.9; then compare with attn 22") == [("attn", 21), ("expert", 29, 9)]
 
 
 def _model(tmp_path):
@@ -33,6 +39,8 @@ def test_investigation_in_memory(tmp_path):
         a, b = r["baseline"]["target_id"], r["baseline"]["contrast_id"]
         assert abs(float(lg[a] - lg[b]) - t["gap_after"]) < 1e-3
         assert abs(t["gap_after"] - t["gap_before"] - t["measured"]) < 1e-3
+        if all(not n.startswith("attn") and int(re.findall(r"\d+", n)[0]) == sm.n_layers - 1 for n in t["parts"]):   # nothing downstream: only the norm acts
+            assert abs(t["live_norm_only"] - t["measured"]) < 1e-3
     assert r["board"]["complete"] is not None
     assert all(f.get("label") for f in r["board"]["facts"][2:])
 
@@ -64,3 +72,27 @@ def test_investigation_on_cairn_server(tmp_path):
     assert len(concluded) == 1 + len(r["tests"])          # the baseline plus one fact per switch-off, all on the server
     assert st["project"]["status"] != "active" or any(i["to"] == "goal" for i in st["intents"])
     server.should_exit = True
+
+
+def test_stored_frontier_runs():
+    """Every stored frontier run is internally consistent: the split adds up, each switch-off's change is its two gaps'
+    difference, each verdict follows from the credited and measured changes, and the board holds one fact per test."""
+    import glob
+    import json
+    from prism.agent.frontier import verdict
+    runs = sorted(glob.glob("web/bundles/frontier_*.json"))
+    if not runs:
+        pytest.skip("no stored frontier run")
+    for p in runs:
+        r = json.load(open(p))
+        b = r["baseline"]
+        assert b["split_error"] < 0.05 * max(1.0, abs(b["gap"])), p      # bf16 run: the split holds to rounding
+        assert r["tests"], p
+        for t in r["tests"]:
+            assert abs(t["gap_after"] - t["gap_before"] - t["measured"]) < 2e-3
+            assert abs(t["gap_before"] - b["gap"]) < 1e-3
+            assert t["verdict"] == verdict(t["predicted"], t["measured"], b["gap"])
+            assert parse_parts(t["intent"]) == parse_parts(" + ".join(t["parts"]))      # what ran is what the intent said
+        facts = [f for f in r["board"]["facts"] if f["id"] not in ("origin", "goal")]
+        assert len([f for f in facts if "[measured by intervention]" in f["text"]]) == len(r["tests"])
+        assert f"{sum(t['verdict'] == 'confirmed' for t in r['tests'])} confirmed" in r["summary"]

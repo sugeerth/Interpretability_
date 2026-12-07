@@ -32,11 +32,22 @@ from typing import Callable, Optional
 from .analyst import _verdict
 
 PART = re.compile(r"\b(attn|mlp) (\d+)\b|\bexpert (\d+)\.(\d+)\b")
-NAMING = ("Name parts exactly as 'attn L' (layer L's attention output), 'mlp L' (layer L's whole feed-forward or "
-          "expert block) or 'expert L.E' (expert E of layer L); several parts in one intent are switched off together.")
+NAMING = ("Start every intent with an 'OFF: <parts>;' clause listing exactly the parts to switch off together, written as "
+          "'attn L' (layer L's attention output), 'mlp L' (layer L's whole feed-forward or expert block) or 'expert L.E' "
+          "(expert E of layer L), joined by ' + ', e.g. 'OFF: mlp 32; ...' or 'OFF: attn 21 + expert 29.9; ...'. "
+          "Parts named elsewhere in the text are not switched off. An expert's write is part of its layer's 'mlp L'.")
 
 
 def parse_parts(text: str) -> list:
+    """The parts an intent switches off. An ``OFF: ...;`` clause is authoritative; failing that, parts written in
+    quotes; failing that, every part named. (Prose that only mentions a part must not switch it off.)"""
+    m = re.search(r"OFF:\s*([^;\n]*)", text)
+    if m:
+        text = m.group(1)
+    else:
+        quoted = re.findall(r"['`\"]([^'`\"]{3,24})['`\"]", text)
+        if any(PART.search(x) for x in quoted):
+            text = " ".join(quoted)
     out = []
     for m in PART.finditer(text):
         p = (m.group(1), int(m.group(2))) if m.group(1) else ("expert", int(m.group(3)), int(m.group(4)))
@@ -47,6 +58,14 @@ def parse_parts(text: str) -> list:
 
 def part_name(p) -> str:
     return f"expert {p[1]}.{p[2]}" if p[0] == "expert" else f"{p[0]} {p[1]}"
+
+
+def verdict(predicted: float, measured: float, gap: float) -> str:
+    """As the analyst's, except for a credit next to zero, whose claim is that the switch-off does little: confirmed if
+    the measured change also stays within 5% of the gap, refuted otherwise."""
+    if abs(predicted) < 0.02 * abs(gap):
+        return "confirmed" if abs(measured) < 0.05 * abs(gap) else "refuted"
+    return _verdict(predicted, measured)
 
 
 # ------------------------------------------------------------------------------------------------ the instrument
@@ -88,8 +107,20 @@ class Instrument:
         g = float(r["logits"][self.a] - r["logits"][self.b])
         allc = dict(self.credit["parts"]); allc.update(self.credit["experts"])
         credited = sum(allc.get(part_name(p), 0.0) for p in parts)
+        # the same removal with nothing downstream allowed to react: take the parts' writes out of the final residual
+        # and apply the live final norm. credited -> this: the norm's rescaling; this -> measured: the later layers.
+        x = self.rec["resid"][self.sm.n_layers - 1].clone()
+        for p in parts:
+            if p[0] == "expert":
+                x -= next(q["vec"] for q in self.rec["experts"].get(p[1], []) if q["expert"] == p[2])
+            else:
+                x -= self.rec[p[0]][p[1]]
+        lg0 = self.sm.logits(self.sm.final_norm(x[None])[0].float())
+        no_down = float(lg0[self.a] - lg0[self.b]) - self.gap
+        small = abs(credited) < 0.02 * abs(self.gap)          # credited next to nothing: the claim is "switching it off does little"
         return dict(parts=[part_name(p) for p in parts], gap_before=round(self.gap, 4), gap_after=round(g, 4),
-                    measured=round(g - self.gap, 4), predicted=round(-credited, 4), verdict=_verdict(-credited, g - self.gap) if credited else "control",
+                    measured=round(g - self.gap, 4), predicted=round(-credited, 4), live_norm_only=round(no_down, 4), near_zero_credit=small,
+                    verdict=verdict(-credited, g - self.gap, self.gap),
                     top_after=self.top(r["logits"], 3), seconds=round(time.time() - t0, 1))
 
 
@@ -103,7 +134,7 @@ class Board:
 
     def add_fact(self, text, data=None, label="", src=("origin",), creator="prism"):
         """An intent drawn from ``src`` and concluded at once by this worker (how Cairn records a direct measurement)."""
-        i = self.propose(text.split(":")[0], src, creator, data=None)
+        i = self.propose(text.split(":")[0].split("[")[0].strip(), src, creator, data=None)
         return self.conclude(i, text, data, label)
 
     def propose(self, text, src, creator, data=None):
@@ -161,7 +192,7 @@ class CairnBoard(Board):
         return self._req("POST", f"/projects/{self.pid}/intents", body)["id"]
 
     def add_fact(self, text, data=None, label="", src=("origin",), creator="prism"):
-        iid = self.propose(text.split(":")[0], src, self.worker, claim=True)
+        iid = self.propose(text.split(":")[0].split("[")[0].strip(), src, self.worker, claim=True)
         return self.conclude(iid, text, data, label)
 
     def claim(self, iid):
@@ -203,9 +234,10 @@ GOAL = ("Every credited part that matters has been switched off at the answer po
 def baseline_text(b, card):
     top = ", ".join(f"{t['token']!r} {t['p']:.2f}" for t in b["top"][:3])
     cr = ", ".join(f"{k} {v:+.2f}" for k, v in list(b["credits"].items())[:8])
+    lens = (f"[measured readout] the answer leads from layer {b['readable_from']} on (logit lens). " if b['readable_from'] is not None else
+            f"[measured readout] {b['target']!r} is not the top token at any depth (logit lens). ")
     return (f"Baseline [measured]: next token {top}. Logit gap {b['target']!r} over {b['contrast']!r} = {b['gap']:.3f}. "
-            f"[measured identity] the exact split adds up to the gap within {b['split_error']:.1e}. "
-            f"[measured readout] the answer leads from layer {b['readable_from']} on (logit lens). "
+            f"[measured identity] the exact split adds up to the gap within {b['split_error']:.1e}. " + lens +
             f"[credited, not yet tested] largest shares: {cr}; embedding {b['embed']:+.2f}. "
             f"[read] {card}")
 
@@ -213,15 +245,17 @@ def baseline_text(b, card):
 def test_intent(parts, credits, gap, why=""):
     names = [part_name(p) for p in parts]
     c = sum(credits.get(n, 0.0) for n in names)
-    return (f"Test {' + '.join(names)}: switch {'them' if len(names) > 1 else 'it'} off at the answer position. "
+    return (f"OFF: {' + '.join(names)}; switch {'them' if len(names) > 1 else 'it'} off at the answer position. "
             f"Credited {c:+.2f} of the {gap:.2f} gap, so the gap should change by about {-c:+.2f}{' if the credit is causal' if c else ''}. {why}").strip()
 
 
 def result_text(k):
     lead = ", ".join(f"{t['token']!r} {t['p']:.2f}" for t in k["top_after"])
     v = k["verdict"]
+    why = (f" Without later layers reacting (final norm live) the change would be {k['live_norm_only']:+.2f}, so the norm accounts for "
+           f"{k['live_norm_only'] - k['predicted']:+.2f} and later layers for {k['measured'] - k['live_norm_only']:+.2f}.")
     return (f"[measured by intervention] {' + '.join(k['parts'])} off at the answer position: gap {k['gap_before']:.2f} -> {k['gap_after']:.2f} "
-            f"(change {k['measured']:+.2f}; credited change {k['predicted']:+.2f}). Verdict: {v}. Next token afterwards: {lead}.")
+            f"(change {k['measured']:+.2f}; credited change {k['predicted']:+.2f}). Verdict: {v}.{why} Next token afterwards: {lead}.")
 
 
 # ------------------------------------------------------------------------------------------------ the rule planner
@@ -273,6 +307,8 @@ def investigate(sm, prompt: str, target=None, contrast=None, budget: int = 10, b
     card = card_text(sm)
     say("card:", card)
     inst = Instrument(sm, prompt, target, contrast, chat=chat)
+    if callable(board):                      # open the board only once the model has run, so reasoners start from a measurement
+        board = board()
     if board is None:
         board = Board(origin_text(sm.repo, prompt, sm.n_layers, sm.is_moe), GOAL)
     base = inst.baseline()
@@ -288,7 +324,7 @@ def investigate(sm, prompt: str, target=None, contrast=None, budget: int = 10, b
         if isinstance(board, CairnBoard):
             board.claim(i["id"])
             stop = threading.Event()
-            threading.Thread(target=lambda: [board.claim(i["id"]) for _ in iter(lambda: stop.wait(20), True)], daemon=True).start()
+            threading.Thread(target=lambda: [board.claim(i["id"]) for _ in iter(lambda: stop.wait(5), True)], daemon=True).start()
         try:
             k = inst.knockout(parts)
         finally:
@@ -335,8 +371,9 @@ def summary(base: dict, results: list) -> str:
     conf = [r for r in results if r["verdict"] == "confirmed"]
     weak = [r for r in results if r["verdict"] == "weaker than predicted"]
     ref = [r for r in results if r["verdict"] == "refuted"]
+    ctl = [r for r in results if r.get("near_zero_credit")]
     big = max(results, key=lambda r: abs(r["measured"]))
     s = (f"{len(results)} switch-offs on {base['target']!r} over {base['contrast']!r} (gap {base['gap']:.2f}): "
-         f"{len(conf)} confirmed, {len(weak)} weaker than predicted, {len(ref)} refuted. "
+         f"{len(conf)} confirmed, {len(weak)} weaker than predicted, {len(ref)} refuted ({len(ctl)} of the tests had a credit near zero). "
          f"Largest measured effect: {' + '.join(big['parts'])}, change {big['measured']:+.2f} (credited {big['predicted']:+.2f}).")
     return s

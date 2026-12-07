@@ -138,4 +138,13 @@ else:
     inner = inner.replace('href="tiny.html"', 'href="https://sugeerth.github.io/prism/tiny.html"')
     assert "PRISM_DATA" in inner and "XrayEngine" in inner and 'src="xray_engine.js"' not in inner
     (dist / "xray-artifact.html").write_text('<meta name="claude:viewport-fit-sides" content="cover">\n' + inner)
+if not a.site and (dist / "frontier.html").exists():
+    # The frontier page as its own artifact: its stored runs inlined.
+    fp = (dist / "frontier.html").read_text()
+    fdata = {n: json.loads((dist / "bundles" / f"{n}.json").read_text()) for n in ["frontier_gptoss120b_paris", "frontier_gptoss120b_cairn"] if (dist / "bundles" / f"{n}.json").exists()}
+    inner = fp[fp.index("<title>"):fp.index("</body>")]
+    inner = re.sub(r'<meta charset[^>]*>\s*|<meta name="viewport"[^>]*>\s*|<meta name="claude:viewport-fit-sides"[^>]*>\s*|</head>\s*<body>\s*', "", inner)
+    inner = inner.replace("<script>\n{", "<script>window.PRISM_DATA = " + json.dumps(fdata, separators=(",", ":")).replace("</", "<\\/") + ";</script>\n<script>\n{", 1)
+    assert "PRISM_DATA" in inner
+    (dist / "frontier-artifact.html").write_text('<meta name="claude:viewport-fit-sides" content="cover">\n' + inner)
 print("built", dist, sum(f.stat().st_size for f in dist.rglob("*") if f.is_file()) // 1024, "KB")

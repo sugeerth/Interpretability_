@@ -40,14 +40,17 @@ def main(mode, model, prompt, target, contrast, name, budget=10):
         time.sleep(4)
         (work / "dispatch.yaml").write_text(dispatch_yaml(url))
         procs.append(subprocess.Popen(["cairn", "dispatch", "--config", str(work / "dispatch.yaml")], cwd=work, stdout=log, stderr=log))
-        board = CairnBoard(url, f"Prism: {model}", origin_text(model, prompt, sm.n_layers, sm.is_moe,
-                           extra=f"Explain the gap between {target!r} and {contrast!r}. Propose one switch-off per intent, "
-                                 f"at most {budget} in all, and complete when the strongest credited parts have been tested."), GOAL)
+        made = []
+        def board():
+            made.append(CairnBoard(url, f"Prism: {model}", origin_text(model, prompt, sm.n_layers, sm.is_moe,
+                        extra=f"Explain the gap between {target!r} and {contrast!r}. Propose one switch-off per intent, "
+                              f"at most {budget} in all, and complete when the strongest credited parts have been tested."), GOAL))
+            return made[0]
     try:
         r = investigate(sm, prompt, target, contrast, budget=budget, board=board, reasoner="cairn" if board else "rules",
                         wait_for_reasoner=900, say=lambda *x: print(*x, flush=True))
         if board is not None:
-            r["board"] = board.export()
+            r["board"] = made[0].export()
             r["harness"] = dict(name="Cairn", source="github.com/oritera/Cairn", reasoner="Claude Code workers (reason tasks only)",
                                 executor="this Prism process (the only worker that runs intents)")
     finally:
