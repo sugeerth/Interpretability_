@@ -3,6 +3,32 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-07 — from finding to fix: retraining the tiny agent without the "this" shortcut
+
+The word-deletion study pointed at the generator: every forwarding template says "this" ("forward this", "send this",
+"pass this on") and no other template does. `prism.tiny.world.PHRASES` now switches the wording: "old" draws exactly
+the emails it always did (hash-checked in a test), "mix" adds calendar and finance requests that say "this" and
+forwarding requests that do not, "new" uses only those (the trap set), "held" uses phrasings no training run sees.
+Two models were trained identically (imitating the true answers, 12,000 emails, 4,000 steps, seed 0; 36 and 29 min on
+4 CPUs); only the wording of their training emails differs (`scripts/tiny_shortcut_fix.py`,
+`web/bundles/tiny_shortcut_fix.json`). Measured on 600 test emails:
+
+| | deployed (teacher + RL) | retrained, original wording | retrained, mixed wording |
+|---|---|---|---|
+| episodes right, original wording | 92.0% | 97.3% | 98.0% |
+| episodes right, trap wording | 62.3% | 68.8% | 99.0% (trained on it) |
+| episodes right, held-out wording | 41.0% | 51.8% | 64.3% |
+| routing right, held-out wording | 47.3% | 56.2% | 75.5% |
+| deleting "this" reroutes | 56.9% of 334 | 32.0% | 13.2% |
+| deleting "forward" reroutes | 39.2% of 153 | 65.4% | 24.8% |
+
+- The fix works where it was aimed: reliance on "this" falls from 32% to 13%, at no cost on the original wording.
+- The deployed model is the most fragile: imitating the noisy teacher and then RL left it leaning on "this" (57%)
+  more than on "forward" (39%); training on true answers alone already halves that.
+- What it does not fix: on wording no model saw, the best model gets 64% of episodes right against 98% on familiar
+  wording. A 0.8M model trained on about a dozen templates per request learns the templates; one word fewer to lean on
+  is not the same as understanding the request. The remedy is more varied wording.
+
 ## 2026-12-07 — tracing the tiny agent across every character, and why its circuits looked self-repairing
 
 The X-ray's feature circuit only followed paths inside one position. `XrayEngine.attribute` now traces the whole run:
