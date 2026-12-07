@@ -168,3 +168,32 @@ def test_word_deletion_stored():
     assert d["emails"] == len(d["inputs"]) == 150 and 0 <= d["flip_rate_any_word"] <= d["flip_rate_top_traced_word"] <= 1
     assert d["mean_gap_drop_top_traced_word"] > d["mean_gap_drop_random_word"]
     assert sum(w["flips"] for w in d["flip_words"]) <= d["flips"]
+
+
+def test_world_phrasing_switch_keeps_old_draws():
+    """The phrasing switch must not change a single email drawn in the original mode."""
+    import hashlib
+    from prism.tiny import world as W
+    old = W.PHRASES
+    try:
+        W.PHRASES = "old"
+        a = json.dumps(W.dataset(300, 7, "train") + W.dataset(100, 1001, "test"))
+        W.PHRASES = "new"
+        b = json.dumps(W.dataset(300, 7, "train"))
+    finally:
+        W.PHRASES = old
+    assert hashlib.md5(a.encode()).hexdigest() == hashlib.md5(json.dumps(W.dataset(300, 7, "train") + W.dataset(100, 1001, "test")).encode()).hexdigest()
+    assert a[:len(b)] != b
+
+
+def test_shortcut_fix_stored():
+    """The fix: same recipe, only the wording differs; less reliance on "this", no cost on the original wording."""
+    p = B.with_name("tiny_shortcut_fix.json")
+    if not p.exists():
+        return
+    M = json.loads(p.read_text())["models"]
+    o, m = M["trained_old"], M["trained_mix"]
+    assert m["deletion"]["this"]["rate"] < o["deletion"]["this"]["rate"] < M["deployed_rl"]["deletion"]["this"]["rate"]
+    assert m["test"]["episode"] >= o["test"]["episode"] - 0.01 and m["trap"]["episode"] > o["trap"]["episode"]
+    if "held" in m:
+        assert m["held"]["episode"] > o["held"]["episode"]

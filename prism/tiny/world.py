@@ -133,10 +133,17 @@ PHRASES = "old"  # "old": the original templates. "mix": also phrasings where "t
                  # "this"). "new": only those phrasings, as a trap set. "old" draws exactly the same emails as before.
 NEW_CAL = ["Could we meet about this on {d} at {t}?", "Let's discuss this {d} at {t}.", "Can we go over this on {d} at {t}?"]
 NEW_FIN = ["Please pay this invoice from {c} for {a}.", "This invoice from {c} is {a}, can you pay it?", "Can you pay this bill from {c}: {a}?"]
+# phrasings no training run uses ("held"): to test whether a model learned the intent or the template
+HELD_CAL = ["Shall we talk this over on {d} at {t}?", "Grab a slot for us {d} at {t} to sort this out?"]
+HELD_FIN = ["Settle this {c} bill of {a}, please.", "Kindly cover the {c} charge, {a}."]
+HELD_FWD = ["Kindly route the email to {n}.", "{n} should get a copy of the email."]
 NEW_FWD = ["Can you forward the email to {n}?", "Please pass it on to {n}.", "Send it to {n} when you can.", "Could you forward the message to {n}?"]
 
 
 def _phr(old, new, **kw):
+    if PHRASES == "held":
+        held = HELD_CAL if new is NEW_CAL else HELD_FIN if new is NEW_FIN else HELD_FWD
+        return [x.format(**kw) for x in held]
     new = [x.format(**kw) for x in new]
     return old if PHRASES == "old" else old + new if PHRASES == "mix" else new
 

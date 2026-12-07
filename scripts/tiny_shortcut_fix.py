@@ -10,7 +10,10 @@ seed, one on the original phrasings and one on the mix; only the wording of the 
 
 Then both, and the deployed after-RL model as a reference, are measured on:
   test        600 test emails in the original phrasing (seed 1001): episode and lead-routing accuracy
-  trap        the same 600 emails with only the new phrasings (forward without "this", "this" elsewhere)
+  trap        the same 600 emails with only the new phrasings (forward without "this", "this" elsewhere); the mixed
+              model trained on these phrasings, so this shows what the fix costs, not that it generalises
+  held        the same 600 emails with phrasings no model was trained on ("Kindly route the email to ...",
+              "Settle this ... bill"): whether a model learned the request or the template
   deletion    every original-phrasing test email containing the word: delete it from the lead prompt; how often the
               routing (the set of subagents called) changes. "this" against "forward", "meet", "invoice", "pay"
     python scripts/tiny_shortcut_fix.py train old   |  train mix  |  eval     -> web/bundles/tiny_shortcut_fix.json
@@ -73,6 +76,7 @@ def deletion(m, emails):
 def evaluate_all():
     W.PHRASES = "old"; test = W.dataset(600, 1001, "test")
     W.PHRASES = "new"; trap = W.dataset(600, 1001, "test")
+    W.PHRASES = "held"; held = W.dataset(600, 1001, "test")
     W.PHRASES = "old"
     models = {}
     for mode in ("old", "mix"):
@@ -80,14 +84,15 @@ def evaluate_all():
     models["deployed_rl"] = load_export("rl").eval()
     res = {}
     for name, m in models.items():
-        t, p = T.evaluate(m, test), T.evaluate(m, trap)
+        t, p, h = T.evaluate(m, test), T.evaluate(m, trap), T.evaluate(m, held)
         res[name] = dict(test=dict(episode=t["episode"], lead=t["lead"], by_kind=t["by_kind"]),
-                         trap=dict(episode=p["episode"], lead=p["lead"], by_kind=p["by_kind"]), deletion=deletion(m, test))
+                         trap=dict(episode=p["episode"], lead=p["lead"], by_kind=p["by_kind"]),
+                         held=dict(episode=h["episode"], lead=h["lead"], by_kind=h["by_kind"]), deletion=deletion(m, test))
         print(name, json.dumps(res[name]), flush=True)
     train_info = {mode: json.loads((CK / f"{mode}.json").read_text()) for mode in ("old", "mix")}
     out = dict(kind="tiny_shortcut_fix", method=__doc__.split("\n\n")[1].strip(), models=res,
                training={k: dict(minutes=v["minutes"], pairs=v["pairs"], steps=v["steps"]) for k, v in train_info.items()},
-               trap_examples=[e["text"] for e in trap[:6]])
+               trap_examples=[e["text"] for e in trap[:6]], held_examples=[e["text"] for e in held[:6]])
     OUT.write_text(json.dumps(out, separators=(",", ":")))
     print("wrote", OUT)
 
