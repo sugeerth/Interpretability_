@@ -144,3 +144,27 @@ def test_circuit_check_stored():
         return
     d = json.loads(p.read_text())
     assert d["n"] >= 100 and d["same_sign"] / d["n"] > 0.9 and d["r_pred_meas"] > 0.5 and 0 < d["median_measured_over_predicted"] < 1
+
+
+def test_attribution_check_stored():
+    """Whole-run attribution: exact accounting; the norms' true gradient predicts real switch-offs better than frozen scales."""
+    p = B.with_name("tiny_attribution_check.json")
+    if not p.exists():
+        return
+    d = json.loads(p.read_text())
+    assert d["switch_offs"] >= 300 and d["max_completeness_error"] < 1e-3 and d["max_frozen_vs_attribution_error"] < 1e-2
+    t, f = d["true_norm_gradient"], d["frozen_scale"]
+    assert t["r"] > f["r"] and t["mean_abs_error"] < f["mean_abs_error"] and f["median_real_over_pred"] < 0.5
+    w = d["share_kept_when_one_part_unfrozen"]
+    assert w["final"] < w["ln"] < w["mlp"] <= w["attn"]          # the final norm explains most of the shortfall, attention least
+
+
+def test_word_deletion_stored():
+    """Word deletion on held-out emails: the trace's top word matters more than a random word."""
+    p = B.with_name("tiny_word_deletion.json")
+    if not p.exists():
+        return
+    d = json.loads(p.read_text())
+    assert d["emails"] == len(d["inputs"]) == 150 and 0 <= d["flip_rate_any_word"] <= d["flip_rate_top_traced_word"] <= 1
+    assert d["mean_gap_drop_top_traced_word"] > d["mean_gap_drop_random_word"]
+    assert sum(w["flips"] for w in d["flip_words"]) <= d["flips"]

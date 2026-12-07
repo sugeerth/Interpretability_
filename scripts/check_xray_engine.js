@@ -42,8 +42,12 @@ if (fs.existsSync(fp)) {
   const R1 = XrayEngine.answer(net, p, { features: new Set([l + "." + j]) }, true).rec[0];
   for (let i = 0; i < net.cfg.d; i++) koErr = Math.max(koErr, Math.abs(R0.mlpOut[l][i] - R1.mlpOut[l][i] - a * net.tc[l].dec[j * net.cfg.d + i]));
   const rel = num.map((v, k) => v / den[k]);
-  feat = { relative_error_by_layer: rel.map(v => +v.toFixed(4)), python_fvu_B: FA.summary.fvu_B, max_feature_split_error: +split.toExponential(2), knockout_error: +koErr.toExponential(2) };
-  featOk = split < 1e-3 && koErr < 1e-4 && rel.every(v => v < 0.35);
+  // whole-run attribution adds up to the gap; with everything frozen, a single-position switch-off moves the gap by exactly its attribution
+  const lg = R0.logits, o2 = Array.from(lg).map((v, k) => [v, k]).sort((x, y) => y[0] - x[0]), At = XrayEngine.attribute(net, p, [], o2[0][1], o2[1][1]), nd = At.nodes[0];
+  const ref = XrayEngine.fullRun(net, p, []).rec, Lf = XrayEngine.fullRun(net, p, [], { features: new Set([`${nd.l}.${nd.j}@${nd.pos}`]) }, { ref, final: 1, ln: 1, attn: 1, mlp: 1 }).logits;
+  const attrErr = Math.abs(At.sum - At.gap), frozenErr = Math.abs((At.gap - (Lf[o2[0][1]] - Lf[o2[1][1]])) - nd.attr);
+  feat = { relative_error_by_layer: rel.map(v => +v.toFixed(4)), python_fvu_B: FA.summary.fvu_B, max_feature_split_error: +split.toExponential(2), knockout_error: +koErr.toExponential(2), attribution_sum_error: +attrErr.toExponential(2), frozen_knockout_error: +frozenErr.toExponential(2) };
+  featOk = split < 1e-3 && koErr < 1e-4 && rel.every(v => v < 0.35) && attrErr < 1e-3 && frozenErr < 1e-3;
 }
 console.log(JSON.stringify({ answers_identical: same, of: n, max_split_error: +worst.toExponential(2), knocked_out_head_writes_zero: koZero, features: feat }));
 process.exit(same === n && worst < 1e-3 && koZero && featOk ? 0 : 1);
