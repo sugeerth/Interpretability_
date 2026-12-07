@@ -90,6 +90,13 @@ footer{font-size:13px;color:var(--mut)}
   <div class="legend"><span><i style="background:var(--blue2)"></i>credited share (exact split, not a cause)</span><span><i style="background:var(--ink);border-radius:50%"></i>measured change when switched off</span><span><i style="background:var(--red);border-radius:50%"></i>refuted</span><span><i style="background:var(--yel)"></i>layers from which the answer leads (logit lens)</span></div>
 </div></section>
 
+<section class="band" style="padding-top:0" id="tracesec" hidden><div class="wrap">
+  <h2 id="traceh">Where the city travels</h2>
+  <p class="mut" id="tracep"></p>
+  <div class="panel scroll"><svg id="trace" role="img" aria-label="Causal tracing: share of the answer flipped by patching each position at each layer"></svg></div>
+  <div class="legend" id="tracelegend"></div>
+</div></section>
+
 <section class="band" style="padding-top:0"><div class="wrap two">
   <div>
     <h2 id="testsh">Every credit, tested by switching the part off</h2>
@@ -133,7 +140,8 @@ prism frontier openai/gpt-oss-120b "..." --cairn http://127.0.0.1:8000 --reasone
 <script>
 {
 const D = window.PRISM_DATA || {};
-const RUNS = ["frontier_gptoss120b_paris", "frontier_gptoss120b_cairn"];
+const RUNS = ["frontier_gptoss120b_trace", "frontier_gptoss20b_trace", "frontier_qwen3_30b_trace", "frontier_gptoss120b_paris", "frontier_gptoss120b_cairn", "frontier_gptoss20b_cairn"];
+const names = [];
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const q = s => JSON.stringify(s);
@@ -145,19 +153,19 @@ async function load() {
   for (const n of RUNS) {
     let r = D[n];
     if (!r) { try { const x = await fetch(`bundles/${n}.json`); if (x.ok) r = await x.json(); } catch (e) {} }
-    if (r) runs.push(r);
+    if (r) { runs.push(r); names.push(n); }
   }
   if (!runs.length) { $("#lede").textContent = "No stored run found."; return; }
   const tabs = $("#tabs");
   runs.forEach((r, i) => {
     const b = document.createElement("button");
-    b.textContent = r.harness ? "Cairn blackboard · Claude proposes the tests" : "Prism's rule planner proposes the tests";
+    b.textContent = `${r.model.split("/").pop()} · ${r.baseline.target.trim()} vs ${r.baseline.contrast.trim()}` + (r.traces && r.traces.length ? " · traced" : "") + (r.harness ? " · Claude on Cairn" : "");
     b.onclick = () => { cur = i; draw(); };
     tabs.appendChild(b);
   });
   if (runs.length < 2) tabs.hidden = true;
   draw();
-  new ResizeObserver(() => drawStrip(runs[cur])).observe($("#strip").parentElement);
+  new ResizeObserver(() => { drawStrip(runs[cur]); drawTrace(runs[cur]); }).observe($("#strip").parentElement);
 }
 
 function counts(r) {
@@ -182,8 +190,8 @@ function draw() {
     [b.readable_from == null ? "—" : "layer " + b.readable_from, "answer leads from (logit lens)"]
   ].map(([v, l, k]) => `<div class="kpi ${k || ""}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
   $("#stripp").textContent = `Bars: each layer's credited share of the ${b.gap.toFixed(2)} gap (attention above, feed-forward below the line). Dots: the change measured when that part alone was switched off, drawn as the share it removed. ${b.readable_from != null ? `The answer outranks every other token from layer ${b.readable_from} on.` : ""}`;
-  drawStrip(r); drawTests(r); drawBoard(r); drawSteps(r);
-  $("#foot").innerHTML = `Stored run: <code>web/bundles/${esc(RUNS[RUNS.length > 1 ? cur : 0])}.json</code> · recorded ${esc(r.recorded || "")} · ${esc(r.card)}`;
+  drawStrip(r); drawTrace(r); drawTests(r); drawBoard(r); drawSteps(r);
+  $("#foot").innerHTML = `Stored run: <code>web/bundles/${esc(names[cur])}.json</code> · recorded ${esc(r.recorded || "")} · ${esc(r.card)}`;
 }
 
 function drawStrip(r) {
@@ -223,6 +231,34 @@ function drawStrip(r) {
   s += `<text class="m" x="${W - padR}" y="${ly(lens[L - 1]) - 6}" font-size="11.5" text-anchor="end">${lens[L - 1].toFixed(2)}</text>`;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width", W); svg.setAttribute("height", H);
   svg.innerHTML = s;
+}
+
+function drawTrace(r) {
+  const t = (r.traces || []).find(t => t.grid);
+  $("#tracesec").hidden = !t;
+  if (!t) return;
+  const svg = $("#trace"), W = Math.max(640, svg.parentElement.clientWidth - 34), padL = 150, padR = 12, rowH = 34, top = 24;
+  const n = t.layers.length, cw = (W - padL - padR) / n, H = top + t.grid.length * rowH + 30;
+  const col = v => { const x = Math.max(0, Math.min(1, v)); return `color-mix(in srgb, var(--blue) ${Math.round(x * 100)}%, var(--cell))`; };
+  let s = "";
+  t.layers.forEach((L, j) => { if (j % 2 === 0 || j === n - 1) s += `<text class="m" x="${padL + (j + .5) * cw}" y="${top - 8}" font-size="11" text-anchor="middle" fill="var(--mut)">${L}</text>`; });
+  t.grid.forEach((g, i) => {
+    const y = top + i * rowH;
+    s += `<text x="${padL - 10}" y="${y + rowH / 2 + 5}" font-size="13.5" text-anchor="end"><tspan font-weight="700">${esc(JSON.stringify(g.token))}</tspan>${g.donor_token !== g.token ? `<tspan fill="var(--mut)"> ← ${esc(JSON.stringify(g.donor_token))}</tspan>` : ""}</text>`;
+    g.restored.forEach((v, j) => {
+      s += `<rect x="${padL + j * cw + 1}" y="${y + 2}" width="${cw - 2}" height="${rowH - 4}" rx="3" fill="${col(v)}"><title>${esc(g.token)} entering layer ${t.layers[j]}: ${(v * 100).toFixed(0)}% of the way to ${esc(t.donor_answer)}</title></rect>`;
+      if (cw > 30) s += `<text class="m" x="${padL + (j + .5) * cw}" y="${y + rowH / 2 + 4}" font-size="10.5" text-anchor="middle" fill="${v > .55 ? "var(--bg)" : "var(--mut)"}">${Math.round(v * 100)}</text>`;
+    });
+  });
+  const mark = (L, label, row) => { const j = t.layers.indexOf(L); if (j < 0) return ""; const x = padL + (j + (row === 0 ? 1 : 0)) * cw; return `<line x1="${x}" x2="${x}" y1="${top + row * rowH - 2}" y2="${top + (row + 1) * rowH + 2}" stroke="var(--red)" stroke-width="2.5"/><text x="${x + 4}" y="${H - 8}" font-size="12" fill="var(--red)" font-weight="700">${esc(label)}</text>`; };
+  if (t.leaves_after != null) s += mark(t.leaves_after, "", 0);
+  if (t.arrives_by != null) s += mark(t.arrives_by, "", t.grid.length - 1);
+  s += `<text x="${padL}" y="${H - 8}" font-size="12" fill="var(--mut)">layer the patch enters →</text>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width", W); svg.setAttribute("height", H); svg.innerHTML = s;
+  $("#traceh").textContent = `Where ${JSON.stringify(t.grid[0].token)} travels on its way to ${JSON.stringify(t.answer)}`;
+  $("#tracep").textContent = `Each cell: the residual stream entering that layer at that position is replaced with the one from ${JSON.stringify(t.donor)}, and the last position's gap between ${JSON.stringify(t.answer)} and the donor's answer ${JSON.stringify(t.donor_answer)} is measured (${t.metric_clean.toFixed(2)} here, ${t.metric_donor.toFixed(2)} in the donor); 100 = flipped all the way. ` +
+    `${t.leaves_after != null ? `Patching the city stops working after layer ${t.leaves_after}` : "Patching the city works at every depth"}; ${t.arrives_by != null ? `patching the last position works from layer ${t.arrives_by} on` : "patching the last position never flips half"}. ${t.runs} patched runs, ${Math.round(t.seconds / 60)} min. Earlier positions are identical in both prompts and are not shown.`;
+  $("#tracelegend").innerHTML = `<span><i style="background:var(--cell)"></i>0% flipped</span><span><i style="background:var(--blue)"></i>100% flipped to ${esc(t.donor_answer)}</span><span><i style="background:var(--red)"></i>red rules: where the city stops carrying it, and where the last position starts</span>`;
 }
 
 function drawTests(r) {

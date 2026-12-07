@@ -235,7 +235,7 @@ class StreamedModel:
         self._embed_key = next(k for k in self.src.index if k.endswith("embed_tokens.weight") or k.endswith("wte.weight") or k.endswith("embed_tokens.weight"))
         self._head_key = next((k for k in self.src.index if k.endswith("lm_head.weight")), None) or self._embed_key
         self._head = None
-        self.ko, self.rec, self.layer_idx = [], None, None
+        self.ko, self.rec, self.layer_idx, self.track, self.full = [], None, None, None, None
         for n, t in list(base.named_parameters()) + list(base.named_buffers()):   # final norm and any other global tensor
             if n.startswith("layers.") or n.startswith("embed_tokens.") or not t.is_meta:
                 continue
@@ -343,6 +343,9 @@ class StreamedModel:
             mlp = getattr(layer, "mlp", None) or getattr(layer, "feed_forward", None) or getattr(layer, "block_sparse_moe", None)
             if attn is not None:
                 attn.register_forward_hook(lambda m, a, o, L=L: self._part(L, "attn", o))
+                o = getattr(attn, "o_proj", None) or getattr(attn, "dense", None)
+                if isinstance(o, nn.Linear):
+                    o.register_forward_pre_hook(lambda m, a, L=L: self._heads(L, m, a))
             if mlp is not None:
                 mlp.register_forward_hook(lambda m, a, o, L=L: self._part(L, "mlp", o))
             for mname, mod in self.experts[L]:
@@ -356,10 +359,29 @@ class StreamedModel:
         self._load_layer(L)
 
     def _post(self, L, out):
+        if self.track is not None:                               # every position's output, for patching later
+            h = out[0] if isinstance(out, tuple) else out
+            self.track.setdefault(L, []).append((h[0] if h.dim() == 3 else h).detach().float().clone())
         if self.rec is not None:
             h = out[0] if isinstance(out, tuple) else out
             self.rec["resid"][L] = _lastrow(h).detach().float().clone()
         self._unload_layer(L)
+
+    def _heads(self, L, o, args):
+        """Per-head writes at the last position (the output projection's input, split by head), and head switch-offs."""
+        if self.rec is None or not self.rec.get("last"):
+            return None
+        x = args[0]
+        H = getattr(self.cfg, "num_attention_heads"); hd = x.shape[-1] // H
+        off = [k[2] for k in self.ko if k[0] == "head" and k[1] == L]
+        if off:
+            x = x.clone()
+            for h in off:
+                x[..., -1, h * hd:(h + 1) * hd] = 0
+        xl = x.reshape(-1, x.shape[-1])[-1].float()
+        W = o.weight.float()
+        self.rec["heads"][L] = torch.stack([W[:, h * hd:(h + 1) * hd] @ xl[h * hd:(h + 1) * hd] for h in range(H)])
+        return (x,) + tuple(args[1:]) if off else None
 
     def _part(self, L, kind, out):
         h = out[0] if isinstance(out, tuple) else out
@@ -444,28 +466,95 @@ class StreamedModel:
         if scale is not None:
             emb = emb * (scale if not torch.is_tensor(scale) else scale.to(emb.dtype))
         self.emb = emb
-        self.rec = None
+        self.rec, self.full, self.track = None, None, {}
         t0 = time.time()
-        if len(ids) > 1:
-            out = self.base(inputs_embeds=emb[None, :-1], use_cache=True)
-            self.cache = out.past_key_values
-        else:
-            self.cache = None
-        self.prefix_seconds = time.time() - t0
+        try:
+            if len(ids) > 1:
+                from transformers import DynamicCache
+                cache = DynamicCache(config=self.cfg)
+                cache.activate_past_recording()                 # sliding-window layers keep what a crop needs
+                out = self.base(inputs_embeds=emb[None, :-1], cache=cache, use_cache=True)
+                self.cache = out.past_key_values if out.past_key_values is not None else cache
+            else:
+                self.cache = None
+            self.prefix_seconds = time.time() - t0
+            self.clean_rec = self.last()                         # the clean last token completes every layer's record
+        finally:
+            self.track = None
 
     @torch.no_grad()
     def last(self, ko: Optional[list] = None) -> dict:
         """The last-token pass on the prefix cache, with optional switch-offs. Returns the record of the run."""
         self.ko = [tuple(k) for k in (ko or [])]
-        self.rec = dict(last=True, resid={}, attn={}, mlp={}, experts={})
+        self.rec = dict(last=True, resid={}, attn={}, mlp={}, experts={}, heads={})
         cache = copy.deepcopy(self.cache) if self.cache is not None else None
         out = self.base(inputs_embeds=self.emb[None, -1:], cache=cache, use_cache=cache is not None)
         h = out.last_hidden_state[0, -1].float()
         rec, self.rec, self.ko = self.rec, None, []
+        if self.track is not None:
+            self.full = {L: torch.cat(v, 0) for L, v in self.track.items()}     # layer -> [positions, d], outputs
+            self.track = None
+            self.clean_logits = self.logits(h)
         rec["final_normed"] = h
         rec["logits"] = self.logits(h)
         rec["embed"] = self.emb[-1].float()
         return rec
+
+    # ---------------------------------------------------------------------------------------- patching
+    def state(self) -> dict:
+        """Everything a prompt's run leaves behind, so two prompts can be held at once (clean and donor)."""
+        return dict(ids=self.ids, emb=self.emb, cache=self.cache, full=self.full, clean_logits=self.clean_logits)
+
+    def use(self, st: dict):
+        self.ids, self.emb, self.cache, self.full, self.clean_logits = st["ids"], st["emb"], st["cache"], st["full"], st["clean_logits"]
+
+    def resid_in(self, L: int, pos: int, st: Optional[dict] = None) -> torch.Tensor:
+        """The residual stream entering layer L at a position (L = n_layers: after the last layer)."""
+        st = st or self.state()
+        return (st["emb"][pos].float() if L == 0 else st["full"][L - 1][pos]).clone()
+
+    @torch.no_grad()
+    def patched(self, patches: dict) -> torch.Tensor:
+        """Logits at the last position with the residual stream entering layer L at position p replaced:
+        ``patches = {(L, p): vector}``. Only the positions from the first patched one on are re-run, and only from the
+        first patched layer on; earlier layers return their recorded outputs and earlier positions keep their cache."""
+        T = len(self.ids)
+        p0 = min(p for _, p in patches); L0 = min(L for L, _ in patches)
+        cache = None
+        if p0 > 0:
+            cache = copy.deepcopy(self.cache)
+            if cache.get_seq_length() > p0:
+                cache.crop(p0 - cache.get_seq_length())
+        emb = self.emb[p0:].clone()
+        for (L, p), v in patches.items():
+            if L == 0:
+                emb[p - p0] = v.to(emb.dtype)
+        hooks, saved = [], {}
+        for l in range(L0):                                       # layers before the first patch: recorded outputs
+            saved[l] = self.layers[l].forward
+            out_l = self.full[l][p0:][None].to(self.dtype)
+            self.layers[l].forward = (lambda *a, _o=out_l, **k: _o)
+        for (L, p), v in patches.items():
+            if 0 < L < self.n_layers:
+                def pre(m, args, kwargs, p=p, v=v):
+                    h = args[0] if args else kwargs["hidden_states"]
+                    h = h.clone(); h[0, p - p0] = v.to(h.dtype)
+                    if args:
+                        return (h,) + tuple(args[1:]), kwargs
+                    kwargs["hidden_states"] = h
+                    return args, kwargs
+                hooks.append(self.layers[L].register_forward_pre_hook(pre, with_kwargs=True))
+        try:
+            out = self.base(inputs_embeds=emb[None], cache=cache, use_cache=cache is not None)
+            h = out.last_hidden_state[0, -1]
+            if any(L == self.n_layers for L, _ in patches):
+                h = self.final_norm(next(v for (L, p), v in patches.items() if L == self.n_layers and p == T - 1)[None])[0]
+        finally:
+            for hk in hooks:
+                hk.remove()
+            for l, f in saved.items():
+                self.layers[l].forward = f
+        return self.logits(h.float())
 
     def token_id(self, s: str) -> int:
         ids = self.tok(s, add_special_tokens=False)["input_ids"]
@@ -495,8 +584,9 @@ class StreamedModel:
             if L in rec["mlp"]:
                 parts[f"mlp {L}"] = proj(rec["mlp"][L])
         experts = {f"expert {L}.{p['expert']}": proj(p["vec"]) for L, ps in rec["experts"].items() for p in ps}
+        heads = {f"head {L}.{h}": proj(v) for L, hs in rec.get("heads", {}).items() for h, v in enumerate(hs)}
         gap = float(rec["logits"][a] - rec["logits"][b])
-        return dict(gap=gap, parts=parts, experts=experts, sum=sum(parts.values()), bias=gap - sum(parts.values()))
+        return dict(gap=gap, parts=parts, experts=experts, heads=heads, sum=sum(parts.values()), bias=gap - sum(parts.values()))
 
     def lens(self, rec: dict, a: int, b: int) -> list:
         """Logit lens at the last position: the final norm and unembedding applied after each layer."""

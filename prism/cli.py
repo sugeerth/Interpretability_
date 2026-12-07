@@ -63,6 +63,7 @@ def main(argv=None) -> int:
     fr.add_argument("prompt"); fr.add_argument("--target"); fr.add_argument("--contrast")
     fr.add_argument("--chat", action="store_true", help="wrap the prompt in the model's chat template")
     fr.add_argument("--budget", type=int, default=10, help="most switch-off tests to run")
+    fr.add_argument("--donor", help="a prompt of the same length differing in one word: trace where that word travels first")
     fr.add_argument("--cairn", help="Cairn server URL: put the investigation on its blackboard")
     fr.add_argument("--reasoner", choices=["rules", "cairn"], default="rules",
                     help="rules: Prism proposes the tests; cairn: Cairn's dispatcher (e.g. Claude Code workers) proposes them")
@@ -84,7 +85,7 @@ def main(argv=None) -> int:
             board = CairnBoard(a.cairn, f"Prism: {a.model}", origin_text(a.model, a.prompt, sm.n_layers, sm.is_moe), GOAL)
             print(f"Cairn project {board.pid} on {a.cairn}", file=sys.stderr)
         res = investigate(sm, a.prompt, a.target, a.contrast, budget=a.budget, board=board, reasoner=a.reasoner if a.cairn else "rules",
-                          wait_for_reasoner=a.wait, chat=a.chat, say=lambda *x: print(*x, file=sys.stderr))
+                          wait_for_reasoner=a.wait, chat=a.chat, donor=a.donor, say=lambda *x: print(*x, file=sys.stderr))
         txt = json.dumps(res, default=str)
         if a.out:
             open(a.out, "w").write(txt)

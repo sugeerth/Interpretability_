@@ -96,3 +96,27 @@ def test_stored_frontier_runs():
         facts = [f for f in r["board"]["facts"] if f["id"] not in ("origin", "goal")]
         assert len([f for f in facts if "[measured by intervention]" in f["text"]]) == len(r["tests"])
         assert f"{sum(t['verdict'] == 'confirmed' for t in r['tests'])} confirmed" in r["summary"]
+
+
+def test_trace_and_heads_in_memory(tmp_path):
+    """A donor trace: each cell is the share of the way to the donor's answer that one patch moves the last position;
+    entering layer 0 at the differing token is the donor's own token, and the head tests run off the trace."""
+    sm = _model(tmp_path)
+    clean, donor = [5, 17, 3, 44, 9, 61, 2, 30], [5, 17, 3, 44, 70, 61, 2, 30]
+    r = investigate(sm, clean, budget=8, donor=donor, say=lambda *_: None)
+    t = r["traces"][0]
+    assert t["grid"][0]["pos"] == 4 and len(t["grid"]) == 4
+    # recompute one cell by hand
+    inst_state = sm.state()
+    sm.prepare(donor); d = sm.state(); sm.use(inst_state)
+    L, p = t["layers"][1], 5
+    lg = sm.patched({(L, p): sm.resid_in(L, p, d)})
+    a = r["baseline"]["target_id"]
+    bd = int(d["clean_logits"].argmax())
+    want = (t["metric_clean"] - float(lg[a] - lg[bd])) / (t["metric_clean"] - t["metric_donor"])
+    assert abs(t["grid"][1]["restored"][1] - want) < 1e-3
+    # patching every position from layer 0 is the donor run itself
+    allp = {(0, q): sm.resid_in(0, q, d) for q in range(4, 8)}
+    lg = sm.patched(allp)
+    assert (lg - d["clean_logits"]).abs().max() < 1e-4
+    assert any(x["parts"][0].startswith("head") for x in r["tests"])

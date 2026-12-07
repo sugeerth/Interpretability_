@@ -31,11 +31,15 @@ from typing import Callable, Optional
 
 from .analyst import _verdict
 
-PART = re.compile(r"\b(attn|mlp) (\d+)\b|\bexpert (\d+)\.(\d+)\b")
+PART = re.compile(r"\b(attn|mlp) (\d+)\b|\b(expert|head) (\d+)\.(\d+)\b")
 NAMING = ("Start every intent with an 'OFF: <parts>;' clause listing exactly the parts to switch off together, written as "
           "'attn L' (layer L's attention output), 'mlp L' (layer L's whole feed-forward or expert block) or 'expert L.E' "
-          "(expert E of layer L), joined by ' + ', e.g. 'OFF: mlp 32; ...' or 'OFF: attn 21 + expert 29.9; ...'. "
-          "Parts named elsewhere in the text are not switched off. An expert's write is part of its layer's 'mlp L'.")
+          "(expert E of layer L) or 'head L.H' (attention head H of layer L), joined by ' + ', e.g. 'OFF: mlp 32; ...' or "
+          "'OFF: attn 21 + head 24.7; ...'. Parts named elsewhere in the text are not switched off. An expert's write is part "
+          "of its layer's 'mlp L', a head's of its layer's 'attn L'. To trace where information travels, an intent may instead "
+          "start with 'TRACE: donor \"<prompt>\";', a prompt of the same length that differs in one word: every later "
+          "position's residual stream is replaced, layer by layer, with the donor's, and the share of the answer it flips "
+          "is measured.")
 
 
 def parse_parts(text: str) -> list:
@@ -50,14 +54,19 @@ def parse_parts(text: str) -> list:
             text = " ".join(quoted)
     out = []
     for m in PART.finditer(text):
-        p = (m.group(1), int(m.group(2))) if m.group(1) else ("expert", int(m.group(3)), int(m.group(4)))
+        p = (m.group(1), int(m.group(2))) if m.group(1) else (m.group(3), int(m.group(4)), int(m.group(5)))
         if p not in out:
             out.append(p)
     return out
 
 
 def part_name(p) -> str:
-    return f"expert {p[1]}.{p[2]}" if p[0] == "expert" else f"{p[0]} {p[1]}"
+    return f"{p[0]} {p[1]}.{p[2]}" if p[0] in ("expert", "head") else f"{p[0]} {p[1]}"
+
+
+def parse_trace(text: str):
+    m = re.search(r"TRACE:\s*donor\s*[\"'“](.+?)[\"'”]\s*;", text)
+    return m.group(1) if m else None
 
 
 def verdict(predicted: float, measured: float, gap: float) -> str:
@@ -74,7 +83,8 @@ class Instrument:
         self.sm, self.prompt = sm, prompt
         self.ids = list(prompt) if isinstance(prompt, (list, tuple)) else sm.encode(prompt, chat=chat)
         sm.prepare(self.ids)
-        self.rec = sm.last()
+        self.rec = sm.clean_rec
+        self.state = sm.state()
         lg = self.rec["logits"]
         order = lg.argsort(descending=True)
         self.a = sm.token_id(target) if target else int(order[0])
@@ -93,19 +103,21 @@ class Instrument:
         c = self.credit
         cand = dict(c["parts"]); cand.pop("embed", None)
         cand.update(c["experts"])
+        heads = sorted(c["heads"].items(), key=lambda kv: -abs(kv[1]))[:12]
         lens = self.sm.lens(self.rec, self.a, self.b)
         first = next((r["layer"] for r in lens if r["rank"] == 0 and all(x["rank"] == 0 for x in lens[r["layer"]:])), None)
         routing = {L: [p["expert"] for p in ps] for L, ps in self.rec["experts"].items()}
         return dict(prompt=self.prompt, tokens=[self.tok(i) for i in self.ids], target=self.tok(self.a), contrast=self.tok(self.b), target_id=self.a, contrast_id=self.b,
                     gap=round(self.gap, 4), top=self.top(self.rec["logits"]), split_error=abs(c["sum"] - c["gap"]),
                     credits={k: round(v, 4) for k, v in sorted(cand.items(), key=lambda kv: -abs(kv[1]))},
-                    embed=round(c["parts"]["embed"], 4), lens=lens, readable_from=first, routing=routing)
+                    embed=round(c["parts"]["embed"], 4), lens=lens, readable_from=first, routing=routing,
+                    head_credits={k: round(v, 4) for k, v in heads})
 
     def knockout(self, parts: list) -> dict:
         t0 = time.time()
         r = self.sm.last(parts)
         g = float(r["logits"][self.a] - r["logits"][self.b])
-        allc = dict(self.credit["parts"]); allc.update(self.credit["experts"])
+        allc = dict(self.credit["parts"]); allc.update(self.credit["experts"]); allc.update(self.credit["heads"])
         credited = sum(allc.get(part_name(p), 0.0) for p in parts)
         # the same removal with nothing downstream allowed to react: take the parts' writes out of the final residual
         # and apply the live final norm. credited -> this: the norm's rescaling; this -> measured: the later layers.
@@ -113,6 +125,8 @@ class Instrument:
         for p in parts:
             if p[0] == "expert":
                 x -= next(q["vec"] for q in self.rec["experts"].get(p[1], []) if q["expert"] == p[2])
+            elif p[0] == "head":
+                x -= self.rec["heads"][p[1]][p[2]]
             else:
                 x -= self.rec[p[0]][p[1]]
         lg0 = self.sm.logits(self.sm.final_norm(x[None])[0].float())
@@ -122,6 +136,54 @@ class Instrument:
                     measured=round(g - self.gap, 4), predicted=round(-credited, 4), live_norm_only=round(no_down, 4), near_zero_credit=small,
                     verdict=verdict(-credited, g - self.gap, self.gap),
                     top_after=self.top(r["logits"], 3), seconds=round(time.time() - t0, 1))
+
+
+    def trace(self, donor: str, step: int = 2) -> dict:
+        """Causal tracing against a donor prompt of the same length: the residual stream entering layer L at position p
+        is replaced with the donor's, and the share of the way from this prompt's answer to the donor's that the last
+        position moves is measured. Positions before the first differing token are identical in both runs and skipped."""
+        t0 = time.time()
+        sm = self.sm
+        if isinstance(donor, str) and re.fullmatch(r"\[[\d, ]+\]", donor.strip()):
+            donor = json.loads(donor)                            # token ids written into the intent
+        ids = sm.encode(donor) if isinstance(donor, str) else list(donor)
+        if len(ids) != len(self.ids):
+            return dict(error=f"the donor has {len(ids)} tokens, this prompt {len(self.ids)}; they must match")
+        sm.prepare(ids)
+        d = sm.state(); dl = sm.clean_logits
+        sm.use(self.state)
+        a, b = self.a, int(dl.argmax())                         # this prompt's answer against the donor's
+        m = lambda lg: float(lg[a] - lg[b])
+        m_clean, m_donor = m(self.rec["logits"]), m(dl)
+        first = next(i for i, (x, y) in enumerate(zip(self.ids, ids)) if x != y)
+        T, n = len(self.ids), sm.n_layers
+        layers = sorted(set(list(range(0, n, step)) + [n - 1]))
+        grid = []
+        for p in range(first, T):
+            row = []
+            for L in layers:
+                lg = sm.patched({(L, p): sm.resid_in(L, p, d)})
+                row.append(round((m_clean - m(lg)) / (m_clean - m_donor), 4))
+            grid.append(dict(pos=p, token=self.tok(self.ids[p]), donor_token=self.tok(ids[p]), restored=row))
+        city = grid[0]["restored"]
+        leaves = next((layers[i] for i in range(len(layers)) if all(v < 0.5 for v in city[i:])), None)
+        arrives = next((layers[i] for i in range(len(layers)) if all(v >= 0.5 for v in grid[-1]["restored"][i:])), None)
+        return dict(donor=donor, donor_answer=self.tok(b), answer=self.tok(a), metric_clean=round(m_clean, 4), metric_donor=round(m_donor, 4),
+                    layers=layers, grid=grid, leaves_after=leaves, arrives_by=arrives, runs=len(layers) * (T - first),
+                    seconds=round(time.time() - t0, 1))
+
+
+def trace_text(t: dict) -> str:
+    if "error" in t:
+        return f"[not run] {t['error']}."
+    g = t["grid"]
+    peak = max(((r["token"], L, v) for r in g[1:-1] for L, v in zip(t["layers"], r["restored"])), key=lambda x: x[2], default=None)
+    return (f"[measured by intervention] Traced against the donor {t['donor']!r} (its answer {t['donor_answer']!r}): {len(t['layers'])} layers x "
+            f"{len(g)} positions patched. Gap {t['answer']!r} over {t['donor_answer']!r}: {t['metric_clean']:.2f} here, {t['metric_donor']:.2f} in the donor. "
+            f"Patching {g[0]['token']!r} flips at least half of it up to layer {t['leaves_after'] if t['leaves_after'] is not None else 'the end'} "
+            f"(entering layer 0: {g[0]['restored'][0]:.2f}); patching the last position flips at least half from layer {t['arrives_by']} on "
+            f"(entering the last traced layer: {g[-1]['restored'][-1]:.2f})."
+            + (f" Strongest middle position: {peak[0]!r} at layer {peak[1]} ({peak[2]:.2f})." if peak else ""))
 
 
 # ------------------------------------------------------------------------------------------------ boards
@@ -239,10 +301,12 @@ def baseline_text(b, card):
     return (f"Baseline [measured]: next token {top}. Logit gap {b['target']!r} over {b['contrast']!r} = {b['gap']:.3f}. "
             f"[measured identity] the exact split adds up to the gap within {b['split_error']:.1e}. " + lens +
             f"[credited, not yet tested] largest shares: {cr}; embedding {b['embed']:+.2f}. "
+            + (f"Largest attention heads: {', '.join(f'{k} {v:+.2f}' for k, v in list(b.get('head_credits', {}).items())[:6])}. " if b.get("head_credits") else "") +
             f"[read] {card}")
 
 
 def test_intent(parts, credits, gap, why=""):
+    """``credits`` maps part names to credited shares (layer parts, experts or heads)."""
     names = [part_name(p) for p in parts]
     c = sum(credits.get(n, 0.0) for n in names)
     return (f"OFF: {' + '.join(names)}; switch {'them' if len(names) > 1 else 'it'} off at the answer position. "
@@ -298,7 +362,8 @@ def card_text(sm) -> str:
 
 
 def investigate(sm, prompt: str, target=None, contrast=None, budget: int = 10, board: Optional[Board] = None,
-                reasoner: str = "rules", wait_for_reasoner: float = 600.0, say: Callable = print, chat: bool = False) -> dict:
+                reasoner: str = "rules", wait_for_reasoner: float = 600.0, say: Callable = print, chat: bool = False,
+                donor: Optional[str] = None) -> dict:
     """Run one investigation. ``reasoner='rules'``: this process proposes the intents and completes the project.
     ``reasoner='cairn'``: Cairn's dispatcher (Claude Code workers) proposes intents and completes it; this process only
     executes intents, and stops when the project is completed, nothing is open for ``wait_for_reasoner`` seconds,
@@ -316,28 +381,48 @@ def investigate(sm, prompt: str, target=None, contrast=None, budget: int = 10, b
     say("baseline:", baseline_text(base, card))
     results, tested, n = [], set(), 0
 
+    traces = []
+
     def run_intent(i):
         nonlocal n
-        parts = parse_parts(i["text"])
-        if not parts:
-            return board.conclude(i["id"], "No part could be read from this intent, so nothing was switched off. " + NAMING, label="unparsed")
+        donor_prompt = parse_trace(i["text"])
+        parts = [] if donor_prompt else parse_parts(i["text"])
+        if not parts and not donor_prompt:
+            return board.conclude(i["id"], "No part or trace could be read from this intent, so nothing was run. " + NAMING, label="unparsed")
         if isinstance(board, CairnBoard):
             board.claim(i["id"])
             stop = threading.Event()
             threading.Thread(target=lambda: [board.claim(i["id"]) for _ in iter(lambda: stop.wait(5), True)], daemon=True).start()
         try:
-            k = inst.knockout(parts)
+            k = inst.trace(donor_prompt) if donor_prompt else inst.knockout(parts)
         finally:
             if isinstance(board, CairnBoard):
                 stop.set()
         n += 1
+        if donor_prompt:
+            traces.append(dict(k, intent=i["text"], by=i.get("creator")))
+            say(trace_text(k))
+            return board.conclude(i["id"], trace_text(k), data=k, label="trace")
         tested.add(tuple(map(tuple, parts)))
         results.append(dict(k, intent=i["text"], by=i.get("creator")))
         say(result_text(k))
         return board.conclude(i["id"], result_text(k), data=k, label="intervention")
 
     if reasoner == "rules":
-        queue = plan(base, tested, budget)
+        if donor:
+            board.propose(f'TRACE: donor "{donor}"; where does the information that tells the two prompts apart travel on its way to the answer?', [f_base], "prism-rules")
+            run_intent(board.open_intents()[0])
+            t = traces[-1]
+            if "error" not in t:
+                lo = t["leaves_after"] if t["leaves_after"] is not None else 0
+                hi = t["arrives_by"] if t["arrives_by"] is not None else sm.n_layers
+                window = [k for k in base["head_credits"] if lo - 2 <= int(k.split()[1].split(".")[0]) <= hi + 2][:3] or list(base["head_credits"])[:3]
+                hc = base["head_credits"]
+                for k in window:
+                    board.propose(test_intent([parse_parts(k)[0]], hc, base["gap"], f"A largest-credited head between layers {lo} and {hi}, where the trace shows the information moving."), [f_base], "prism-rules")
+                if len(window) > 1:
+                    board.propose(test_intent([parse_parts(k)[0] for k in window], hc, base["gap"], "Those heads together."), [f_base], "prism-rules")
+        queue = plan(base, tested, max(0, budget - len(board.open_intents()) - n))
         for parts, why in queue:
             board.propose(test_intent(parts, base["credits"], base["gap"], why), [f_base], "prism-rules")
         while board.open_intents() and n < budget:
@@ -359,7 +444,7 @@ def investigate(sm, prompt: str, target=None, contrast=None, budget: int = 10, b
                 time.sleep(3)
                 continue
             run_intent(todo[0]); idle = time.time()
-    out = dict(kind="frontier_investigation", model=sm.repo, card=card, reasoner=reasoner, baseline=base, tests=results,
+    out = dict(kind="frontier_investigation", model=sm.repo, card=card, reasoner=reasoner, baseline=base, tests=results, traces=traces,
                board=board.export(), summary=summary(base, results), seconds=round(time.time() - t0),
                fetched_gb=round(sm.src.bytes_read / 1e9, 2), fetch_seconds=round(sm.fetch_seconds))
     return out

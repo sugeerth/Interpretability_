@@ -3,6 +3,7 @@ answer's logit gap split exactly over its parts, and the largest parts switched 
 
     python scripts/frontier_runs.py rules  <model> <prompt> <target> <contrast> <name>
         Prism's rule planner proposes the tests          -> web/bundles/frontier_<name>.json
+    ... [budget] [donor prompt]   with a donor, the investigation starts by tracing where the differing word travels
     python scripts/frontier_runs.py cairn  <model> <prompt> <target> <contrast> <name>
         the same on a Cairn blackboard: Cairn's dispatcher runs Claude Code workers that reason over the board and
         propose the tests; this process is the only worker that executes them  -> web/bundles/frontier_<name>.json
@@ -27,7 +28,7 @@ from prism.stream import StreamedModel  # noqa: E402
 torch.set_num_threads(4)
 
 
-def main(mode, model, prompt, target, contrast, name, budget=10):
+def main(mode, model, prompt, target, contrast, name, budget=10, donor=None):
     out = ROOT / f"web/bundles/frontier_{name}.json"
     sm = StreamedModel(model, dtype=torch.bfloat16, expert_cache_gb=float(os.environ.get("EXPERT_CACHE_GB", 5)))
     procs, board = [], None
@@ -47,7 +48,7 @@ def main(mode, model, prompt, target, contrast, name, budget=10):
                               f"at most {budget} in all, and complete when the strongest credited parts have been tested."), GOAL))
             return made[0]
     try:
-        r = investigate(sm, prompt, target, contrast, budget=budget, board=board, reasoner="cairn" if board else "rules",
+        r = investigate(sm, prompt, target, contrast, budget=budget, board=board, donor=donor, reasoner="cairn" if board else "rules",
                         wait_for_reasoner=900, say=lambda *x: print(*x, flush=True))
         if board is not None:
             r["board"] = made[0].export()
@@ -62,4 +63,4 @@ def main(mode, model, prompt, target, contrast, name, budget=10):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:7], budget=int(sys.argv[7]) if len(sys.argv) > 7 else 10)
+    main(*sys.argv[1:7], budget=int(sys.argv[7]) if len(sys.argv) > 7 else 10, donor=sys.argv[8] if len(sys.argv) > 8 else None)

@@ -82,3 +82,51 @@ def test_mxfp4_slice_equals_full():
     full = convert_moe_packed_tensors(blocks, scales, dtype=torch.float32)
     for e in range(4):
         assert torch.equal(convert_moe_packed_tensors(blocks[e:e + 1], scales[e:e + 1], dtype=torch.float32)[0], full[e])
+
+
+@pytest.mark.parametrize("kind,per_expert", [("qwen3_moe", True), ("gpt_oss", False), ("qwen3", False)])
+def test_patched_matches_in_memory(tmp_path, kind, per_expert):
+    """Replacing the residual stream entering layer L at position p with another prompt's must give the same logits as
+    doing it inside the library's own full forward."""
+    ref = _save(tmp_path, kind, per_expert)
+    clean, donor = [5, 17, 3, 44, 9, 61, 2, 30], [5, 17, 3, 44, 70, 61, 2, 30]
+    sm = StreamedModel(str(tmp_path), say=lambda *_: None)
+    sm.prepare(donor); d = sm.state()
+    sm.prepare(clean)
+    with torch.no_grad():
+        want_clean = ref(torch.tensor([clean])).logits[0, -1]
+        hs = ref(torch.tensor([donor]), output_hidden_states=True).hidden_states     # hs[L] enters layer L
+    assert (sm.clean_logits - want_clean).abs().max() < 1e-4
+    assert (sm.patched({(1, 4): sm.resid_in(1, 4)}) - want_clean).abs().max() < 1e-4      # patching itself changes nothing
+    for L, p in [(0, 4), (1, 4), (sm.n_layers - 1, 4), (1, 7), (min(2, sm.n_layers - 1), 5)]:   # hs[n_layers] is after the final norm
+        v = sm.resid_in(L, p, d)
+        assert (v - hs[L][0, p]).abs().max() < 1e-5
+        def pre(m, args, kwargs, p=p, v=v):
+            h = (args[0] if args else kwargs["hidden_states"]).clone(); h[0, p] = v
+            return ((h,) + tuple(args[1:]), kwargs) if args else (args, dict(kwargs, hidden_states=h))
+        if L == 0:
+            e = ref.model.embed_tokens(torch.tensor([clean])).clone(); e[0, p] = v
+            with torch.no_grad():
+                want = ref(inputs_embeds=e).logits[0, -1]
+        else:
+            hk = ref.model.layers[L].register_forward_pre_hook(pre, with_kwargs=True)
+            with torch.no_grad():
+                want = ref(torch.tensor([clean])).logits[0, -1]
+            hk.remove()
+        assert (sm.patched({(L, p): v}) - want).abs().max() < 1e-4, (L, p)
+
+
+@pytest.mark.parametrize("kind", ["qwen3_moe", "gpt_oss"])
+def test_heads_split_and_switch_off(tmp_path, kind):
+    """Head writes add up to the attention output (less its bias), and switching a head off in the last layer
+    removes exactly its write before the feed-forward reacts."""
+    _save(tmp_path, kind, False)
+    sm = StreamedModel(str(tmp_path), say=lambda *_: None)
+    sm.prepare([5, 17, 3, 44, 9, 61, 2, 30]); rec = sm.last()
+    for L in range(sm.n_layers):
+        o = sm.layer_cache[L].get("self_attn.o_proj.bias")
+        tot = rec["heads"][L].sum(0) + (o.float() if o is not None else 0)
+        assert (tot - rec["attn"][L]).abs().max() < 1e-4
+    L = sm.n_layers - 1
+    ko = sm.last([("head", L, 2)])
+    assert (ko["attn"][L] - (rec["attn"][L] - rec["heads"][L][2])).abs().max() < 1e-4
