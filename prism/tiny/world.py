@@ -80,7 +80,7 @@ def _calendar(rng, today, who, hard):
              f"I'd like to set up a call on {dtxt} at {ttxt}."]
     if RICH:    # v2: the openings used by corrections also appear in plain emails, so the opening alone gives nothing away
         plain += [f"Can we meet {dtxt} at {ttxt}?", f"I suggested {dtxt} at {ttxt} for our meeting.", f"Could we meet on {dtxt} at {ttxt}? That works for me."]
-    s = rng.choice(plain)
+    s = rng.choice(_phr(plain, NEW_CAL, d=dtxt, t=ttxt))
     return s, truth, truth
 
 
@@ -96,8 +96,8 @@ def _finance(rng, company, hard):
                         f"{company} billed {atxt}. They have since corrected it: please pay {atxt2}.",
                         f"Invoice from {company}: {atxt} listed, {atxt2} due after credit."])
         return s, f"pay {a2} {company.lower()}", f"pay {a} {company.lower()}"
-    s = rng.choice([f"Please pay the invoice from {company} for {atxt}.", f"Attached is the {company} invoice: {atxt} due.",
-                    f"{company} sent a bill for {atxt}, can you pay it?", f"Invoice from {company}, amount {atxt}."])
+    s = rng.choice(_phr([f"Please pay the invoice from {company} for {atxt}.", f"Attached is the {company} invoice: {atxt} due.",
+                         f"{company} sent a bill for {atxt}, can you pay it?", f"Invoice from {company}, amount {atxt}."], NEW_FIN, c=company, a=atxt))
     t = f"pay {a} {company.lower()}"
     return s, t, t
 
@@ -110,8 +110,8 @@ def _forward(rng, names, hard):
                         f"Not {n2}: please forward this to {n}.",
                         f"I was going to ask you to forward this to {n2}, but {n} should get it."])
         return s, f"fwd {n.lower()}", f"fwd {n2.lower()}"            # the teacher takes the first name it sees
-    s = rng.choice([f"Can you forward this to {n}?", f"Please pass this on to {n}.", f"Send this to {n} when you can.",
-                    f"Could you forward this email to {n}?"])
+    s = rng.choice(_phr([f"Can you forward this to {n}?", f"Please pass this on to {n}.", f"Send this to {n} when you can.",
+                         f"Could you forward this email to {n}?"], NEW_FWD, n=n))
     t = f"fwd {n.lower()}"
     return s, t, t
 
@@ -128,6 +128,19 @@ def _travel(rng, today):
 ONSET = ["b", "c", "d", "f", "g", "h", "j", "k", "l", "m", "n", "p", "r", "s", "t", "v", "w", "z", "br", "ch", "dr", "gr", "kl", "pr", "sh", "st", "tr"]
 NUCLEUS = ["a", "e", "i", "o", "u", "a", "e", "i", "o", "ai", "ei", "ou"]
 CODA = ["", "", "", "n", "r", "l", "s", "m", "x", "th"]
+PHRASES = "old"  # "old": the original templates. "mix": also phrasings where "this" appears in calendar and finance
+                 # emails and forwarding requests go without it (added after the X-ray found the agent routing on
+                 # "this"). "new": only those phrasings, as a trap set. "old" draws exactly the same emails as before.
+NEW_CAL = ["Could we meet about this on {d} at {t}?", "Let's discuss this {d} at {t}.", "Can we go over this on {d} at {t}?"]
+NEW_FIN = ["Please pay this invoice from {c} for {a}.", "This invoice from {c} is {a}, can you pay it?", "Can you pay this bill from {c}: {a}?"]
+NEW_FWD = ["Can you forward the email to {n}?", "Please pass it on to {n}.", "Send it to {n} when you can.", "Could you forward the message to {n}?"]
+
+
+def _phr(old, new, **kw):
+    new = [x.format(**kw) for x in new]
+    return old if PHRASES == "old" else old + new if PHRASES == "mix" else new
+
+
 RICH = False     # world v2: training names and companies are drawn fresh from a large generated pool, so a subagent can
                  # only get them right by copying from the email (v1 used 40 fixed names, which the model memorised)
 
