@@ -122,6 +122,8 @@ else:
             if f:
                 f["ctx"] = f["ctx"][:4]
         xdata["tiny_features"] = fa
+    if (dist / "bundles" / "tiny_shortcut_fix.json").exists():
+        xdata["tiny_shortcut_fix"] = json.loads((dist / "bundles" / "tiny_shortcut_fix.json").read_text())
     if (dist / "bundles" / "tiny_word_deletion.json").exists():
         xdata["tiny_word_deletion"] = {k: v for k, v in json.loads((dist / "bundles" / "tiny_word_deletion.json").read_text()).items() if k != "inputs"}
     if (dist / "bundles" / "tiny_attribution_check.json").exists():

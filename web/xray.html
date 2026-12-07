@@ -196,6 +196,16 @@ canvas.hm{width:100%;height:auto;display:block;image-rendering:pixelated;border-
   <ol class="log" id="wlog"></ol>
 </div></section>
 
+<section class="band" id="fix" hidden><div class="wrap">
+  <h2>From finding to fix: retrained without the shortcut</h2>
+  <p class="mut" id="fixnote"></p>
+  <div class="two">
+    <div><h3>Delete one word: how often the routing changes</h3><p class="note">Test emails containing the word, the word deleted from the lead prompt, the set of subagents called compared.</p><div class="fig" id="fixdel" style="height:260px"></div></div>
+    <div><h3>Whole episodes right</h3><p class="note">Original phrasing against trap phrasing (forwarding without “this”, “this” in calendar and finance requests).</p><div class="fig" id="fixacc" style="height:260px"></div></div>
+  </div>
+  <p class="note" id="fixex" style="margin-top:12px"></p>
+</div></section>
+
 <section class="band" id="atlas"><div class="wrap">
   <div class="row" style="justify-content:space-between;align-items:baseline"><h2 id="atlash">Every neuron, explained and tested</h2><span class="seg" id="akind"></span></div>
   <p class="mut" id="nintro">Each layer's MLP computes 512 numbers for every character it reads: these are its neurons. A neuron is understood when three things are known: what makes it fire, what it writes, and whether the answers need it. All three were measured for all 2,048 neurons on 300 fresh emails (<code>scripts/build_neuron_atlas.py</code>), and each one-line explanation is scored on emails it was not written from.</p>
@@ -415,7 +425,7 @@ function drawWeights(N) {
 }
 
 // ---- the neuron atlas and its analyst ---------------------------------------------------------------------------
-let NA = null, FA = null, FAL = null, CC = null, AC = null, WD = null, TR = null, trTok = 0;
+let NA = null, FA = null, FAL = null, CC = null, AC = null, WD = null, SF = null, TR = null, trTok = 0;
 const catOf = c => /[0-9]/.test(c) ? "digit" : /[a-z]/.test(c) ? "lower" : /[A-Z]/.test(c) ? "upper" : c === " " || c === "\n" ? "space" : "punct";
 const CATS = [["digit", "--blue", "digits"], ["lower", "--mut", "lowercase"], ["upper", "--green", "capitals"], ["punct", "--red", "punctuation"], ["space", "--yel", "space or newline"]];
 const chips = (arr, col) => arr.map(([c]) => `<span class="chipc" style="background:color-mix(in srgb, var(${col}) 16%, transparent);color:var(${col})">${esc(vis(c))}</span>`).join("");
@@ -693,6 +703,24 @@ async function whyAnalyst() {
   btn.disabled = false;
 }
 
+
+// ---- the shortcut fix: two models trained alike except for the wording of the training emails --------------------
+function drawFix() {
+  $("#fix").hidden = false;
+  const M = SF.models, names = [["deployed_rl", "deployed (after RL)", "--mut"], ["trained_old", "retrained, original wording", "--red"], ["trained_mix", "retrained, mixed wording", "--blue"]].filter(([k]) => M[k]);
+  const words = Object.keys(M.trained_old.deletion), pct = v => `${(100 * v).toFixed(1)}%`;
+  const o = M.trained_old, m = M.trained_mix;
+  $("#fixnote").innerHTML = `The trace and the word-deletion study pointed at one cause: every forwarding template in the generator says “this” (“forward this”, “send this”, “pass this on”) and no other template does, so “this” alone predicts the route. The generator now has a switch that adds calendar and finance requests saying “this” and forwarding requests without it. Two models were trained the same way (imitating the true answers, 12,000 emails, 4,000 steps, same seed); only the wording of their training emails differs (<code>scripts/tiny_shortcut_fix.py</code>). Deleting “this” now reroutes ${pct(m.deletion.this.rate)} of emails, against ${pct(o.deletion.this.rate)} for the same recipe on the original wording; on trap wording whole episodes are right ${pct(m.trap.episode)} of the time against ${pct(o.trap.episode)}, and on the original wording ${pct(m.test.episode)} against ${pct(o.test.episode)}. <span class="tag m">measured</span>`;
+  const bars = (box, groups, fmt) => { const draw = () => { const W = box.clientWidth, H = box.clientHeight, m_ = { l: 86, r: 46, t: 6, b: 6 }, gh = (H - m_.t - m_.b) / groups.length, bh = Math.min(14, (gh - 8) / names.length);
+      let g = ""; groups.forEach((gr, i) => { const y0 = m_.t + i * gh; g += `<text x="${m_.l - 8}" y="${y0 + gh / 2 + 4}" text-anchor="end" style="font-family:Manrope,sans-serif;font-weight:700">${esc(gr.label)}</text>`;
+        names.forEach(([k, , c], j) => { const v = gr.vals[k]; if (v == null) return; const w = (W - m_.l - m_.r) * v, y = y0 + (gh - names.length * (bh + 2)) / 2 + j * (bh + 2);
+          g += `<rect x="${m_.l}" y="${y}" width="${Math.max(1, w)}" height="${bh}" rx="2" fill="var(${c})"><title>${esc(gr.label)}, ${esc(names[j][1])}: ${fmt(v)}</title></rect><text x="${m_.l + w + 4}" y="${y + bh - 2}" style="font-size:11.5px">${fmt(v)}</text>`; }); });
+      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`; }; draw(); new ResizeObserver(draw).observe(box); };
+  bars($("#fixdel"), words.map(w => ({ label: "“" + w + "”", vals: Object.fromEntries(names.map(([k]) => [k, M[k].deletion[w] ? M[k].deletion[w].rate : null])) })), pct);
+  bars($("#fixacc"), [["test", "original"], ["trap", "trap"]].map(([k, l]) => ({ label: l, vals: Object.fromEntries(names.map(([n]) => [n, M[n][k].episode])) })), pct);
+  $("#fixex").innerHTML = `Key: ${names.map(([, t, c]) => `<span style="color:var(${c});font-weight:700">■</span> ${esc(t)}`).join(" · ")}. Trap emails look like: ${SF.trap_examples.slice(0, 2).map(t => `<span class="mono">${esc(t.split("\n").pop())}</span>`).join(" / ")}`;
+}
+
 async function circuitAnalyst(N, R, a, b, cA, cB, G) {
   const log = $("#clog"), btn = $("#askc"), by = new Map(FAL.map(x => [nid(x), x])); btn.disabled = true; log.innerHTML = "";
   const say = (h, t, cls = "") => { log.insertAdjacentHTML("beforeend", `<li class="${cls}"><b>${esc(h)}</b>${t}</li>`); return log.lastElementChild; };
@@ -741,6 +769,8 @@ function seg(id, items, key, after) {
   $("#bench1").onclick = () => bench("heads"); $("#bench2").onclick = () => bench("mlps");
   try { NA = window.PRISM_DATA && window.PRISM_DATA.tiny_neurons || await (await fetch(BASE + "tiny_neurons.json")).json(); } catch (e) { NA = null; }
   try { FA = window.PRISM_DATA && window.PRISM_DATA.tiny_features || await (await fetch(BASE + "tiny_features.json")).json(); FAL = FA.features.filter(Boolean); } catch (e) { FA = null; }
+  try { SF = window.PRISM_DATA && window.PRISM_DATA.tiny_shortcut_fix || await (await fetch(BASE + "tiny_shortcut_fix.json")).json(); } catch (e) { SF = null; }
+  if (SF) drawFix();
   try { WD = window.PRISM_DATA && window.PRISM_DATA.tiny_word_deletion || await (await fetch(BASE + "tiny_word_deletion.json")).json(); } catch (e) { WD = null; }
   try { AC = window.PRISM_DATA && window.PRISM_DATA.tiny_attribution_check || await (await fetch(BASE + "tiny_attribution_check.json")).json(); } catch (e) { AC = null; }
   try { CC = window.PRISM_DATA && window.PRISM_DATA.tiny_circuit_check || await (await fetch(BASE + "tiny_circuit_check.json")).json(); } catch (e) { CC = null; }
