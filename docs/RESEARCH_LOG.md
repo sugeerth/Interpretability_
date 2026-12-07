@@ -3,6 +3,57 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-07 — a 120B model run on four CPUs, and its answer tested part by part
+
+Prism can now run a model far larger than the machine and switch its parts off while it runs. `prism/stream.py`
+builds the model from its configuration with the library's own classes on the meta device (no repository code runs)
+and fetches each layer's tensors by HTTP range reads just before the layer runs. Of a mixture-of-experts layer it
+fetches only the experts the router picks for the prompt (gpt-oss's 4-bit experts stay packed until used). The prompt
+runs as a cached prefix plus a last-token pass, so a switch-off at the answer position re-runs one token on weights
+already in memory. Tests: streamed logits equal the library's in-memory forward (Qwen3-MoE in both checkpoint layouts,
+gpt-oss, dense Qwen3; under 1e-4), the split of the logit gap over embedding, attention, feed-forward blocks and routed
+experts adds up, and each switch-off equals the removal computed by hand.
+
+`prism/agent/frontier.py` is the investigator. It keeps a blackboard of facts (measurements) and intents (hypotheses
+to test), the primitives of Cairn (github.com/oritera/Cairn). Either Prism's rule planner proposes the switch-offs, or
+the board lives on a Cairn server whose dispatcher runs Claude Code workers as reasoners only. In both cases this
+process is the only worker that executes intents, so every fact on the board is a measurement. Each credited share is
+labelled confirmed, weaker than predicted, or refuted once its part is switched off. Each switch-off also reports the
+change with only the final norm reacting, which splits any shortfall into norm rescaling and later layers.
+
+openai/gpt-oss-120b (120.4B parameters read from the checkpoint headers; 36 layers; 128 experts per layer, 4 per
+token). The tool fetched 10.5 GB of its 65 GB, and the whole run, including 9 switch-offs of about 30 s each, took 9.6 minutes. All runs were
+bfloat16, and the split held to 0.004–0.007 logits.
+
+- "The capital of France is", ' Paris' (p 0.29) over ' Lyon', gap 5.32, rule planner
+  (`web/bundles/frontier_gptoss120b_paris.json`). Of 9 switch-offs, 3 were confirmed, 5 were weaker than predicted
+  and 1 was refuted. Two runs gave identical numbers.
+  - mlp 23 confirmed: −0.81 measured against −0.77 credited.
+  - Expert 23.20 alone: −0.46 against −0.52.
+  - Expert 29.9 refuted: credited −0.38, but switching it off raises the gap by +0.17.
+  - The five largest layer parts together are credited −2.92. With only the norm reacting they would cost −2.55;
+    measured, they cost −0.98. Later layers make up +1.57 of the loss: the model repairs itself.
+- "The currency of the country whose capital is Tokyo is the", ' yen' over ' dollar', gap 5.70
+  (`web/bundles/frontier_gptoss120b_cairn.json`). The model's own top token is ' Japanese' (0.63).
+  - On the Cairn board, Claude proposed all 8 switch-offs. Three came from the origin before any measurement; the
+    rest came from facts. After mlp 32 was confirmed, it followed up with expert 32.125 alone.
+  - Result: 4 confirmed, 2 weaker, 2 refuted.
+  - attn 21, the only attention part among the largest credits: −0.67 measured against −0.55 credited.
+  - mlp 32: −0.93 against −1.56; expert 32.125 alone: −0.79 against −1.47.
+  - mlp 35, the last block, is credited +0.02 but switching it off moves the gap +0.85. With only the norm reacting
+    the change is +0.85 as well, so the last block's large write acts through the final norm's scale, not through the
+    yen/dollar direction.
+  - The run stopped at its budget of 8 before Claude declared the goal met.
+- Two bugs found by running it with a real LLM reasoner and fixed before the stored runs:
+  - The intent parser switched off every part Claude merely mentioned ("mlp 32 … its expert 32.125 is credited"
+    removed both, which counts the expert twice). Intents now carry an authoritative `OFF: parts;` clause.
+  - Near-zero credits were labelled "control" whatever happened; they are now confirmed or refuted on the measured
+    change.
+
+Limits: switch-offs act at the answer position only, so work done at earlier tokens is not tested. An expert is switched
+off by zeroing its routing weight, with no re-routing. One prompt per run. CLI `prism frontier`, `prism cairn-config`;
+MCP tool `prism_frontier`.
+
 ## 2026-12-07 — from finding to fix: retraining the tiny agent without the "this" shortcut
 
 The word-deletion study pointed at the generator: every forwarding template says "this" ("forward this", "send this",

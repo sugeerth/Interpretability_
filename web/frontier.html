@@ -211,7 +211,8 @@ function drawStrip(r) {
     const [kind, l] = t.parts[0].split(" "), up = kind === "attn", v = -t.measured;
     const cy = up ? mid - y(v) : mid + y(v), col = t.verdict === "refuted" ? "var(--red)" : "var(--ink)";
     s += `<circle cx="${x(+l)}" cy="${cy}" r="6" fill="${col}" stroke="var(--bg)" stroke-width="2"><title>${t.parts[0]} switched off: measured ${f2(t.measured)}, credited ${f2(t.predicted)} — ${t.verdict}</title></circle>`;
-    s += `<text class="m" x="${x(+l) + 9}" y="${cy + 4}" font-size="11.5" font-weight="600">${t.parts[0]}</text>`;
+    const right = x(+l) > W - 90;
+    s += `<text class="m" x="${x(+l) + (right ? -9 : 9)}" y="${cy + 4}" font-size="11.5" font-weight="600" text-anchor="${right ? "end" : "start"}">${t.parts[0]}</text>`;
   }
   // logit lens: the gap read off after each layer
   const lens = b.lens.map(d => d.gap), lm = Math.max(...lens.map(Math.abs), 1e-6);
@@ -266,7 +267,8 @@ function drawBoard(r) {
     else if (f) h += `<div class="node fact" style="margin-left:18px"><div class="who">${esc(i.to)} · measured by Prism</div>${esc(f.text)}</div>`;
   }
   const done = B.complete || (B.intents.find(i => i.to === "goal") && {text: B.intents.find(i => i.to === "goal").text});
-  if (done) h += `<div class="node goal"><div class="who">goal · completed</div>${esc(done.text)}</div>`;
+  if (done) h += `<div class="node goal"><div class="who">goal · completed by ${esc(r.harness ? "the Claude reasoner" : "Prism's rule planner")}</div>${esc(done.text)}</div>`;
+  else h += `<div class="node"><div class="who">goal · not declared met</div>The run stopped at its budget of ${r.tests.length} switch-offs before the reasoner declared the goal met; the project is still open on the board (status: ${esc(B.status || "active")}).</div>`;
   $("#board").innerHTML = h;
 }
 
