@@ -8,13 +8,21 @@ window.XrayEngine = (function () {
   const gelu = x => 0.5 * x * (1 + erf(x / Math.SQRT2));
   function lin(W, b, x, out, rows, cols) { for (let i = 0; i < rows; i++) { let s = b ? b[i] : 0; const o = i * cols; for (let j = 0; j < cols; j++) s += W[o + j] * x[j]; out[i] = s; } return out; }
   function lnStats(x) { const n = x.length; let m = 0; for (let i = 0; i < n; i++) m += x[i]; m /= n; let v = 0; for (let i = 0; i < n; i++) v += (x[i] - m) ** 2; return [m, 1 / Math.sqrt(v / n + 1e-5)]; }
+  function lnFrozen(x, g, b, out, ref) { const [, r] = lnStats(ref); let m = 0; for (let i = 0; i < x.length; i++) m += x[i]; m /= x.length; for (let i = 0; i < x.length; i++) out[i] = (x[i] - m) * r * g[i] + b[i]; return out; }
+  const dot_ = (u, v, o, n) => { let s = 0; for (let i = 0; i < n; i++) s += u[o + i] * v[i]; return s; };
   function ln(x, g, b, out) { const [m, r] = lnStats(x); for (let i = 0; i < x.length; i++) out[i] = (x[i] - m) * r * g[i] + b[i]; return out; }
 
   // ko = { heads:Set("l.h"), mlps:Set(l), neurons:Set("l.n") } ; rec: keep intermediates for positions >= recFrom
-  function run(net, ids, ko = {}, recFrom = Infinity, prefix = null, wantFeat = false) {
+  // frz (optional): { ref: records of an intact run at every position, final, ln, attn, mlp: booleans } holds that part
+  // at its intact behaviour: the norms' scales, the attention patterns, or each MLP linearised around its intact input
+  // through its transcoder's active features (plus the intact output). With all four, the model is the linear system
+  // that attribute() differentiates, so a knockout then changes the gap by exactly the attributed amount.
+  function run(net, ids, ko = {}, recFrom = Infinity, prefix = null, wantFeat = false, frz = null) {
     const { W, cfg } = net, D = cfg.d, H = cfg.n_head, dh = D / H, L = cfg.n_layer, V = cfg.vocab, F4 = 4 * D;
     const heads = ko.heads || new Set(), mlps = ko.mlps || new Set(), neurons = ko.neurons || new Set(), feats = ko.features || new Set();
-    const foff = []; for (let l = 0; l < L; l++) foff.push([]); for (const k of feats) { const [a, b] = k.split(".").map(Number); if (net.tc && a < L) foff[a].push(b); }
+    const foff = []; for (let l = 0; l < L; l++) foff.push([]); const fpos = new Map();                    // "l.j@pos": that feature off at that position only
+    for (const k of feats) { if (!net.tc) continue; const [lj, at] = k.split("@"), [a, b] = lj.split(".").map(Number); if (a >= L) continue;
+      if (at === undefined) foff[a].push(b); else { const key = a + "@" + at; fpos.set(key, (fpos.get(key) || []).concat(b)); } }
     const nmask = []; for (let l = 0; l < L; l++) { const m = new Float32Array(F4).fill(1); for (const k of neurons) { const [a, b] = k.split(".").map(Number); if (a === l) m[b] = 0; } nmask.push(m); }
     const K = [], Vv = []; for (let l = 0; l < L; l++) { K.push([]); Vv.push([]); }
     const x = new Float32Array(D), h = new Float32Array(D), qkv = new Float32Array(3 * D), y = new Float32Array(D),
@@ -33,7 +41,7 @@ window.XrayEngine = (function () {
       const actRow = [], nr = [nrm()];
       for (let l = 0; l < L; l++) {
         const p = `blocks.${l}.`;
-        ln(x, W[p + "ln1.weight"], W[p + "ln1.bias"], h);
+        if (frz && frz.ln) lnFrozen(x, W[p + "ln1.weight"], W[p + "ln1.bias"], h, frz.ref[pos].resid[2 * l]); else ln(x, W[p + "ln1.weight"], W[p + "ln1.bias"], h);
         lin(W[p + "qkv.weight"], W[p + "qkv.bias"], h, qkv, 3 * D, D);
         K[l].push(qkv.slice(D, 2 * D)); Vv[l].push(qkv.slice(2 * D, 3 * D));
         const S = K[l].length, att = [], P = W[p + "proj.weight"], pb = W[p + "proj.bias"];
@@ -42,6 +50,7 @@ window.XrayEngine = (function () {
           for (let s = 0; s < S; s++) { let d = 0; const k = K[l][s]; for (let j = 0; j < dh; j++) d += qkv[hh * dh + j] * k[hh * dh + j]; a[s] = d / Math.sqrt(dh); if (a[s] > mx) mx = a[s]; }
           let z = 0; for (let s = 0; s < S; s++) { a[s] = Math.exp(a[s] - mx); z += a[s]; }
           for (let s = 0; s < S; s++) a[s] /= z;
+          if (frz && frz.attn) a.set(frz.ref[pos].attn[l][hh]);
           const off = heads.has(l + "." + hh);
           for (let j = 0; j < dh; j++) { let acc = 0; if (!off) for (let s = 0; s < S; s++) acc += a[s] * Vv[l][s][hh * dh + j]; y[hh * dh + j] = acc; }
           if (R) { att.push(a); for (let i = 0; i < D; i++) { let s = 0; for (let j = 0; j < dh; j++) s += P[i * D + hh * dh + j] * y[hh * dh + j]; ho[i] = s; } R.headOut.push(Float32Array.from(ho)); }
@@ -50,23 +59,28 @@ window.XrayEngine = (function () {
         for (let i = 0; i < D; i++) x[i] += o[i];
         nr.push(nrm());
         if (R) { R.attn.push(att); R.attnBias.push(pb.slice()); R.resid.push(Float32Array.from(x)); }
-        ln(x, W[p + "ln2.weight"], W[p + "ln2.bias"], h);
+        if (frz && frz.ln) lnFrozen(x, W[p + "ln2.weight"], W[p + "ln2.bias"], h, frz.ref[pos].resid[2 * l + 1]); else ln(x, W[p + "ln2.weight"], W[p + "ln2.bias"], h);
         if (R) R.mlpIn.push(Float32Array.from(h));
         if (wantFeat && net.tc) (facts[pos] = facts[pos] || [])[l] = new Map(featureActs(net.tc[l], h, D));
         lin(W[p + "up.weight"], W[p + "up.bias"], h, up, F4, D);
         const nm = nmask[l]; for (let i = 0; i < F4; i++) up[i] = gelu(up[i]) * nm[i];
         actRow.push(Float32Array.from(up));
-        if (mlps.has(l)) o.fill(0); else lin(W[p + "down.weight"], W[p + "down.bias"], up, o, D, F4);
-        if (foff[l].length && !mlps.has(l)) {          // a transcoder feature off: subtract what it writes, keep the rest
-          const T = net.tc[l], fa = featureActs(T, h, D);
-          for (const [j, a] of fa) if (foff[l].includes(j)) for (let i = 0; i < D; i++) o[i] -= a * T.dec[j * D + i];
+        if (mlps.has(l)) o.fill(0); else if (frz && frz.mlp) {      // intact output + transcoder Jacobian at the intact input
+          const Rr = frz.ref[pos], T = net.tc[l], h0 = Rr.mlpIn[l], dhv = new Float32Array(D); for (let i = 0; i < D; i++) dhv[i] = h[i] - h0[i];
+          o.set(Rr.mlpOut[l]); for (let i = 0; i < D; i++) { let s_ = 0; for (let k = 0; k < D; k++) s_ += T.skip[i * D + k] * dhv[k]; o[i] += s_; }
+          for (const [j] of (Rr._fa || (Rr._fa = []))[l] || (Rr._fa[l] = featureActs(T, h0, D))) { const da = dot_(T.enc, dhv, j * D, D); for (let i = 0; i < D; i++) o[i] += da * T.dec[j * D + i]; }
+        } else lin(W[p + "down.weight"], W[p + "down.bias"], up, o, D, F4);
+        const here = fpos.get(l + "@" + pos);
+        if ((foff[l].length || here) && !mlps.has(l)) {   // a transcoder feature off: subtract what it writes, keep the rest
+          const T = net.tc[l], fa = frz && frz.mlp ? (frz.ref[pos]._fa || (frz.ref[pos]._fa = []))[l] || (frz.ref[pos]._fa[l] = featureActs(T, frz.ref[pos].mlpIn[l], D)) : featureActs(T, h, D);
+          for (const [j, a] of fa) if (foff[l].includes(j) || (here && here.includes(j))) for (let i = 0; i < D; i++) o[i] -= a * T.dec[j * D + i];
         }
         for (let i = 0; i < D; i++) x[i] += o[i];
         nr.push(nrm());
         if (R) { R.mlpOut.push(Float32Array.from(o)); R.resid.push(Float32Array.from(x)); }
       }
       acts.push(actRow); norms.push(nr);
-      ln(x, W["ln.weight"], W["ln.bias"], h);
+      if (frz && frz.final) lnFrozen(x, W["ln.weight"], W["ln.bias"], h, frz.ref[pos].resid[frz.ref[pos].resid.length - 1]); else ln(x, W["ln.weight"], W["ln.bias"], h);
       lin(te, null, h, logits, V, D);
       if (R) { R.logits = Float32Array.from(logits); rec.push(R); }
       pos++;
@@ -103,6 +117,12 @@ window.XrayEngine = (function () {
     return { text, chosen, pad, ids: all, rec: r.rec, acts: r.acts, norms: r.norms, facts: r.facts };
   }
 
+  // Full intact run recording every position (the reference for frozen knockouts), and a knockout run against it.
+  function fullRun(net, prompt, cont, ko = {}, frz = null) {
+    const ids = encode(net, prompt).slice(-net.pl), pad = net.pl - ids.length, all = new Array(pad).fill(0).concat(ids, cont);
+    const r = run(net, all, ko, frz ? Infinity : 0, null, false, frz); let logits; for (const t of all) logits = r.step(t);
+    return { rec: r.rec, logits: Float32Array.from(logits) };
+  }
   // Logits after feeding the prompt and then a fixed continuation (teacher-forced), with knockouts.
   function logitsAt(net, prompt, ko, cont) {
     const ids = encode(net, prompt).slice(-net.pl), pad = net.pl - ids.length, all = new Array(pad).fill(0).concat(ids, cont);
@@ -215,5 +235,59 @@ window.XrayEngine = (function () {
     for (const n of nodes) delete n.w;
     return { nodes, edges, layers };
   }
-  return { answer, lens, contrast, neuronContrast, charMap, probs, encode, loadTranscoders, featureActs, featureGraph, logitsAt };
+
+  // ---- attribution across the whole run -------------------------------------------------------------------------
+  // The forward pass with every attention pattern, every norm scale and the set of active transcoder features frozen
+  // at their actual values is linear in its inputs, and reproduces the real logits exactly (transcoder errors are
+  // kept as inputs). One backward pass of that linear system gives, for logit[a] - logit[b] at the last position:
+  //   nodes   every active feature at every position: activation x (its decoder row . gradient after its layer),
+  //           its whole effect through all later layers and all later positions (a ranking, not additive)
+  //   origin  for each position, the sum of every input that sits there (token and position embedding, biases,
+  //           transcoder errors): these add up exactly to the gap, so the gap is split over the characters of the text
+  function attribute(net, prompt, cont, a, b, trueLN = false) {
+    const { W, cfg } = net, D = cfg.d, H = cfg.n_head, dh = D / H, L = cfg.n_layer, te = W["tok.weight"];
+    const ids = encode(net, prompt).slice(-net.pl), pad = net.pl - ids.length, all = new Array(pad).fill(0).concat(ids, cont);
+    const r = run(net, all, {}, 0, null); for (const t of all) r.step(t);
+    const Rs = r.rec, T = Rs.length - 1, RT = Rs[T];
+    const dot = (u, v, o = 0) => { let s = 0; for (let i = 0; i < D; i++) s += u[o + i] * v[i]; return s; };
+    const center = v => { let m = 0; for (let i = 0; i < D; i++) m += v[i]; m /= D; for (let i = 0; i < D; i++) v[i] -= m; return v; };
+    // gradient through a norm: c = gain * upstream gradient; frozen scale: r * centred(c); true: also the change of r
+    const lnBack = (c, xin) => { const [m, r] = lnStats(xin), out = new Float32Array(D); let mc = 0; for (let i = 0; i < D; i++) mc += c[i]; mc /= D;
+      let mcx = 0; if (trueLN) { for (let i = 0; i < D; i++) mcx += c[i] * (xin[i] - m) * r; mcx /= D; }
+      for (let i = 0; i < D; i++) out[i] = r * (c[i] - mc - (trueLN ? (xin[i] - m) * r * mcx : 0)); return out; };
+    const G = Rs.map(() => new Float32Array(D)), origin = new Float64Array(T + 1), nodes = [];
+    { const g = W["ln.weight"], bf = W["ln.bias"], c = new Float32Array(D);
+      for (let i = 0; i < D; i++) c[i] = g[i] * (te[a * D + i] - te[b * D + i]); G[T].set(lnBack(c, RT.resid[RT.resid.length - 1]));
+      for (let i = 0; i < D; i++) origin[T] += bf[i] * (te[a * D + i] - te[b * D + i]); }
+    const live = new Uint8Array(T + 1); live[T] = 1;          // positions whose gradient can be non-zero
+    for (let l = L - 1; l >= 0; l--) {
+      const p = `blocks.${l}.`, Tc = net.tc[l], g2 = W[p + "ln2.weight"], b2 = W[p + "ln2.bias"], g1 = W[p + "ln1.weight"], b1 = W[p + "ln1.bias"];
+      const Wqkv = W[p + "qkv.weight"], bqkv = W[p + "qkv.bias"], P = W[p + "proj.weight"], pb = W[p + "proj.bias"];
+      for (let s = 0; s <= T; s++) { if (!live[s]) continue;           // MLP l, read through its transcoder
+        const R = Rs[s], h = R.mlpIn[l], g = G[s], fa = featureActs(Tc, h, D), gh = new Float32Array(D), rec = new Float32Array(D);
+        for (const [j, act] of fa) { const gd = dot(Tc.dec, g, j * D); nodes.push({ l, j, pos: s, act, attr: act * gd });
+          origin[s] += Tc.b_enc[j] * gd; for (let i = 0; i < D; i++) { gh[i] += Tc.enc[j * D + i] * gd; rec[i] += act * Tc.dec[j * D + i]; } }
+        for (let i = 0; i < D; i++) { let sk = 0; for (let k = 0; k < D; k++) { gh[k] += Tc.skip[i * D + k] * g[i]; sk += Tc.skip[i * D + k] * h[k]; } rec[i] += sk + Tc.b_dec[i]; }
+        for (let i = 0; i < D; i++) origin[s] += (Tc.b_dec[i] + (R.mlpOut[l][i] - rec[i])) * g[i];      // decoder bias and error
+        origin[s] += dot(b2, gh);
+        const c2 = new Float32Array(D); for (let i = 0; i < D; i++) c2[i] = g2[i] * gh[i]; const add = lnBack(c2, R.resid[2 * l + 1]);
+        for (let i = 0; i < D; i++) g[i] += add[i];
+      }
+      const gv = Rs.map(() => null);                                      // attention l, patterns frozen
+      for (let t = 0; t <= T; t++) { if (!live[t]) continue; const g = G[t]; origin[t] += dot(pb, g);
+        const gy = new Float32Array(D); for (let k = 0; k < D; k++) { let s_ = 0; for (let i = 0; i < D; i++) s_ += P[i * D + k] * g[i]; gy[k] = s_; }
+        for (let hh = 0; hh < H; hh++) { const A = Rs[t].attn[l][hh];
+          for (let s = 0; s <= t; s++) { const w = A[s]; if (w < 1e-7) continue; const v = gv[s] || (gv[s] = new Float32Array(D)); for (let j = 0; j < dh; j++) v[hh * dh + j] += w * gy[hh * dh + j]; } } }
+      for (let s = 0; s <= T; s++) { const v = gv[s]; if (!v) continue; live[s] = 1;
+        let bvs = 0; for (let k = 0; k < D; k++) bvs += bqkv[2 * D + k] * v[k]; origin[s] += bvs;
+        const gl = new Float32Array(D); for (let k = 0; k < D; k++) { const vk = v[k]; if (!vk) continue; const o = (2 * D + k) * D; for (let i = 0; i < D; i++) gl[i] += Wqkv[o + i] * vk; }
+        origin[s] += dot(b1, gl);
+        const c1 = new Float32Array(D); for (let i = 0; i < D; i++) c1[i] = g1[i] * gl[i]; const add = lnBack(c1, Rs[s].resid[2 * l]);
+        for (let i = 0; i < D; i++) G[s][i] += add[i]; }
+    }
+    for (let s = 0; s <= T; s++) if (live[s]) { const tk = all[s]; for (let i = 0; i < D; i++) origin[s] += (te[tk * D + i] + W["pos.weight"][s * D + i]) * G[s][i]; }
+    nodes.sort((x, y) => Math.abs(y.attr) - Math.abs(x.attr));
+    return { ids: all, pad, T, gap: RT.logits[a] - RT.logits[b], origin: Array.from(origin), sum: origin.reduce((x, y) => x + y, 0), nodes };
+  }
+  return { fullRun, attribute, answer, lens, contrast, neuronContrast, charMap, probs, encode, loadTranscoders, featureActs, featureGraph, logitsAt };
 })();
