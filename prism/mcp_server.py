@@ -99,6 +99,19 @@ def t_scan(model: str, prompt: str | None = None, out: str | None = None) -> dic
     return dict(model=model, stages=r["stages"], report=summary(r), **_save(r, out))
 
 
+def t_frontier(model: str, prompt: str, target: str | None = None, contrast: str | None = None, budget: int = 8, chat: bool = False, out: str | None = None) -> dict:
+    import torch
+    from .agent.frontier import investigate
+    from .stream import StreamedModel
+    sm = StreamedModel(model, dtype=torch.bfloat16, say=lambda *_: None)
+    r = investigate(sm, prompt, target or None, contrast or None, budget=budget, chat=chat, say=lambda *_: None)
+    b = r["baseline"]
+    return dict(model=model, card=r["card"], next_token=b["top"][:3], target=b["target"], contrast=b["contrast"], gap=b["gap"],
+                split_error=b["split_error"], answer_leads_from_layer=b["readable_from"],
+                tests=[dict(parts=t["parts"], credited_change=t["predicted"], measured_change=t["measured"], verdict=t["verdict"]) for t in r["tests"]],
+                summary=r["summary"], fetched_gb=r["fetched_gb"], seconds=r["seconds"], **_save(r, out))
+
+
 S = lambda **props: {"type": "object", "properties": props, "required": [k for k, v in props.items() if not v.pop("optional", False)], "additionalProperties": False}
 MODEL = {"type": "string", "description": "Hugging Face model id, e.g. Qwen/Qwen3.5-0.8B"}
 OUT = {"type": "string", "description": "Optional path: write the full JSON result here instead of returning only the summary", "optional": True}
@@ -114,6 +127,9 @@ TOOLS = {
                          S(model=dict(MODEL), out=dict(OUT))),
     "prism_experts": (t_experts, "Mixture-of-experts models: which experts the deciding token is routed to, each expert's exact share of the answer, what kinds of tokens each top expert usually receives, and whether removing an expert changes the answer as predicted.",
                       S(model=dict(MODEL), prompt={"type": "string"}, target={"type": "string", "optional": True}, contrast={"type": "string", "optional": True}, out=dict(OUT))),
+    "prism_frontier": (t_frontier, "Run a model far larger than memory (e.g. openai/gpt-oss-120b) on the CPU by streaming its weights layer by layer, fetching only the experts the prompt is routed to; split the answer's logit gap exactly over attention, feed-forward blocks and experts; then switch the largest parts off at the answer position and label each credited share confirmed, weaker than predicted, or refuted. Slow: minutes to an hour depending on model size and bandwidth.",
+                       S(model=dict(MODEL), prompt={"type": "string"}, target={"type": "string", "optional": True}, contrast={"type": "string", "optional": True},
+                         budget={"type": "integer", "optional": True}, chat={"type": "boolean", "optional": True}, out=dict(OUT))),
     "prism_scan": (t_scan, "Everything on one model in one call: self-check, health probe, sweep, and tool calls if it is a chat model. Slow (about ten minutes on a 1B model on CPU).", S(model=dict(MODEL), prompt={"type": "string", "optional": True}, out=dict(OUT))),
 }
 

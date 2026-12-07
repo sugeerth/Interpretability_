@@ -58,7 +58,43 @@ def main(argv=None) -> int:
     sk.add_argument("--idle-exit", type=float); sk.add_argument("-o", "--out")
     s = sub.add_parser("serve", help="start the web app and API")
     s.add_argument("--host", default="127.0.0.1"); s.add_argument("--port", type=int, default=8000)
+    fr = sub.add_parser("frontier", help="run a model far larger than memory by streaming its weights, and test what produces its answer by switching parts off")
+    fr.add_argument("model", help="Hugging Face model id or local folder (safetensors)")
+    fr.add_argument("prompt"); fr.add_argument("--target"); fr.add_argument("--contrast")
+    fr.add_argument("--chat", action="store_true", help="wrap the prompt in the model's chat template")
+    fr.add_argument("--budget", type=int, default=10, help="most switch-off tests to run")
+    fr.add_argument("--cairn", help="Cairn server URL: put the investigation on its blackboard")
+    fr.add_argument("--reasoner", choices=["rules", "cairn"], default="rules",
+                    help="rules: Prism proposes the tests; cairn: Cairn's dispatcher (e.g. Claude Code workers) proposes them")
+    fr.add_argument("--wait", type=float, default=600, help="with --reasoner cairn: stop after this many idle seconds")
+    fr.add_argument("--dtype", choices=["bfloat16", "float32"], default="bfloat16")
+    fr.add_argument("--expert-cache-gb", type=float, default=5.0)
+    fr.add_argument("-o", "--out")
+    cc = sub.add_parser("cairn-config", help="write a Cairn dispatcher config whose Claude Code workers reason over a Prism investigation")
+    cc.add_argument("--server", default="http://127.0.0.1:8000"); cc.add_argument("-o", "--out", default="dispatch.yaml")
     a = ap.parse_args(argv)
+
+    if a.cmd == "frontier":
+        import torch
+        from .agent.frontier import GOAL, CairnBoard, investigate, origin_text
+        from .stream import StreamedModel
+        sm = StreamedModel(a.model, expert_cache_gb=a.expert_cache_gb, dtype=getattr(torch, a.dtype))
+        board = None
+        if a.cairn:
+            board = CairnBoard(a.cairn, f"Prism: {a.model}", origin_text(a.model, a.prompt, sm.n_layers, sm.is_moe), GOAL)
+            print(f"Cairn project {board.pid} on {a.cairn}", file=sys.stderr)
+        res = investigate(sm, a.prompt, a.target, a.contrast, budget=a.budget, board=board, reasoner=a.reasoner if a.cairn else "rules",
+                          wait_for_reasoner=a.wait, chat=a.chat, say=lambda *x: print(*x, file=sys.stderr))
+        txt = json.dumps(res, default=str)
+        if a.out:
+            open(a.out, "w").write(txt)
+        print(res["summary"])
+        return 0
+    if a.cmd == "cairn-config":
+        from .agent.cairn_config import dispatch_yaml
+        open(a.out, "w").write(dispatch_yaml(a.server))
+        print(f"wrote {a.out}: run  cairn dispatch --config {a.out}")
+        return 0
 
     if a.cmd == "scale":
         import json

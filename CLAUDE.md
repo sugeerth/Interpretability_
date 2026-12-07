@@ -18,11 +18,11 @@ Prism ships a Model Context Protocol server, so you can call its measurements di
   ```
 
 Tools: `prism_check` (run first on any new model), `prism_health`, `prism_sweep`, `prism_analyst`,
-`prism_tool_calls`, `prism_experts` (mixture-of-experts models), `prism_scan`. Each returns a compact JSON summary; pass `out` to write the full result to a file.
+`prism_tool_calls`, `prism_experts` (mixture-of-experts models), `prism_frontier` (models larger than memory: weights streamed layer by layer, parts switched off), `prism_scan`. Each returns a compact JSON summary; pass `out` to write the full result to a file.
 
 Rules of thumb:
 
 1. Call `prism_check` before anything else. If it fails, other results on that model do not add up; say so.
 2. Prefer `prism_analyst` over reading a sweep yourself: it tests each claim by switching the part off.
 3. Quote numbers exactly as returned, and say which were measured by intervention and which are only credited.
-4. Models above about 2B parameters need a GPU; on CPU use `prism_check` with `layout_only: true` for those.
+4. Models above about 2B parameters need a GPU for the full sweep; on CPU use `prism_check` with `layout_only: true`, or `prism_frontier`, which runs them by streaming the weights (slow, bandwidth-bound).

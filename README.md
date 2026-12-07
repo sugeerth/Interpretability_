@@ -219,7 +219,7 @@ ids must exist and every number quoted must appear in the cited evidence.
 
 `prism mcp` serves Prism's measurements as tools over the Model Context Protocol, so a coding agent can call them
 directly: `prism_check`, `prism_health`, `prism_sweep`, `prism_analyst`, `prism_experts` (mixture-of-experts models),
-`prism_tool_calls`, `prism_scan`.
+`prism_tool_calls`, `prism_frontier` (models larger than memory, weights streamed), `prism_scan`.
 
 - **Claude Code**: `.mcp.json` in this repository registers the server; or `claude mcp add prism -- prism mcp`.
   `CLAUDE.md` tells the agent how to use the tools.
