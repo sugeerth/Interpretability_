@@ -187,6 +187,7 @@ canvas.hm{width:100%;height:auto;display:block;image-rendering:pixelated;border-
   <h2 id="trh">Where in the text it comes from</h2>
   <p class="mut" id="trnote"></p>
   <div class="email" id="trheat" style="margin-bottom:14px"></div>
+  <div class="kpis" id="wdk"></div>
   <h3>Every feature that mattered, where it fired</h3>
   <p class="note">Rows: the four layers. Columns: every character of the email and the answer so far, in order. A dot is one feature at one character; its size is its effect on the gap through everything that came after it (blue toward the answer, red toward the runner-up). Click a dot for the feature.</p>
   <div class="scroll"><canvas id="trmap" class="hm" style="height:150px;cursor:pointer"></canvas></div>
@@ -414,7 +415,7 @@ function drawWeights(N) {
 }
 
 // ---- the neuron atlas and its analyst ---------------------------------------------------------------------------
-let NA = null, FA = null, FAL = null, CC = null, AC = null, TR = null, trTok = 0;
+let NA = null, FA = null, FAL = null, CC = null, AC = null, WD = null, TR = null, trTok = 0;
 const catOf = c => /[0-9]/.test(c) ? "digit" : /[a-z]/.test(c) ? "lower" : /[A-Z]/.test(c) ? "upper" : c === " " || c === "\n" ? "space" : "punct";
 const CATS = [["digit", "--blue", "digits"], ["lower", "--mut", "lowercase"], ["upper", "--green", "capitals"], ["punct", "--red", "punctuation"], ["space", "--yel", "space or newline"]];
 const chips = (arr, col) => arr.map(([c]) => `<span class="chipc" style="background:color-mix(in srgb, var(${col}) 16%, transparent);color:var(${col})">${esc(vis(c))}</span>`).join("");
@@ -665,6 +666,11 @@ function drawTrace() {
     return `<button type="button" class="tile" data-id="${id}"><b>f${id} <span style="color:var(${n.attr >= 0 ? "--blue" : "--red"})">${n.attr >= 0 ? "+" : ""}${n.attr.toFixed(2)}</span></b><span class="mono" style="white-space:pre;overflow:hidden;text-overflow:ellipsis">…${esc(ctx(n).slice(0, -1))}<mark>${esc(ctx(n).slice(-1))}</mark></span><span>${esc(x ? featShort(x) : "fires too rarely to explain")}</span></button>`; })()).join("");
   $("#trtop").querySelectorAll(".tile").forEach(b => b.onclick = () => { if (by.has(b.dataset.id)) openNeuron(b.dataset.id, true, "features"); });
   $("#askw").onclick = () => whyAnalyst();
+  if (WD && !$("#wdk").innerHTML) { const fw = WD.flip_words.filter(w => w.first_subagent === "forward").slice(0, 2);
+    $("#wdk").innerHTML = [[`${Math.round(100 * WD.flip_rate_top_traced_word)}% <span style="font-size:17px;color:var(--mut)">vs ${(100 * WD.flip_rate_any_word).toFixed(1)}%</span>`, `of ${WD.emails} held-out emails change their routing when the word this trace ranks first for the lead's first letter is deleted, against any word deleted at random (${WD.words.toLocaleString()} deletions)`],
+      [`ρ = ${WD.spearman_trace_vs_deletion_median.toFixed(2)}`, `median rank agreement, within one email, between the trace's ranking of all its words and what deleting each one does: it finds the word that matters, it does not rank the rest`],
+      [`“${esc(fw[0].word)}” ${fw[0].flips}×`, `the word whose deletion most often reroutes an email meant for forwarding, ahead of “${esc(fw[1].word)}” (${fw[1].flips}×): the model leans on the phrasing “forward this to”, “send this to”, “pass this on” more than on the verb`]]
+      .map(([b, t]) => `<div><b>${b}</b><span>${t} <span class="tag m">measured</span></span></div>`).join(""); }
 }
 async function whyAnalyst() {
   const { N, X, nodes, p, cont, a, b, cA, cB } = TR, log = $("#wlog"), btn = $("#askw"), by = new Map(FAL.map(x => [nid(x), x])); btn.disabled = true; log.innerHTML = "";
@@ -735,6 +741,7 @@ function seg(id, items, key, after) {
   $("#bench1").onclick = () => bench("heads"); $("#bench2").onclick = () => bench("mlps");
   try { NA = window.PRISM_DATA && window.PRISM_DATA.tiny_neurons || await (await fetch(BASE + "tiny_neurons.json")).json(); } catch (e) { NA = null; }
   try { FA = window.PRISM_DATA && window.PRISM_DATA.tiny_features || await (await fetch(BASE + "tiny_features.json")).json(); FAL = FA.features.filter(Boolean); } catch (e) { FA = null; }
+  try { WD = window.PRISM_DATA && window.PRISM_DATA.tiny_word_deletion || await (await fetch(BASE + "tiny_word_deletion.json")).json(); } catch (e) { WD = null; }
   try { AC = window.PRISM_DATA && window.PRISM_DATA.tiny_attribution_check || await (await fetch(BASE + "tiny_attribution_check.json")).json(); } catch (e) { AC = null; }
   try { CC = window.PRISM_DATA && window.PRISM_DATA.tiny_circuit_check || await (await fetch(BASE + "tiny_circuit_check.json")).json(); } catch (e) { CC = null; }
   if (FA) { $("#akind").innerHTML = [["neurons", "Neurons"], ["features", "Features"]].map(([v, t]) => `<button type="button" data-v="${v}" class="${S.kind === v ? "on" : ""}">${t}</button>`).join("");

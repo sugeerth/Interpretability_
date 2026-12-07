@@ -3,6 +3,33 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-07 — tracing the tiny agent across every character, and why its circuits looked self-repairing
+
+The X-ray's feature circuit only followed paths inside one position. `XrayEngine.attribute` now traces the whole run:
+with attention patterns, norm scales and the active feature sets frozen, the model is a linear system that reproduces
+the real logits exactly, and one backward pass splits a logit gap over every character read (each character's share:
+everything that entered the stream there) and scores every active feature at every position. Shares add up to the gap
+(worst error 1.9e-5 over 79 characters); with everything frozen, switching one feature off at one position moves the
+gap by exactly its score (3.4e-6). `scripts/check_attribution.js`, `web/bundles/tiny_attribution_check.json`.
+
+Why the earlier circuit overstated effects about three-fold: switches that unfreeze one part at a time
+(`run(..., frz)`) locate the shortfall. For each character's strongest feature, the share of the predicted effect
+that survives when only that part is live: final norm 53%, block norms 78%, MLP nonlinearity 99%, attention patterns
+100%. It is the norms rescaling the stream, not other parts stepping in. Using the norms' true gradient instead of a
+frozen scale, over 395 single-position switch-offs in the real model: r = 0.82 with the measured change (frozen scale:
+0.64), mean miss 0.87 (2.79); it now overshoots a little (median measured/predicted 1.45).
+
+Word deletion on the 150 held-out emails (`scripts/word_deletion_study.js`, `web/bundles/tiny_word_deletion.json`;
+3,183 deletions, lead prompt, decision = first letter of the answer):
+- deleting the word the trace ranks first changes the routing in 28% of emails; any word, 4.6%. Mean gap drop 0.78
+  against -0.09 for a random word.
+- but within an email the trace ranks the other words poorly (median Spearman 0.19).
+- the most fragile word for forwarding is "this" (28 reroutes) ahead of "forward" (10): the model keys on the
+  template phrasing ("forward this to", "send this to", "pass this on") — a shortcut the generator's templates allow.
+
+The X-ray page shows the trace (text tinted by share, a layer-by-character map of every feature that mattered) and a
+why-analyst that names the words and features, switches those features off where they fired and deletes those words.
+
 ## 2026-12-06 — features instead of neurons: the tiny agent's MLPs rewritten, its circuits drawn and tested
 
 Neurons were hard to read (12% of explanations fit held-out text with r > 0.5). Each MLP of the after-RL model was
