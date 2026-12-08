@@ -25,9 +25,17 @@ Paris (answer ' Euro'). Restored fraction = how much of the gap ' yen' over ' Eu
   ' dollar' 8.54. Expert 21.29 off: -2.27 (credited -3.58); mlp 21 -2.33; attention 21 -1.32 (credited -1.66). Head
   21.52 off: -0.83 against -1.67 credited (weaker); heads 21.53 and 22.14 had no effect. 4 confirmed, 4 weaker, 1
   refuted.
+- Head paths (`Instrument.head_paths`, `scripts/head_paths_run.py`): each head's input to the output projection at
+  the answer position is replaced with its value on the Paris prompt and the model re-run (tested equal to the same
+  swap inside the library's forward), and the answer position's attention to ' Tokyo' is recorded for every head.
+  gpt-oss-120b: 15 of 2,304 heads put at least half their attention on ' Tokyo'; the most fixated (20.15, 0.91) is
+  credited with nothing directly. Head 21.52 attends 0.87 to ' Tokyo'; swapped alone it moves the answer 0.36 of the
+  way to ' Euro' against 0.06 credited directly, so most of its effect acts through later layers. The four heads
+  credited most, swapped together: 0.52. gpt-oss-20b: head 21.52 attends 0.62, swapped alone 0.19 (credited 0.12);
+  the four together 0.33. Written up as https://sugeerth.github.io/blog/where-tokyo-goes/.
 - Observation, not tested: the largest credited head in both models is the same index, 21.52, though layer 21 is at
   58% depth in the 120B model and 88% in the 20B one. Not done: Qwen3-30B-A3B (its fetch is about 3x larger per
-  layer on this CPU), and the head's attention pattern.
+  layer on this CPU).
 
 ## 2026-12-07 — a 120B model run on four CPUs, and its answer tested part by part
 
