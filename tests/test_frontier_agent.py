@@ -93,6 +93,14 @@ def test_stored_frontier_runs():
             assert abs(t["gap_before"] - b["gap"]) < 1e-3
             assert t["verdict"] == verdict(t["predicted"], t["measured"], b["gap"])
             assert parse_parts(t["intent"]) == parse_parts(" + ".join(t["parts"]))      # what ran is what the intent said
+        for t in r.get("traces", []):                        # the trace's summary follows from its own grid
+            if "grid" not in t:
+                continue
+            L, city, last = t["layers"], t["grid"][0]["restored"], t["grid"][-1]["restored"]
+            leaves = next((L[i] for i in range(len(L)) if all(v < 0.5 for v in city[i:])), None)
+            arrives = next((L[i] for i in range(len(L)) if all(v >= 0.5 for v in last[i:])), None)
+            assert (leaves, arrives) == (t["leaves_after"], t["arrives_by"])
+            assert abs(t["metric_clean"] - t["metric_donor"]) > 0.5
         facts = [f for f in r["board"]["facts"] if f["id"] not in ("origin", "goal")]
         assert len([f for f in facts if "[measured by intervention]" in f["text"]]) == len(r["tests"])
         assert f"{sum(t['verdict'] == 'confirmed' for t in r['tests'])} confirmed" in r["summary"]
