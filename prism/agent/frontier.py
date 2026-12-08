@@ -180,8 +180,10 @@ def trace_text(t: dict) -> str:
     peak = max(((r["token"], L, v) for r in g[1:-1] for L, v in zip(t["layers"], r["restored"])), key=lambda x: x[2], default=None)
     return (f"[measured by intervention] Traced against the donor {t['donor']!r} (its answer {t['donor_answer']!r}): {len(t['layers'])} layers x "
             f"{len(g)} positions patched. Gap {t['answer']!r} over {t['donor_answer']!r}: {t['metric_clean']:.2f} here, {t['metric_donor']:.2f} in the donor. "
-            f"Patching {g[0]['token']!r} flips at least half of it up to layer {t['leaves_after'] if t['leaves_after'] is not None else 'the end'} "
-            f"(entering layer 0: {g[0]['restored'][0]:.2f}); patching the last position flips at least half from layer {t['arrives_by']} on "
+            + (f"Patching {g[0]['token']!r} flips at least half of it entering layer 0 ({g[0]['restored'][0]:.2f}) and less than half from layer "
+               f"{t['leaves_after']} on" if t['leaves_after'] is not None else
+               f"Patching {g[0]['token']!r} flips at least half of it at some depth up to the end (entering layer 0: {g[0]['restored'][0]:.2f})")
+            + f"; patching the last position flips at least half from layer {t['arrives_by']} on "
             f"(entering the last traced layer: {g[-1]['restored'][-1]:.2f})."
             + (f" Strongest middle position: {peak[0]!r} at layer {peak[1]} ({peak[2]:.2f})." if peak else ""))
 

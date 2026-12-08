@@ -8,7 +8,7 @@ import time
 import pytest
 import torch
 
-from prism.agent.frontier import Board, investigate, parse_parts
+from prism.agent.frontier import trace_text, Board, investigate, parse_parts
 from prism.stream import StreamedModel
 from test_stream import _save
 
@@ -102,7 +102,8 @@ def test_stored_frontier_runs():
             assert (leaves, arrives) == (t["leaves_after"], t["arrives_by"])
             assert abs(t["metric_clean"] - t["metric_donor"]) > 0.5
         facts = [f for f in r["board"]["facts"] if f["id"] not in ("origin", "goal")]
-        assert len([f for f in facts if "[measured by intervention]" in f["text"]]) == len(r["tests"])
+        assert len([f for f in facts if "off at the answer position" in f["text"]]) == len(r["tests"])
+        assert [f["text"] for f in facts if "Traced against" in f["text"]] == [trace_text(t) for t in r.get("traces", []) if "grid" in t]
         assert f"{sum(t['verdict'] == 'confirmed' for t in r['tests'])} confirmed" in r["summary"]
 
 
