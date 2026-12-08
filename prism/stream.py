@@ -374,11 +374,16 @@ class StreamedModel:
         x = args[0]
         H = getattr(self.cfg, "num_attention_heads"); hd = x.shape[-1] // H
         off = [k[2] for k in self.ko if k[0] == "head" and k[1] == L]
-        if off:
+        put = [(k[2], k[3]) for k in self.ko if k[0] == "headpatch" and k[1] == L]     # head input replaced (donor's)
+        if off or put:
             x = x.clone()
             for h in off:
                 x[..., -1, h * hd:(h + 1) * hd] = 0
+            for h, v in put:
+                x[..., -1, h * hd:(h + 1) * hd] = v.to(x.dtype)
+            off = off or put
         xl = x.reshape(-1, x.shape[-1])[-1].float()
+        self.rec.setdefault("head_in", {})[L] = xl.clone()
         W = o.weight.float()
         self.rec["heads"][L] = torch.stack([W[:, h * hd:(h + 1) * hd] @ xl[h * hd:(h + 1) * hd] for h in range(H)])
         return (x,) + tuple(args[1:]) if off else None
@@ -390,6 +395,8 @@ class StreamedModel:
             out = (h,) + tuple(out[1:]) if isinstance(out, tuple) else h
         if self.rec is not None:
             self.rec[kind][L] = _lastrow(h).detach().float().clone()
+            if kind == "attn" and isinstance(out, tuple) and len(out) > 1 and torch.is_tensor(out[1]) and out[1].dim() == 4:
+                self.rec.setdefault("attnw", {})[L] = out[1][0, :, -1, :].detach().float().clone()   # [heads, keys]
         return out
 
     def _experts(self, L, mod, mname, orig, hidden, idx=None, w=None, *rest, **kw):
@@ -563,6 +570,20 @@ class StreamedModel:
     def credit(self, rec: dict, a: int, b: int) -> dict:
         """Exact split of logit(a) - logit(b) over the parts that write the last position's residual stream, with the
         final norm's scale held at this run's value (RMSNorm: gamma * x / rms(x); for LayerNorm the mean is removed)."""
+        proj = self.projector(rec, a, b)
+        parts = dict(embed=proj(rec["embed"]))
+        for L in range(self.n_layers):
+            if L in rec["attn"]:
+                parts[f"attn {L}"] = proj(rec["attn"][L])
+            if L in rec["mlp"]:
+                parts[f"mlp {L}"] = proj(rec["mlp"][L])
+        experts = {f"expert {L}.{p['expert']}": proj(p["vec"]) for L, ps in rec["experts"].items() for p in ps}
+        heads = {f"head {L}.{h}": proj(v) for L, hs in rec.get("heads", {}).items() for h, v in enumerate(hs)}
+        gap = float(rec["logits"][a] - rec["logits"][b])
+        return dict(gap=gap, parts=parts, experts=experts, heads=heads, sum=sum(parts.values()), bias=gap - sum(parts.values()))
+
+    def projector(self, rec: dict, a: int, b: int):
+        """v -> its share of logit(a) - logit(b) when written to the last position, the final norm's scale frozen at rec's."""
         n = self.base.norm
         x = rec["resid"][self.n_layers - 1]
         g = n.weight.float() if getattr(n, "weight", None) is not None and not n.weight.is_meta else torch.ones_like(x)
@@ -577,16 +598,7 @@ class StreamedModel:
             off = float(getattr(n, "offset", 0.0) or 0.0)                 # (1 + w) norms keep their offset in the weight here
             rms = x.pow(2).mean().add(eps).sqrt()
             proj = lambda v: float((v * (g + off) / rms) @ u)
-        parts = dict(embed=proj(rec["embed"]))
-        for L in range(self.n_layers):
-            if L in rec["attn"]:
-                parts[f"attn {L}"] = proj(rec["attn"][L])
-            if L in rec["mlp"]:
-                parts[f"mlp {L}"] = proj(rec["mlp"][L])
-        experts = {f"expert {L}.{p['expert']}": proj(p["vec"]) for L, ps in rec["experts"].items() for p in ps}
-        heads = {f"head {L}.{h}": proj(v) for L, hs in rec.get("heads", {}).items() for h, v in enumerate(hs)}
-        gap = float(rec["logits"][a] - rec["logits"][b])
-        return dict(gap=gap, parts=parts, experts=experts, heads=heads, sum=sum(parts.values()), bias=gap - sum(parts.values()))
+        return proj
 
     def lens(self, rec: dict, a: int, b: int) -> list:
         """Logit lens at the last position: the final norm and unembedding applied after each layer."""

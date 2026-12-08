@@ -8,7 +8,7 @@ import time
 import pytest
 import torch
 
-from prism.agent.frontier import trace_text, Board, investigate, parse_parts
+from prism.agent.frontier import head_paths_text, trace_text, Board, investigate, parse_parts
 from prism.stream import StreamedModel
 from test_stream import _save
 
@@ -101,6 +101,12 @@ def test_stored_frontier_runs():
             arrives = next((L[i] for i in range(len(L)) if all(v >= 0.5 for v in last[i:])), None)
             assert (leaves, arrives) == (t["leaves_after"], t["arrives_by"])
             assert abs(t["metric_clean"] - t["metric_donor"]) > 0.5
+        hp = r.get("head_paths")
+        if hp and "tests" in hp:                                 # head paths: verdicts and text follow from the numbers
+            span = hp["metric_clean"] - hp["metric_donor"]
+            for t in hp["tests"]:
+                assert t["verdict"] == verdict(-t["predicted"] * span, -t["measured"] * span, span)
+            assert [f["text"] for f in r["board"]["facts"] if f["text"].startswith("[measured by intervention] Head paths")] == [head_paths_text(hp)]
         facts = [f for f in r["board"]["facts"] if f["id"] not in ("origin", "goal")]
         assert len([f for f in facts if "off at the answer position" in f["text"]]) == len(r["tests"])
         assert [f["text"] for f in facts if "Traced against" in f["text"]] == [trace_text(t) for t in r.get("traces", []) if "grid" in t]

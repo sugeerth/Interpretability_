@@ -130,3 +130,32 @@ def test_heads_split_and_switch_off(tmp_path, kind):
     L = sm.n_layers - 1
     ko = sm.last([("head", L, 2)])
     assert (ko["attn"][L] - (rec["attn"][L] - rec["heads"][L][2])).abs().max() < 1e-4
+
+
+@pytest.mark.parametrize("kind", ["qwen3_moe", "gpt_oss"])
+def test_head_patch_and_attention_match_in_memory(tmp_path, kind):
+    """Swapping one head's input to the output projection at the last position for a donor's equals doing the same
+    inside the library's forward; the recorded attention row equals the library's own attention weights."""
+    ref = _save(tmp_path, kind, False)
+    clean, donor = [5, 17, 3, 44, 9, 61, 2, 30], [5, 17, 3, 44, 70, 61, 2, 30]
+    sm = StreamedModel(str(tmp_path), say=lambda *_: None)
+    sm.prepare(donor); rd = sm.clean_rec
+    sm.prepare(clean); rc = sm.clean_rec
+    H = sm.cfg.num_attention_heads; L, h = sm.n_layers - 1, 1
+    hd = rd["head_in"][L].shape[-1] // H
+    v = rd["head_in"][L][h * hd:(h + 1) * hd]
+    got = sm.last([("headpatch", L, h, v)])["logits"]
+    def pre(m, args):
+        x = args[0].clone(); x[0, -1, h * hd:(h + 1) * hd] = v
+        return (x,)
+    hk = ref.model.layers[L].self_attn.o_proj.register_forward_pre_hook(pre)
+    with torch.no_grad():
+        want = ref(torch.tensor([clean])).logits[0, -1]
+    hk.remove()
+    assert (got - want).abs().max() < 1e-4
+    with torch.no_grad():
+        att = ref(torch.tensor([clean]), output_attentions=True).attentions
+    for l in range(sm.n_layers):
+        w = att[l][0, :, -1, :]
+        if rc["attnw"][l].shape[-1] == w.shape[-1]:
+            assert (rc["attnw"][l] - w).abs().max() < 1e-5

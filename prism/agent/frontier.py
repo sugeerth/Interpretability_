@@ -151,6 +151,7 @@ class Instrument:
             return dict(error=f"the donor has {len(ids)} tokens, this prompt {len(self.ids)}; they must match")
         sm.prepare(ids)
         d = sm.state(); dl = sm.clean_logits
+        self.donor = dict(src=donor, ids=ids, state=d, rec=sm.clean_rec)
         sm.use(self.state)
         a, b = self.a, int(dl.argmax())                         # this prompt's answer against the donor's
         m = lambda lg: float(lg[a] - lg[b])
@@ -172,6 +173,67 @@ class Instrument:
                     layers=layers, grid=grid, leaves_after=leaves, arrives_by=arrives, runs=len(layers) * (T - first),
                     seconds=round(time.time() - t0, 1))
 
+
+    def head_paths(self, donor, k: int = 4, layers: Optional[list] = None) -> dict:
+        """Which heads carry the difference between this prompt and a donor to the answer position. Each head's write at
+        the last position is credited with the share of the way to the donor's answer that swapping in the donor's write
+        would move the gap directly (final norm frozen); the heads credited most are then patched for real: the head's
+        input to the output projection at the last position is replaced with the donor's, and the model re-runs from
+        there. Also records where each head looks: its attention from the last position to the first differing token."""
+        t0 = time.time(); sm = self.sm
+        if isinstance(donor, str) and re.fullmatch(r"\[[\d, ]+\]", donor.strip()):
+            donor = json.loads(donor)
+        if getattr(self, "donor", None) is None or self.donor["src"] != donor:
+            ids = sm.encode(donor) if isinstance(donor, str) else list(donor)
+            if len(ids) != len(self.ids):
+                return dict(error=f"the donor has {len(ids)} tokens, this prompt {len(self.ids)}; they must match")
+            sm.prepare(ids)
+            self.donor = dict(src=donor, ids=ids, state=sm.state(), rec=sm.clean_rec)
+            sm.use(self.state)
+        rd, ids = self.donor["rec"], self.donor["ids"]
+        a, b = self.a, int(rd["logits"].argmax())
+        m = lambda lg: float(lg[a] - lg[b])
+        mc, md = m(self.rec["logits"]), m(rd["logits"]); span = mc - md
+        if a == b:
+            return dict(error="the donor's answer is this prompt's answer; nothing to carry")
+        proj = sm.projector(self.rec, a, b)
+        city = next(i for i, (x, y) in enumerate(zip(self.ids, ids)) if x != y)
+        H = sm.cfg.num_attention_heads
+        Ls = sorted(L for L in self.rec["heads"] if layers is None or L in layers)
+        pred, att, att_d = [], [], []
+        for L in Ls:
+            pred.append([round(-proj(rd["heads"][L][h] - self.rec["heads"][L][h]) / span, 4) for h in range(H)])
+            w, wd = self.rec.get("attnw", {}).get(L), rd.get("attnw", {}).get(L)
+            att.append([round(float(w[h, city]), 3) for h in range(H)] if w is not None and w.shape[-1] == len(self.ids) else None)
+            att_d.append([round(float(wd[h, city]), 3) for h in range(H)] if wd is not None and wd.shape[-1] == len(ids) else None)
+        ranked = sorted(((pred[i][h], Ls[i], h) for i in range(len(Ls)) for h in range(H)), reverse=True)[:k]
+        hd = rd["head_in"][Ls[0]].shape[-1] // H
+        patch = lambda L, h: ("headpatch", L, h, rd["head_in"][L][h * hd:(h + 1) * hd])
+        tests = []
+        for group in [[(L, h)] for _, L, h in ranked] + [[(L, h) for _, L, h in ranked]]:
+            lg = sm.last([patch(L, h) for L, h in group])["logits"]
+            p_ = sum(pred[Ls.index(L)][h] for L, h in group)
+            got = (mc - m(lg)) / span
+            tests.append(dict(heads=[f"head {L}.{h}" for L, h in group], predicted=round(p_, 4), measured=round(got, 4),
+                              verdict=verdict(-p_ * span, -got * span, span),
+                              att_city=[att[Ls.index(L)][h] if att[Ls.index(L)] else None for L, h in group],
+                              top_after=self.top(lg, 3)))
+        return dict(donor=donor, donor_answer=self.tok(b), answer=self.tok(a), metric_clean=round(mc, 4), metric_donor=round(md, 4),
+                    city=city, city_token=self.tok(self.ids[city]), layers=Ls, predicted=pred, att_city=att, att_city_donor=att_d,
+                    tests=tests, seconds=round(time.time() - t0, 1))
+
+
+def head_paths_text(r: dict) -> str:
+    if "error" in r:
+        return f"[not run] {r['error']}."
+    parts = []
+    for t in r["tests"]:
+        att = ", ".join(f"{x:.2f}" for x in t["att_city"] if x is not None)
+        parts.append(f"{' + '.join(t['heads'])}: {t['measured']:.2f} of the way to the donor's answer (credited {t['predicted']:.2f}; {t['verdict']}"
+                     + (f"; attention to {r['city_token']!r} {att}" if att and len(t['heads']) == 1 else "") + ")")
+    return (f"[measured by intervention] Head paths against the donor {r['donor']!r}: each head's output at the answer position swapped for the "
+            f"donor's, the model re-run from there. Gap {r['answer']!r} over {r['donor_answer']!r}: {r['metric_clean']:.2f} here, "
+            f"{r['metric_donor']:.2f} in the donor. " + "; ".join(parts) + ".")
 
 def trace_text(t: dict) -> str:
     if "error" in t:
