@@ -141,7 +141,7 @@ else:
 if not a.site and (dist / "frontier.html").exists():
     # The frontier page as its own artifact: its stored runs inlined.
     fp = (dist / "frontier.html").read_text()
-    fdata = {n: json.loads((dist / "bundles" / f"{n}.json").read_text()) for n in ["frontier_gptoss120b_paris", "frontier_gptoss120b_cairn"] if (dist / "bundles" / f"{n}.json").exists()}
+    fdata = {n: json.loads((dist / "bundles" / f"{n}.json").read_text()) for n in ["frontier_gptoss120b_trace", "frontier_gptoss20b_trace", "frontier_qwen3_30b_trace", "frontier_gptoss120b_paris", "frontier_gptoss120b_cairn", "frontier_gptoss20b_cairn"] if (dist / "bundles" / f"{n}.json").exists()}
     inner = fp[fp.index("<title>"):fp.index("</body>")]
     inner = re.sub(r'<meta charset[^>]*>\s*|<meta name="viewport"[^>]*>\s*|<meta name="claude:viewport-fit-sides"[^>]*>\s*|</head>\s*<body>\s*', "", inner)
     inner = inner.replace("<script>\n{", "<script>window.PRISM_DATA = " + json.dumps(fdata, separators=(",", ":")).replace("</", "<\\/") + ";</script>\n<script>\n{", 1)
