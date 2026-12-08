@@ -3,6 +3,32 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-08 — where the city travels in gpt-oss: causal traces at 120B and 20B
+
+The frontier investigator can now patch: the residual stream entering layer L at one position is replaced with the
+same stream from a donor prompt, and only positions from there on are re-run (`StreamedModel.patched`, tested equal
+to a hook inside the library's own forward on three architectures). Attention heads get their own exact credits (the
+o_proj input split by head) and switch-offs. With a donor the rule planner first traces, then switches off the
+largest heads in the layers where the trace shows the information moving. The trace's summary sentence is
+regenerated from its stored grid in the tests.
+
+Prompt "The currency of the country whose capital is Tokyo is the", ' yen' over ' dollar'; donor: the same with
+Paris (answer ' Euro'). Restored fraction = how much of the gap ' yen' over ' Euro' moves to the donor's value.
+
+- openai/gpt-oss-120b (36 layers; `web/bundles/frontier_gptoss120b_trace.json`; 26 GB fetched, 37 min). The
+  ' Tokyo' position carries the answer through layer 20 (1.07) and not from layer 22 on (0.20); the last position
+  carries at least half from layer 24 on (0.97 at layer 35). Head 21.52, in that hand-off window, switched off alone:
+  -1.04 (credited -0.58), more than all of attention 21 (-0.67). Of 9 switch-offs: 5 confirmed, 3 weaker, 1
+  refuted (expert 29.79: +0.09 against -0.88 credited).
+- openai/gpt-oss-20b (24 layers; `web/bundles/frontier_gptoss20b_trace.json`; 12 GB fetched, 21 min). The hand-off
+  is between layers 18 (' Tokyo' 0.54) and 20 (0.21; last position 0.66, 0.89 at layer 23). Gap ' yen' over
+  ' dollar' 8.54. Expert 21.29 off: -2.27 (credited -3.58); mlp 21 -2.33; attention 21 -1.32 (credited -1.66). Head
+  21.52 off: -0.83 against -1.67 credited (weaker); heads 21.53 and 22.14 had no effect. 4 confirmed, 4 weaker, 1
+  refuted.
+- Observation, not tested: the largest credited head in both models is the same index, 21.52, though layer 21 is at
+  58% depth in the 120B model and 88% in the 20B one. Not done: Qwen3-30B-A3B (its fetch is about 3x larger per
+  layer on this CPU), and the head's attention pattern.
+
 ## 2026-12-07 — a 120B model run on four CPUs, and its answer tested part by part
 
 Prism can now run a model far larger than the machine and switch its parts off while it runs. `prism/stream.py`
