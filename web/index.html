@@ -98,7 +98,7 @@ button.ghost{background:transparent;color:var(--accent)} button:disabled{opacity
 .feat .expl{grid-column:1/-1;color:var(--ink)} .feat .meta{color:var(--muted);font:11.5px var(--font-mono)}
 .feat a{color:var(--accent)} .feat .pill{align-self:start} .feats{display:flex;flex-direction:column;gap:6px}
 .pill{font:500 11px var(--font-mono);padding:1px 7px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
-.pill.high{color:var(--good);border-color:var(--good)} .pill.medium{color:var(--warn);border-color:var(--warn)} .pill.low{color:var(--muted)}
+.pill.high{color:var(--good);border-color:var(--good)} .pill.refuted{color:var(--neg);border-color:var(--neg)} .pill.medium{color:var(--warn);border-color:var(--warn)} .pill.low{color:var(--muted)}
 table{border-collapse:collapse;width:100%;font-size:12.5px} th{font-weight:500;color:var(--muted);text-align:left;font-size:11.5px}
 th,td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top} td.num,th.num{text-align:right}
 .finding{display:flex;flex-direction:column;gap:2px;padding:8px 0;border-bottom:1px solid var(--line)} .finding:last-child{border:0}
@@ -1010,10 +1010,56 @@ function analystPanel(b) {
         A.findings.filter(f => f.step <= n).map(f => el("div", { class: "dd enter", style: "padding:9px 10px" }, el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:baseline" }, el("span", { class: "pill " + (col[f.status] || "low") }, f.status), el("b", { style: "flex:1 1 220px;min-width:0" }, f.claim)), el("div", { class: "sub", style: "margin-top:4px" }, f.evidence))),
         el("div", { class: "note" }, A.gate.note))));
 }
+/* ---------------------------------------------------------------- frontier */
+/* Models larger than the machine, run by `prism frontier` (weights streamed layer by layer). Every number shown is
+   stored in web/bundles/frontier_*.json; credited = a share of the exact split, measured = the part switched off. */
+const FRONTIER = [["frontier_gptoss120b_trace", "gpt-oss-120b · Tokyo → yen"], ["frontier_gptoss20b_trace", "gpt-oss-20b · Tokyo → yen"],
+  ["frontier_gptoss120b_paris", "gpt-oss-120b · Paris"], ["frontier_gptoss120b_cairn", "gpt-oss-120b · Claude on Cairn"]];
+const VPILL = { "confirmed": "high", "weaker than predicted": "medium", "refuted": "refuted" };
+function frontierPanel() {
+  const id = S.frontierId || FRONTIER[0][0], r = S.cache[id];
+  if (!r && !S.frontierErr) loadBundle(id).then(render).catch(e => { S.frontierErr = e.message; render(); });
+  const chips = el("div", { style: "display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px" }, FRONTIER.map(([k, t]) =>
+    el("button", { type: "button", class: k === id ? "" : "ghost", style: "padding:3px 10px;font-size:12px", "aria-pressed": String(k === id), onclick: () => { S.frontierId = k; S.frontierErr = null; render(); } }, t)));
+  const sub = "Open-weights models larger than this machine, run on CPU by streaming each layer's weights as it runs. The answer's logit gap is split exactly over every part (credited); each credited part is then switched off at the answer position (measured).";
+  if (!r) return panel("Frontier models, tested part by part", sub, chips, el("div", { class: S.frontierErr ? "err" : "note" }, S.frontierErr ? "Could not load: " + S.frontierErr : "Loading the stored run…"));
+  const b = r.baseline, cnt = { "confirmed": 0, "weaker than predicted": 0, "refuted": 0 }; r.tests.forEach(t => cnt[t.verdict]++);
+  const head = el("p", { style: "margin:0 0 8px;font-size:13px;max-width:90ch" },
+    el("b", {}, r.model), ` · “${b.prompt}” → “${show(String(b.target).trim())}” over “${show(String(b.contrast).trim())}”, gap ${b.gap.toFixed(2)} (split adds up to ${b.split_error.toExponential(1)}). `,
+    `${r.fetched_gb} GB of weights fetched, ${Math.round(r.seconds / 60)} min on CPU. Of ${r.tests.length} switch-offs: `,
+    el("span", { class: "pill high" }, cnt.confirmed + " confirmed"), " ", el("span", { class: "pill medium" }, cnt["weaker than predicted"] + " weaker"), " ", el("span", { class: "pill refuted" }, cnt.refuted + " refuted"));
+  const kids = [chips, head];
+  const t = (r.traces || [])[0];
+  if (t && t.grid) {
+    const cells = t.grid.map(row => el("tr", {}, el("th", { class: "mono", style: "white-space:nowrap" }, "“" + show(String(row.token).trim()) + "”"),
+      row.restored.map((v, j) => el("td", { class: "num mono", title: `entering layer ${t.layers[j]} at “${row.token.trim()}”: ${Math.round(v * 100)}% of the way to “${t.donor_answer.trim()}”`,
+        style: `background:${tint(v, 1)};color:${ink(v, 1)};padding:3px 4px;font-size:11px;text-align:center` }, Math.round(v * 100)))));
+    kids.push(el("h3", { style: "font-size:13px;margin:12px 0 4px" }, `Where “${show(String(b.tokens[t.grid[0].pos]).trim())}” travels: the donor “${t.donor}” swapped in at one word and one depth`),
+      el("div", { class: "scroll" }, el("table", { style: "width:auto" }, el("thead", {}, el("tr", {}, el("th", {}, "layer →"), t.layers.map(L => el("th", { class: "num" }, L)))), el("tbody", {}, cells))),
+      el("p", { class: "note", style: "margin:6px 0 0" }, `Cell: % of the way from “${t.answer.trim()}” to “${t.donor_answer.trim()}” when the residual stream entering that layer at that word is replaced with the donor's (measured). The city's own word stops mattering from layer ${t.leaves_after}; the answer position holds at least half from layer ${t.arrives_by}.`));
+  }
+  const hp = r.head_paths;
+  if (hp && hp.tests) kids.push(el("h3", { style: "font-size:13px;margin:14px 0 4px" }, `Which heads carry it: each head's output at the answer position swapped for the donor's`),
+    el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["Heads", `Attention to “${hp.city_token.trim()}”`, "Credited (direct)", "Measured", "Verdict"].map((h, i) => el("th", { class: i && i < 4 ? "num" : "" }, h)))),
+      el("tbody", {}, hp.tests.map(x => el("tr", {}, el("td", { class: "mono", title: x.heads.join(" + ") }, x.heads.length > 2 ? `these ${x.heads.length} heads together` : x.heads.join(" + ")), el("td", { class: "num" }, x.heads.length === 1 && x.att_city[0] !== null ? Math.round(x.att_city[0] * 100) + "%" : "–"),
+        el("td", { class: "num" }, Math.round(x.predicted * 100) + "%"), el("td", { class: "num" }, el("b", {}, Math.round(x.measured * 100) + "%")), el("td", {}, el("span", { class: "pill " + VPILL[x.verdict] }, x.verdict.replace("than predicted", "than credited")))))))),
+    el("p", { class: "note", style: "margin:6px 0 0" }, (() => { const H = hp.layers.length * hp.predicted[0].length, look = hp.att_city.flat().filter(a => a !== null && a >= 0.5).length;
+      return `% = share of the way to “${hp.donor_answer.trim()}”. ${look} of ${H} heads put at least half their attention on “${hp.city_token.trim()}”; looking is not carrying: the direct credit misses what a head does through later layers, so the heads credited most are swapped for real.`; })()));
+  kids.push(el("h3", { style: "font-size:13px;margin:14px 0 4px" }, "Every credited part, switched off"),
+    el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["Switched off", "Credited change", "Measured change", "Final norm only", "Verdict"].map((h, i) => el("th", { class: i && i < 4 ? "num" : "" }, h)))),
+      el("tbody", {}, r.tests.map(x => el("tr", {}, el("td", { class: "mono", title: x.parts.join(" + ") }, x.parts.length > 2 ? `${x.parts.length} largest together` : x.parts.join(" + ")), el("td", { class: "num" }, fmt(x.predicted)), el("td", { class: "num" }, el("b", {}, fmt(x.measured))), el("td", { class: "num" }, fmt(x.live_norm_only)),
+        el("td", {}, el("span", { class: "pill " + VPILL[x.verdict] }, x.verdict.replace("than predicted", "than credited")))))))),
+    el("p", { class: "note", style: "margin:6px 0 0" }, "Change in the gap when the part is zeroed at the answer position. Final norm only: the same change with the later layers held fixed, so the difference from measured is the rest of the network compensating."),
+    el("p", { style: "margin:10px 0 0;font-size:12.5px" }, el("a", { href: "frontier.html" }, "Open the full frontier lab"), " · ", el("a", { href: "https://sugeerth.github.io/blog/where-tokyo-goes/" }, "Write-up: Many Heads Look at Tokyo. One Carries a Third."),
+      " · Run your own: ", el("span", { class: "mono" }, `prism frontier ${r.model} "<prompt>" --donor "<same prompt, one word changed>"`)));
+  return panel("Frontier models, tested part by part", sub, ...kids);
+}
+
 function viewAgent(b) {
   const a = S.agent || b.agent || { findings: [], steps: [], report: "" };
   const llm = S.health && S.health.llm_agent;
   return el("div", { class: "grid" },
+    frontierPanel(),
     analystPanel(b),
     panel("Investigation agent", llm ? "Claude plans the experiments: it runs the sweep, forms a hypothesis, and tests it with ablation and steering before reporting."
       : "Without an Anthropic API key the agent runs a fixed protocol: sweep, then ablate and amplify the top feature in each layer. With a key, Claude chooses the experiments.",

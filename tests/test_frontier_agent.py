@@ -135,3 +135,12 @@ def test_trace_and_heads_in_memory(tmp_path):
     lg = sm.patched(allp)
     assert (lg - d["clean_logits"]).abs().max() < 1e-4
     assert any(x["parts"][0].startswith("head") for x in r["tests"])
+    # the head-path test runs off the trace, and its measured share equals swapping that head's input by hand
+    hp = r["head_paths"]
+    assert [f["text"] for f in r["board"]["facts"] if f["text"].startswith("[measured by intervention] Head paths")] == [head_paths_text(hp)]
+    t1 = next(x for x in hp["tests"] if len(x["heads"]) == 1)
+    Lh, hh = map(int, t1["heads"][0].split()[1].split("."))
+    sm.prepare(donor); rd = sm.clean_rec; sm.use(inst_state)
+    H = sm.cfg.num_attention_heads; hd = rd["head_in"][Lh].shape[-1] // H
+    lg = sm.last([("headpatch", Lh, hh, rd["head_in"][Lh][hh * hd:(hh + 1) * hd])])["logits"]
+    assert abs((hp["metric_clean"] - float(lg[a] - lg[bd])) / (hp["metric_clean"] - hp["metric_donor"]) - t1["measured"]) < 1e-3

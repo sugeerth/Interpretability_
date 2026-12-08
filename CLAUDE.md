@@ -18,7 +18,7 @@ Prism ships a Model Context Protocol server, so you can call its measurements di
   ```
 
 Tools: `prism_check` (run first on any new model), `prism_health`, `prism_sweep`, `prism_analyst`,
-`prism_tool_calls`, `prism_experts` (mixture-of-experts models), `prism_frontier` (models larger than memory: weights streamed layer by layer, parts switched off), `prism_scan`. Each returns a compact JSON summary; pass `out` to write the full result to a file.
+`prism_tool_calls`, `prism_experts` (mixture-of-experts models), `prism_frontier` (models larger than memory: weights streamed layer by layer, parts switched off; with `donor`, a causal trace and head swaps), `prism_scan`. Each returns a compact JSON summary; pass `out` to write the full result to a file.
 
 Rules of thumb:
 

@@ -445,7 +445,7 @@ def investigate(sm, prompt: str, target=None, contrast=None, budget: int = 10, b
     say("baseline:", baseline_text(base, card))
     results, tested, n = [], set(), 0
 
-    traces = []
+    traces, head_paths = [], []
 
     def run_intent(i):
         nonlocal n
@@ -478,6 +478,10 @@ def investigate(sm, prompt: str, target=None, contrast=None, budget: int = 10, b
             run_intent(board.open_intents()[0])
             t = traces[-1]
             if "error" not in t:
+                hp = inst.head_paths(donor, k=4)                  # which heads carry the difference to the answer
+                head_paths.append(hp)
+                say(head_paths_text(hp))
+                board.add_fact(head_paths_text(hp), data=None, label="head paths", src=(f_base,))
                 lo = t["leaves_after"] if t["leaves_after"] is not None else 0
                 hi = t["arrives_by"] if t["arrives_by"] is not None else sm.n_layers
                 window = [k for k in base["head_credits"] if lo - 2 <= int(k.split()[1].split(".")[0]) <= hi + 2][:3] or list(base["head_credits"])[:3]
@@ -509,6 +513,7 @@ def investigate(sm, prompt: str, target=None, contrast=None, budget: int = 10, b
                 continue
             run_intent(todo[0]); idle = time.time()
     out = dict(kind="frontier_investigation", model=sm.repo, card=card, reasoner=reasoner, baseline=base, tests=results, traces=traces,
+               **({"head_paths": head_paths[0]} if head_paths else {}),
                board=board.export(), summary=summary(base, results), seconds=round(time.time() - t0),
                fetched_gb=round(sm.src.bytes_read / 1e9, 2), fetch_seconds=round(sm.fetch_seconds))
     return out
