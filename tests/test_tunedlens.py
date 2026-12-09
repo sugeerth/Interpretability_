@@ -35,3 +35,19 @@ def test_example_readout_matches_logit_lens(model):
     assert r["logit"]["metric"] == r["tuned"]["metric"]
     assert all(abs(a - row[-1]) < 2e-3 for a, row in zip(r["logit"]["metric"], ll["grid"]))
     assert r["logit"]["rank"] == ll["target_rank"][:model.n_layers]
+
+
+def test_stored_tuned_lens_bundle_is_consistent():
+    import json
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1] / "web" / "bundles"
+    b = json.loads((root / "tuned_lens.json").read_text())
+    assert b["kind"] == "tuned_lens" and len(b["models"]) >= 10
+    for m in b["models"]:
+        g, L = m["text"], m["layers"]
+        assert all(len(g[k]) == L for k in ("kl_logit", "kl_tuned", "top1_logit", "top1_tuned"))
+        assert all(v >= 0 for v in g["kl_logit"] + g["kl_tuned"]) and all(0 <= v <= 1 for v in g["top1_tuned"])
+        for e in m["examples"]:
+            assert len(e["patching_last"]) == len(e["logit"]["metric"]) == len(e["tuned"]["metric"]) == L
+            r = T._pearson(e["patching_last"], e["logit"]["metric"])
+            assert r is None or abs(r - e["logit"]["tracks_patching"]) < 2e-3
