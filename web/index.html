@@ -29,10 +29,22 @@ h2{font:600 14px/1.3 var(--font-display);margin:0;text-wrap:balance}
 .sub{color:var(--muted);font-size:12.5px;margin:2px 0 0;max-width:70ch}
 .status{font:500 12px var(--font-mono);color:var(--muted);display:flex;gap:8px;align-items:center}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--warn)} .dot.live{background:var(--good)}
-nav{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
-nav a{padding:8px 12px;color:var(--muted);text-decoration:none;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
-nav a[aria-current="true"]{color:var(--ink);border-color:var(--accent)}
-nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav{display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line);padding-bottom:0;position:relative}
+.navg{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.navg a{padding:6px 13px;border-radius:99px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font:600 13px var(--font-display);display:inline-flex;gap:7px;align-items:baseline;background:var(--panel)}
+.navg a small{font:500 11px var(--font-mono);color:var(--muted)}
+.navg a[aria-current="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)} .navg a[aria-current="true"] small{color:inherit;opacity:.7}
+.navg .pages{margin-left:auto;display:flex;gap:4px 12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)} .navg .pages a{border:0;padding:0;background:none;font:500 12.5px var(--font-body);color:var(--accent);text-decoration:underline;text-underline-offset:3px}
+.navt{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin}
+.navt a{padding:8px 12px;color:var(--muted);text-decoration:none;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.navt a[aria-current="true"]{color:var(--ink);border-color:var(--accent)}
+.navt .gdesc{align-self:center;margin-left:auto;padding-left:12px;font-size:12px;color:var(--muted);white-space:nowrap}
+@media (max-width:760px){.navt .gdesc{display:none}.navg .pages{margin-left:0;width:100%}}
+h1 .word{background:linear-gradient(92deg,var(--r1),var(--r3) 35%,var(--r4) 65%,var(--r2));-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-.02em}
+.spectrum{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--r1),var(--r3),var(--r4),var(--r2));opacity:.85;margin:-4px 0 2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--cell)} .kpi b{display:block;font:600 24px/1.1 var(--font-display);letter-spacing:-.01em} .kpi span{font-size:12px;color:var(--muted)}
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mainstack{display:flex;flex-direction:column;gap:16px;min-width:0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0;display:flex;flex-direction:column;gap:10px}
 .phead{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:space-between;align-items:flex-start}
@@ -115,12 +127,11 @@ svg text{font-family:var(--font-mono);fill:var(--ink)} svg .mut{fill:var(--muted
 
 <div class="wrap">
   <header>
-    <h1>Prism <small>see inside a language model: input → heads and neurons → features → output</small></h1>
+    <h1><span class="word">Prism</span> <small>see inside a language model: input → heads and neurons → features → output</small></h1>
     <div class="status"><span class="dot" id="dot"></span><span id="mode">loading…</span></div>
   </header>
-  <nav id="nav">
-    <a href="#map">Map</a><a href="#views">Views</a><a href="#trace">Trace</a><a href="#attribution">Attribution</a><a href="#circuit">Circuit</a><a href="#compare">Compare</a><a href="#health">Health</a><a href="#models">Models</a><a href="#atlas">Atlas</a><a href="#concepts">Concepts</a><a href="#training">Training diff</a><a href="#blackbox">Black-box</a><a href="#tools">Agent trace</a><a href="#agentmap">Agent map</a><a href="#council">Council</a><a href="#study">Study</a><a href="#experts">Experts</a><a href="#newest">Newest</a><a href="#agent">Investigator</a>
-  </nav>
+  <div class="spectrum" aria-hidden="true"></div>
+  <nav id="nav" aria-label="Sections"><div class="navg" id="navg"></div><div class="navt" id="navt"></div></nav>
 
   <main class="mainstack">
   <section class="panel" id="runpanel" aria-label="Prompt">
@@ -1028,7 +1039,15 @@ function frontierPanel() {
     el("b", {}, r.model), ` · “${b.prompt}” → “${show(String(b.target).trim())}” over “${show(String(b.contrast).trim())}”, gap ${b.gap.toFixed(2)} (split adds up to ${b.split_error.toExponential(1)}). `,
     `${r.fetched_gb} GB of weights fetched, ${Math.round(r.seconds / 60)} min on CPU. Of ${r.tests.length} switch-offs: `,
     el("span", { class: "pill high" }, cnt.confirmed + " confirmed"), " ", el("span", { class: "pill medium" }, cnt["weaker than predicted"] + " weaker"), " ", el("span", { class: "pill refuted" }, cnt.refuted + " refuted"));
-  const kids = [chips, head];
+  const ck = (r.card.match(/\(([\d.]+) GB\)/) || [])[1], params = (r.card.match(/([\d.]+)B parameters/) || [])[1];
+  const bestHead = r.head_paths && r.head_paths.tests ? r.head_paths.tests.filter(x => x.heads.length === 1).sort((x, y) => y.measured - x.measured)[0] : null;
+  const kpis = el("div", { class: "kpis" },
+    el("div", { class: "kpi" }, el("b", {}, (params ? params + "B" : r.model.split("/")[1])), el("span", {}, "parameters by the checkpoint headers, run on 4 CPUs with no GPU")),
+    el("div", { class: "kpi" }, el("b", {}, `${Math.round(r.fetched_gb)}${ck ? " / " + ck : ""} GB`), el("span", {}, "of weights fetched to answer and test it")),
+    el("div", { class: "kpi" }, el("b", {}, `${cnt.confirmed} / ${r.tests.length}`), el("span", {}, "credited parts confirmed when switched off")),
+    bestHead ? el("div", { class: "kpi" }, el("b", {}, Math.round(bestHead.measured * 100) + "%"), el("span", {}, `of the answer's move carried by ${bestHead.heads[0]} alone (measured)`))
+      : el("div", { class: "kpi" }, el("b", {}, Math.round(r.seconds / 60) + " min"), el("span", {}, "for the whole investigation")));
+  const kids = [chips, kpis, head];
   const t = (r.traces || [])[0];
   if (t && t.grid) {
     const cells = t.grid.map(row => el("tr", {}, el("th", { class: "mono", style: "white-space:nowrap" }, "“" + show(String(row.token).trim()) + "”"),
@@ -1059,7 +1078,6 @@ function viewAgent(b) {
   const a = S.agent || b.agent || { findings: [], steps: [], report: "" };
   const llm = S.health && S.health.llm_agent;
   return el("div", { class: "grid" },
-    frontierPanel(),
     analystPanel(b),
     panel("Investigation agent", llm ? "Claude plans the experiments: it runs the sweep, forms a hypothesis, and tests it with ablation and steering before reporting."
       : "Without an Anthropic API key the agent runs a fixed protocol: sweep, then ablate and amplify the top feature in each layer. With a key, Claude chooses the experiments.",
@@ -2550,14 +2568,29 @@ function checkpointPanel(A) {
         el("div", { class: "legend" }, el("span", { style: "color:var(--accent)" }, "● tool-trained"), el("span", {}, "● base")))));
 }
 
+/* ------------------------------------------------------------------ navigation: four groups, then their tabs */
+const NAV = [
+  ["One answer", "Explain a single prediction, part by part", [["map", "Map"], ["views", "Views"], ["trace", "Trace"], ["attribution", "Attribution"], ["circuit", "Circuit"], ["blackbox", "Black-box"]]],
+  ["Tested by agents", "Every claim switched off and measured", [["agent", "Investigator"], ["frontier", "Frontier"], ["council", "Council"], ["study", "Study"]]],
+  ["Across models", "The same probes over many models", [["compare", "Compare"], ["models", "Models"], ["atlas", "Atlas"], ["health", "Health"], ["experts", "Experts"], ["newest", "Newest"]]],
+  ["Agents & training", "Tool calls traced by layer; what training changed", [["tools", "Agent trace"], ["agentmap", "Agent map"], ["concepts", "Concepts"], ["training", "Training diff"]]]];
+const PAGES = [["journey.html", "Journey"], ["frontier.html", "Frontier lab"], ["tiny.html", "Tiny agent"], ["xray.html", "X-ray"]];
+function renderNav(r) {
+  const g = NAV.find(x => x[2].some(t => t[0] === r)) || NAV[0];
+  $("#navg").replaceChildren(...NAV.map(x => el("a", { href: "#" + x[2][0][0], "aria-current": String(x === g) }, x[0], el("small", {}, x[2].length))),
+    el("span", { class: "pages" }, "Pages:", ...PAGES.map(([h, t]) => el("a", { href: h }, t))));
+  $("#navt").replaceChildren(...g[2].map(([id, t]) => el("a", { href: "#" + id, "aria-current": String(id === r) }, t)), el("span", { class: "gdesc" }, g[1]));
+  const cur = $('#navt a[aria-current="true"]'), row = $("#navt");
+  if (cur && (cur.offsetLeft + cur.offsetWidth > row.scrollLeft + row.clientWidth || cur.offsetLeft < row.scrollLeft)) row.scrollLeft = cur.offsetLeft - 16;
+}
 function formReq() { return { prompt: $("#f-prompt").value, corrupt: $("#f-corrupt").value || null, target: $("#f-target").value || null, contrast: $("#f-contrast").value || null, model: $("#f-model").value || "gpt2" }; }
 function fillForm(b) { const r = b.request || {}; const ms = $("#f-model"); if (![...ms.options].some(o => o.value === b.model.name)) ms.append(el("option", { value: b.model.name }, b.model.name)); ms.value = b.model.name; $("#f-prompt").value = b.prompt; $("#f-corrupt").value = b.corrupt_prompt || ""; const j = v => Array.isArray(v) ? v.join("|") : v; $("#f-target").value = j(r.target) || b.predictions.target.token; $("#f-contrast").value = j(r.contrast) || (b.predictions.contrast ? b.predictions.contrast.token : ""); }
-function route() { const h = location.hash.slice(1); return ["map", "views", "trace", "attribution", "circuit", "compare", "health", "models", "atlas", "concepts", "training", "blackbox", "tools", "council", "study", "experts", "newest", "agent", "agentmap"].includes(h) ? h : "map"; }
+function route() { const h = location.hash.slice(1); return NAV.some(g => g[2].some(t => t[0] === h)) ? h : "map"; }
 function render() {
   const r = route(), v = $("#view");
-  document.querySelectorAll("#nav a").forEach(a => a.setAttribute("aria-current", String(a.getAttribute("href") === "#" + r)));
+  renderNav(r);
   $("#runpanel").classList.toggle("compact", r === "map" && !S.live && !S.formOpen);
-  $("#runpanel").hidden = ["training", "atlas", "concepts", "compare", "tools", "models", "health", "study", "experts", "newest", "agentmap"].includes(r);
+  $("#runpanel").hidden = ["training", "atlas", "concepts", "compare", "tools", "models", "health", "study", "experts", "newest", "agentmap", "frontier"].includes(r);
   const keep = document.activeElement && document.activeElement.id, b = S.bundle;
   let node;
   if (r === "training") node = el("div", { class: "grid" }, S.tuning ? tuningPanel(S.tuning) : null, viewTraining(S.training));
@@ -2573,6 +2606,7 @@ function render() {
   else if (r === "tools") node = viewAgentTrace();
   else if (r === "agentmap") node = viewAgentMap();
   else if (r === "concepts") node = viewConcepts();
+  else if (r === "frontier") node = el("div", { class: "grid" }, frontierPanel());
   else if (!b) node = panel("Loading", S.error || "Fetching the example…");
   else node = { map: viewMap, trace: viewTrace, circuit: viewCircuit, blackbox: viewBlackbox, agent: viewAgent, views: viewViews }[r](b);
   v.replaceChildren(node);

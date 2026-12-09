@@ -16,6 +16,18 @@ On top of that sits an **investigation agent** that plans experiments, tests its
 ablation and steering, and writes a report; a **model-diffing** layer that follows a model through
 fine-tuning; and **black-box attribution** for models that are only reachable through an API.
 
+## Start here
+
+- **The app**: https://sugeerth.github.io/prism/ (static, precomputed) or `prism serve` (live). Four groups of tabs:
+  *One answer* (map, trace, attribution, circuit), *Tested by agents* (investigator, frontier, council, study),
+  *Across models* (compare, health, experts, newest) and *Agents & training* (tool calls traced by layer, training diffs).
+- **Frontier models on a CPU**: `prism frontier openai/gpt-oss-120b "<prompt>" --donor "<same prompt, one word changed>"`
+  streams a model larger than memory layer by layer, splits its answer exactly over every part, switches the credited
+  parts off, traces where the changed word travels, and swaps the heads that carry it. Stored run: 26 of 65 GB fetched,
+  5 of 9 credits confirmed, one head carrying 36% of the answer's move (`web/bundles/frontier_gptoss120b_trace.json`;
+  write-up: https://sugeerth.github.io/blog/where-tokyo-goes/).
+- **From Claude Code or Codex**: the MCP server (`prism mcp`) exposes every measurement as a tool; see below.
+
 ## What is in the box
 
 | Layer | What it does | Module |
@@ -33,8 +45,9 @@ fine-tuning; and **black-box attribution** for models that are only reachable th
 | Verification | Every sweep ablates its own top components and reports predicted vs. measured effect | `prism/workspace.py` |
 | Model diffing | Weight deltas with rank structure, per-layer representation drift, output KL, SAE-feature gains and losses; a fine-tune tracer that diffs every training phase; BatchTopK crosscoders trained on both checkpoints at once; trace diff for agent runs | `prism/diff.py`, `prism/training.py`, `prism/crosscoder.py` |
 | Semi-open models | Occlusion and counterfactual attribution for OpenAI (log-probabilities) and Anthropic (sampled answers), plus agreement scoring against an open surrogate | `prism/blackbox.py` |
+| Frontier models | Models larger than memory run on CPU with weights streamed layer by layer and only the routed experts fetched; exact credit over attention, feed-forward, experts and heads; switch-offs, causal traces and head swaps against a donor prompt, on a Cairn-style blackboard | `prism/stream.py`, `prism/agent/frontier.py` |
 | Agent | Claude drives ten tools in a hypothesis → experiment → causal-check loop, then a separate reviewer pass tries to falsify the report against the experiment log; a fixed offline protocol runs with no API key | `prism/agent/loop.py` |
-| Web app + API | Single-page app: a model map (every head and MLP by layer, circuit edges; select a layer, head, MLP, neuron or token to open its details), an Agent trace view, Trace, Circuit, Compare (runs side by side on normalised depth), Atlas, Concepts, Training diff, Black-box, Agent; served by FastAPI; stored results with shareable links; background jobs; also builds as a static site | `web/`, `prism/server/app.py`, `prism/store.py` |
+| Web app + API | Single-page app in four groups: one answer (a model map of every head and MLP by layer with circuit edges, trace, attribution, circuit, black-box), tested by agents (investigator, frontier models, council, study), across models (compare on normalised depth, models, atlas, health, experts, newest) and agents & training (tool calls traced by layer, concepts, training diff); served by FastAPI; stored results with shareable links; background jobs; also builds as a static site | `web/`, `prism/server/app.py`, `prism/store.py` |
 
 ## Quick start
 
@@ -354,6 +367,17 @@ regenerate with `scripts/bundles/build_demo.py`):
 - **Neuronpedia labels are auto-generated** and can be wrong for a given prompt.
 - **Black-box scores on Anthropic models** are answer frequencies over a handful of samples; differences
   below 1/n are noise.
+
+## Repository layout
+
+| Path | What lives there |
+|---|---|
+| `prism/` | The library: backend, methods, circuits, SAE features, streaming (`stream.py`), agents (`agent/`), server, MCP |
+| `web/` | The app (`index.html`) and stand-alone pages (journey, frontier, tiny, x-ray); `web/bundles/` holds every stored result the pages read |
+| `scripts/` | Entry points that produce or check stored results, by purpose: `frontier/`, `bundles/`, `newest/`, `tiny/`, `checks/`, `gpu/`, `maintenance/` (index in `scripts/README.md`); `build_static.py` builds the site |
+| `tests/` | `pytest -q`, about two minutes, no network |
+| `docs/` | Research log (newest first), roadmap, scaling notes |
+| `deploy/`, `Dockerfile` | Running it as a service |
 
 ## Development
 
