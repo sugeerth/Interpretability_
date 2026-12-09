@@ -309,5 +309,10 @@
   "id": "newer_methods",
   "title": "Newer methods graded: AtP* and patchscopes",
   "kind": "newer"
+ },
+ {
+  "id": "tuned_lens",
+  "title": "Tuned lens against the logit lens, graded by patching",
+  "kind": "tuned_lens"
  }
 ]
