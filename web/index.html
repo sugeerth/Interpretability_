@@ -29,22 +29,10 @@ h2{font:600 14px/1.3 var(--font-display);margin:0;text-wrap:balance}
 .sub{color:var(--muted);font-size:12.5px;margin:2px 0 0;max-width:70ch}
 .status{font:500 12px var(--font-mono);color:var(--muted);display:flex;gap:8px;align-items:center}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--warn)} .dot.live{background:var(--good)}
-nav{display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--line);padding-bottom:0;position:relative}
-.navg{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.navg a{padding:6px 13px;border-radius:99px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font:600 13px var(--font-display);display:inline-flex;gap:7px;align-items:baseline;background:var(--panel)}
-.navg a small{font:500 11px var(--font-mono);color:var(--muted)}
-.navg a[aria-current="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)} .navg a[aria-current="true"] small{color:inherit;opacity:.7}
-.navg .pages{margin-left:auto;display:flex;gap:4px 12px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)} .navg .pages a{border:0;padding:0;background:none;font:500 12.5px var(--font-body);color:var(--accent);text-decoration:underline;text-underline-offset:3px}
-.navt{display:flex;gap:2px;overflow-x:auto;scrollbar-width:thin}
-.navt a{padding:8px 12px;color:var(--muted);text-decoration:none;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
-.navt a[aria-current="true"]{color:var(--ink);border-color:var(--accent)}
-.navt .gdesc{align-self:center;margin-left:auto;padding-left:12px;font-size:12px;color:var(--muted);white-space:nowrap}
-@media (max-width:760px){.navt .gdesc{display:none}.navg .pages{margin-left:0;width:100%}}
-h1 .word{background:linear-gradient(92deg,var(--r1),var(--r3) 35%,var(--r4) 65%,var(--r2));-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:-.02em}
-.spectrum{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--r1),var(--r3),var(--r4),var(--r2));opacity:.85;margin:-4px 0 2px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
-.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--cell)} .kpi b{display:block;font:600 24px/1.1 var(--font-display);letter-spacing:-.01em} .kpi span{font-size:12px;color:var(--muted)}
-a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+nav{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+nav a{padding:8px 12px;color:var(--muted);text-decoration:none;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px}
+nav a[aria-current="true"]{color:var(--ink);border-color:var(--accent)}
+nav a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .mainstack{display:flex;flex-direction:column;gap:16px;min-width:0}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px 16px;min-width:0;display:flex;flex-direction:column;gap:10px}
 .phead{display:flex;flex-wrap:wrap;gap:8px 12px;justify-content:space-between;align-items:flex-start}
@@ -118,6 +106,14 @@ th,td{padding:5px 8px;border-bottom:1px solid var(--line);vertical-align:top} td
 .step{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;font-size:12.5px;padding:6px 0;border-bottom:1px solid var(--line)}
 .step>div{min-width:0;overflow-wrap:anywhere}
 .step pre{margin:2px 0 0;font:11.5px var(--font-mono);white-space:pre-wrap;word-break:break-word;color:var(--muted);max-height:120px;overflow:auto}
+.guide{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:10px;background:var(--panel);margin:0 0 14px}
+.guide summary{list-style:none;cursor:pointer;display:flex;gap:12px;align-items:baseline;justify-content:space-between;padding:10px 14px}
+.guide summary::-webkit-details-marker{display:none}
+.guide .gq{font:600 15px var(--font-display);color:var(--ink)} .guide .gt{font-size:12px;color:var(--accent);white-space:nowrap}
+.guide[open] .gt{color:var(--muted)}
+.guide .gbody{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:6px 24px;padding:0 14px 12px}
+.guide .gbody b{font:600 11.5px var(--font-mono);color:var(--muted);text-transform:uppercase;letter-spacing:.04em} .guide .gbody p{margin:3px 0 0;font-size:13px;line-height:1.5;max-width:80ch}
+@media (max-width:700px){.guide .gbody{grid-template-columns:1fr}.guide .gt{display:none}}
 .note{font-size:12.5px;color:var(--muted);border-left:3px solid var(--line);padding:2px 0 2px 10px;max-width:80ch}
 .err{color:var(--neg);font-size:13px}
 svg text{font-family:var(--font-mono);fill:var(--ink)} svg .mut{fill:var(--muted)}
@@ -127,11 +123,12 @@ svg text{font-family:var(--font-mono);fill:var(--ink)} svg .mut{fill:var(--muted
 
 <div class="wrap">
   <header>
-    <h1><span class="word">Prism</span> <small>see inside a language model: input → heads and neurons → features → output</small></h1>
+    <h1>Prism <small>see inside a language model: input → heads and neurons → features → output</small></h1>
     <div class="status"><span class="dot" id="dot"></span><span id="mode">loading…</span></div>
   </header>
-  <div class="spectrum" aria-hidden="true"></div>
-  <nav id="nav" aria-label="Sections"><div class="navg" id="navg"></div><div class="navt" id="navt"></div></nav>
+  <nav id="nav">
+    <a href="#map">Map</a><a href="#views">Views</a><a href="#trace">Trace</a><a href="#attribution">Attribution</a><a href="#circuit">Circuit</a><a href="#compare">Compare</a><a href="#health">Health</a><a href="#models">Models</a><a href="#atlas">Atlas</a><a href="#concepts">Concepts</a><a href="#training">Training diff</a><a href="#blackbox">Black-box</a><a href="#tools">Agent trace</a><a href="#agentmap">Agent map</a><a href="#council">Council</a><a href="#study">Study</a><a href="#experts">Experts</a><a href="#newest">Newest</a><a href="#agent">Investigator</a>
+  </nav>
 
   <main class="mainstack">
   <section class="panel" id="runpanel" aria-label="Prompt">
@@ -1039,15 +1036,7 @@ function frontierPanel() {
     el("b", {}, r.model), ` · “${b.prompt}” → “${show(String(b.target).trim())}” over “${show(String(b.contrast).trim())}”, gap ${b.gap.toFixed(2)} (split adds up to ${b.split_error.toExponential(1)}). `,
     `${r.fetched_gb} GB of weights fetched, ${Math.round(r.seconds / 60)} min on CPU. Of ${r.tests.length} switch-offs: `,
     el("span", { class: "pill high" }, cnt.confirmed + " confirmed"), " ", el("span", { class: "pill medium" }, cnt["weaker than predicted"] + " weaker"), " ", el("span", { class: "pill refuted" }, cnt.refuted + " refuted"));
-  const ck = (r.card.match(/\(([\d.]+) GB\)/) || [])[1], params = (r.card.match(/([\d.]+)B parameters/) || [])[1];
-  const bestHead = r.head_paths && r.head_paths.tests ? r.head_paths.tests.filter(x => x.heads.length === 1).sort((x, y) => y.measured - x.measured)[0] : null;
-  const kpis = el("div", { class: "kpis" },
-    el("div", { class: "kpi" }, el("b", {}, (params ? params + "B" : r.model.split("/")[1])), el("span", {}, "parameters by the checkpoint headers, run on 4 CPUs with no GPU")),
-    el("div", { class: "kpi" }, el("b", {}, `${Math.round(r.fetched_gb)}${ck ? " / " + ck : ""} GB`), el("span", {}, "of weights fetched to answer and test it")),
-    el("div", { class: "kpi" }, el("b", {}, `${cnt.confirmed} / ${r.tests.length}`), el("span", {}, "credited parts confirmed when switched off")),
-    bestHead ? el("div", { class: "kpi" }, el("b", {}, Math.round(bestHead.measured * 100) + "%"), el("span", {}, `of the answer's move carried by ${bestHead.heads[0]} alone (measured)`))
-      : el("div", { class: "kpi" }, el("b", {}, Math.round(r.seconds / 60) + " min"), el("span", {}, "for the whole investigation")));
-  const kids = [chips, kpis, head];
+  const kids = [chips, head];
   const t = (r.traces || [])[0];
   if (t && t.grid) {
     const cells = t.grid.map(row => el("tr", {}, el("th", { class: "mono", style: "white-space:nowrap" }, "“" + show(String(row.token).trim()) + "”"),
@@ -1078,6 +1067,7 @@ function viewAgent(b) {
   const a = S.agent || b.agent || { findings: [], steps: [], report: "" };
   const llm = S.health && S.health.llm_agent;
   return el("div", { class: "grid" },
+    frontierPanel(),
     analystPanel(b),
     panel("Investigation agent", llm ? "Claude plans the experiments: it runs the sweep, forms a hypothesis, and tests it with ablation and steering before reporting."
       : "Without an Anthropic API key the agent runs a fixed protocol: sweep, then ablate and amplify the top feature in each layer. With a key, Claude chooses the experiments.",
@@ -2568,29 +2558,84 @@ function checkpointPanel(A) {
         el("div", { class: "legend" }, el("span", { style: "color:var(--accent)" }, "● tool-trained"), el("span", {}, "● base")))));
 }
 
-/* ------------------------------------------------------------------ navigation: four groups, then their tabs */
-const NAV = [
-  ["One answer", "Explain a single prediction, part by part", [["map", "Map"], ["views", "Views"], ["trace", "Trace"], ["attribution", "Attribution"], ["circuit", "Circuit"], ["blackbox", "Black-box"]]],
-  ["Tested by agents", "Every claim switched off and measured", [["agent", "Investigator"], ["frontier", "Frontier"], ["council", "Council"], ["study", "Study"]]],
-  ["Across models", "The same probes over many models", [["compare", "Compare"], ["models", "Models"], ["atlas", "Atlas"], ["health", "Health"], ["experts", "Experts"], ["newest", "Newest"]]],
-  ["Agents & training", "Tool calls traced by layer; what training changed", [["tools", "Agent trace"], ["agentmap", "Agent map"], ["concepts", "Concepts"], ["training", "Training diff"]]]];
-const PAGES = [["journey.html", "Journey"], ["frontier.html", "Frontier lab"], ["tiny.html", "Tiny agent"], ["xray.html", "X-ray"]];
-function renderNav(r) {
-  const g = NAV.find(x => x[2].some(t => t[0] === r)) || NAV[0];
-  $("#navg").replaceChildren(...NAV.map(x => el("a", { href: "#" + x[2][0][0], "aria-current": String(x === g) }, x[0], el("small", {}, x[2].length))),
-    el("span", { class: "pages" }, "Pages:", ...PAGES.map(([h, t]) => el("a", { href: h }, t))));
-  $("#navt").replaceChildren(...g[2].map(([id, t]) => el("a", { href: "#" + id, "aria-current": String(id === r) }, t)), el("span", { class: "gdesc" }, g[1]));
-  const cur = $('#navt a[aria-current="true"]'), row = $("#navt");
-  if (cur && (cur.offsetLeft + cur.offsetWidth > row.scrollLeft + row.clientWidth || cur.offsetLeft < row.scrollLeft)) row.scrollLeft = cur.offsetLeft - 16;
+/* ------------------------------------------------------------------ the guide: what each tab answers, how to read it */
+const GUIDE = {
+  map: ["Which parts of the model produce this answer, and where on the way up does it form?",
+    "Read bottom to top: input words, then each layer's heads (circles) and MLP (square), then the answer. Bigger and darker parts move the answer more; lines are the circuit. The river beside it is the answer's odds after each layer.",
+    "Part sizes are credited shares of an exact split. Parts marked ✓ were switched off and the change measured; the patching column is measured too."],
+  views: ["The same measurements, drawn three other ways.",
+    "Rings: the map wound into a circle, first layer inside. Waterfall: each layer's attention and MLP adding to or taking from the answer's score, left to right. River of guesses: what the model would say if it stopped after each layer.",
+    "The waterfall adds up exactly to the final score. The guesses are a logit-lens readout, not an intervention."],
+  trace: ["Which input words and which positions carry the answer, and at what depth?",
+    "Top: each input word's effect on the answer. Right: the model's output and the metric (answer minus contrast). Grid: the metric read off every position at every layer; switch between logit lens and patching.",
+    "Token swaps and activation patching are measured interventions. Logit lens and attribution patching are fast approximations; compare them against patching."],
+  attribution: ["Five ways of crediting the input words: which one can you believe on this prompt?",
+    "Each method is graded against exact token swaps. The deletion test removes the top-ranked words one by one: the line that falls fastest found what the model relies on.",
+    "The grades and the deletion curves are measured. The rankings themselves are each method's claim."],
+  circuit: ["Who talks to whom: the smallest set of parts that carries the behaviour.",
+    "Edges between input, heads, MLPs and output, scored by edge attribution patching. The faithfulness test runs only the circuit and reports how much of the behaviour it keeps.",
+    "Edge scores are approximations; the faithfulness percentage is measured by running the circuit alone."],
+  compare: ["Does the same mechanism appear in other models or prompts?",
+    "Pick two or three runs. Depth is a share of each model's layers, so models of any size share one axis. Curves show when the answer appears and where it is written.",
+    "Each curve comes from its own stored run; the depth normalisation is only a rescaling."],
+  health: ["Is this model working as built: idle parts, overloaded parts, layers that could go?",
+    "One probe passes through the model and records every layer. Dots: green nothing flagged, grey a note, amber a warning, red a failure. The fleet table repeats it over 18 models.",
+    "Flags come from measured switch-offs and activation statistics, on a small mixed probe set: a screen, not a verdict."],
+  models: ["Can Prism be trusted on this model?",
+    "Every model gets a self-check before any chart: do the per-head, per-neuron and per-layer pieces add up to the model's own output? Large models are checked from their layout with toy weights.",
+    "A passed self-check is measured to numerical precision; a layout-only check says the structure is understood, not that real weights were run."],
+  atlas: ["What does each head do on any input, independent of one prompt?",
+    "Random tokens repeated twice: only copying can explain the attention. Heads are listed by role: previous-token, duplicate-token, induction.",
+    "Role scores are measured attention patterns on this synthetic input; a role on random tokens need not hold on real text."],
+  concepts: ["Where does a concept become readable inside the model, and what does it do?",
+    "A direction is fitted from prompts with and without the concept at every layer, scored on held-out prompts, read through the output, and used to steer.",
+    "Held-out accuracy and steering effects are measured; feature names are the nearest SAE labels."],
+  training: ["What did fine-tuning or reinforcement learning change inside the model?",
+    "The model is diffed against its base every few steps: where the weights moved, how representations drifted, which features were gained or lost.",
+    "Weight and activation differences are exact; which of them caused the new behaviour is not shown here."],
+  blackbox: ["How much can be explained about a model you cannot open?",
+    "Remove one word at a time and measure how the hosted model's answer changes. Compared against the same test on an open model.",
+    "Occlusion is measured; it shows what the answer depends on, not how the model computes it."],
+  tools: ["Why did a tool-calling model choose this action, tool and argument?",
+    "Each decision is a next-token prediction, traced like any answer: which parts of the context (rules, tool descriptions, the request) and which heads drove it. Two runs side by side show where a right and a wrong call part.",
+    "Context knock-outs and head switch-offs are measured; head credits are a split of the decision's score."],
+  agentmap: ["What happens inside the model over a whole multi-step agent run?",
+    "One picture per run: each step's decision with the layer where it formed, and whether the model acted or only narrated a plan. The last panel repeats it across four model sizes.",
+    "Steps and decisions are recorded from real runs; per-layer readings are logit-lens readouts."],
+  council: ["Do independent judges agree on what the measurements show?",
+    "Three language-model judges argue from the stored measurements and a chair merges them. Every claim must cite evidence, and citations are checked mechanically.",
+    "Only cited, checked claims count. Not every example has a stored council."],
+  study: ["Do head roles and credits hold across prompts and models?",
+    "Figures over 40 prompts per model: what the strongest heads do, whether a role sticks to a head, and whether credits survive switching the head off.",
+    "Every rate is measured with its interval; hover a cell for counts."],
+  experts: ["In a mixture-of-experts model, who decides which expert handles the answer?",
+    "The router's choice is split exactly over the parts upstream of it; switching a head off splits the expert's change into re-routing and re-computing.",
+    "The router split is exact; the re-routing versus re-computing split is measured."],
+  newest: ["What is new inside the newest open-weights models?",
+    "Each release is read from its checkpoint, mostly without loading it, and asked one question its layout can answer. Refreshed every two days.",
+    "Each card says what was measured and on what; models listed as not studied were only catalogued."],
+  agent: ["Which explanations survive being tested?",
+    "Agents turn each credited part into a switch-off and run it. Frontier: models larger than this machine, streamed layer by layer, with causal traces and head swaps. Analyst and investigation agents work on the prompt above.",
+    "Confirmed means the measured change has the credited sign and at least half its size; weaker means the same sign but smaller; refuted means the opposite sign."]
+};
+let guideOpen = true; try { guideOpen = localStorage.getItem("prism-guide") !== "closed"; } catch (e) {}
+function guideBar(r) {
+  const g = GUIDE[r]; if (!g) return null;
+  const box = el("details", { class: "guide", ...(guideOpen ? { open: "" } : {}) },
+    el("summary", {}, el("span", { class: "gq" }, g[0]), el("span", { class: "gt" }, guideOpen ? "hide" : "how to read this")),
+    el("div", { class: "gbody" }, el("div", {}, el("b", {}, "How to read it"), el("p", {}, g[1])), el("div", {}, el("b", {}, "What you can trust"), el("p", {}, g[2]))));
+  box.addEventListener("toggle", () => { guideOpen = box.open; box.querySelector(".gt").textContent = box.open ? "hide" : "how to read this"; try { localStorage.setItem("prism-guide", box.open ? "open" : "closed"); } catch (e) {} });
+  return box;
 }
+
 function formReq() { return { prompt: $("#f-prompt").value, corrupt: $("#f-corrupt").value || null, target: $("#f-target").value || null, contrast: $("#f-contrast").value || null, model: $("#f-model").value || "gpt2" }; }
 function fillForm(b) { const r = b.request || {}; const ms = $("#f-model"); if (![...ms.options].some(o => o.value === b.model.name)) ms.append(el("option", { value: b.model.name }, b.model.name)); ms.value = b.model.name; $("#f-prompt").value = b.prompt; $("#f-corrupt").value = b.corrupt_prompt || ""; const j = v => Array.isArray(v) ? v.join("|") : v; $("#f-target").value = j(r.target) || b.predictions.target.token; $("#f-contrast").value = j(r.contrast) || (b.predictions.contrast ? b.predictions.contrast.token : ""); }
-function route() { const h = location.hash.slice(1); return NAV.some(g => g[2].some(t => t[0] === h)) ? h : "map"; }
+function route() { const h = location.hash.slice(1); return ["map", "views", "trace", "attribution", "circuit", "compare", "health", "models", "atlas", "concepts", "training", "blackbox", "tools", "council", "study", "experts", "newest", "agent", "agentmap"].includes(h) ? h : "map"; }
 function render() {
   const r = route(), v = $("#view");
-  renderNav(r);
+  document.querySelectorAll("#nav a").forEach(a => a.setAttribute("aria-current", String(a.getAttribute("href") === "#" + r)));
   $("#runpanel").classList.toggle("compact", r === "map" && !S.live && !S.formOpen);
-  $("#runpanel").hidden = ["training", "atlas", "concepts", "compare", "tools", "models", "health", "study", "experts", "newest", "agentmap", "frontier"].includes(r);
+  $("#runpanel").hidden = ["training", "atlas", "concepts", "compare", "tools", "models", "health", "study", "experts", "newest", "agentmap"].includes(r);
   const keep = document.activeElement && document.activeElement.id, b = S.bundle;
   let node;
   if (r === "training") node = el("div", { class: "grid" }, S.tuning ? tuningPanel(S.tuning) : null, viewTraining(S.training));
@@ -2606,10 +2651,9 @@ function render() {
   else if (r === "tools") node = viewAgentTrace();
   else if (r === "agentmap") node = viewAgentMap();
   else if (r === "concepts") node = viewConcepts();
-  else if (r === "frontier") node = el("div", { class: "grid" }, frontierPanel());
   else if (!b) node = panel("Loading", S.error || "Fetching the example…");
   else node = { map: viewMap, trace: viewTrace, circuit: viewCircuit, blackbox: viewBlackbox, agent: viewAgent, views: viewViews }[r](b);
-  v.replaceChildren(node);
+  v.replaceChildren(...[guideBar(r), node].filter(Boolean));
   v.querySelectorAll(".scroll, .step pre").forEach(n => { n.tabIndex = 0; if (!n.getAttribute("aria-label")) { n.setAttribute("role", "group"); n.setAttribute("aria-label", "Scrollable content"); } });
   if (keep && document.getElementById(keep)) document.getElementById(keep).focus();
 }

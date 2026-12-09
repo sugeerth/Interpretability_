@@ -18,9 +18,9 @@ fine-tuning; and **black-box attribution** for models that are only reachable th
 
 ## Start here
 
-- **The app**: https://sugeerth.github.io/prism/ (static, precomputed) or `prism serve` (live). Four groups of tabs:
-  *One answer* (map, trace, attribution, circuit), *Tested by agents* (investigator, frontier, council, study),
-  *Across models* (compare, health, experts, newest) and *Agents & training* (tool calls traced by layer, training diffs).
+- **The app**: https://sugeerth.github.io/prism/ (static, precomputed) or `prism serve` (live). Every tab opens with a short guide:
+  the question it answers, how to read it, and which numbers are measured by intervention and which are only credited.
+  Frontier-model results (causal traces, head swaps, switch-offs) are in the Investigator tab.
 - **Frontier models on a CPU**: `prism frontier openai/gpt-oss-120b "<prompt>" --donor "<same prompt, one word changed>"`
   streams a model larger than memory layer by layer, splits its answer exactly over every part, switches the credited
   parts off, traces where the changed word travels, and swaps the heads that carry it. Stored run: 26 of 65 GB fetched,
@@ -47,7 +47,7 @@ fine-tuning; and **black-box attribution** for models that are only reachable th
 | Semi-open models | Occlusion and counterfactual attribution for OpenAI (log-probabilities) and Anthropic (sampled answers), plus agreement scoring against an open surrogate | `prism/blackbox.py` |
 | Frontier models | Models larger than memory run on CPU with weights streamed layer by layer and only the routed experts fetched; exact credit over attention, feed-forward, experts and heads; switch-offs, causal traces and head swaps against a donor prompt, on a Cairn-style blackboard | `prism/stream.py`, `prism/agent/frontier.py` |
 | Agent | Claude drives ten tools in a hypothesis → experiment → causal-check loop, then a separate reviewer pass tries to falsify the report against the experiment log; a fixed offline protocol runs with no API key | `prism/agent/loop.py` |
-| Web app + API | Single-page app in four groups: one answer (a model map of every head and MLP by layer with circuit edges, trace, attribution, circuit, black-box), tested by agents (investigator, frontier models, council, study), across models (compare on normalised depth, models, atlas, health, experts, newest) and agents & training (tool calls traced by layer, concepts, training diff); served by FastAPI; stored results with shareable links; background jobs; also builds as a static site | `web/`, `prism/server/app.py`, `prism/store.py` |
+| Web app + API | Single-page app, one tab per view (a model map of every head and MLP by layer with circuit edges, trace, attribution, circuit, compare on normalised depth, health, models, atlas, concepts, training diff, black-box, tool calls traced by layer, council, study, experts, newest, and an investigator with the frontier-model results), each opening with a guide to reading it; served by FastAPI; stored results with shareable links; background jobs; also builds as a static site | `web/`, `prism/server/app.py`, `prism/store.py` |
 
 ## Quick start
 
