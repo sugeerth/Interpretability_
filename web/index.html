@@ -1417,7 +1417,7 @@ function depthAtlas(b) {
     el("div", { class: "note", style: "margin-bottom:8px" }, el("b", {}, `The move happens late in every model: between ${Math.round(100 * lo)}% and ${Math.round(100 * hi)}% of the depth. `),
       `What comes after it differs. In ${before} maps the answer is readable before the move completes (${[...new Set(rows.filter(r => r.lead !== null && r.lead < r.handover).map(r => short(r.model)))].join(", ")}); in ${rows.filter(r => r.lead !== null && r.lead === r.handover).length} at the same layer. In ${after.length} the model waits ${Math.min(...gap)} to ${Math.max(...gap)} layers after the move before the answer leads. In ${never} the logit lens never settles on the answer.`),
     el("div", { class: "legend", style: "margin-bottom:4px" }, key("var(--r2)", "transform:rotate(45deg)", "information reaches the last word (measured)"), key("var(--accent)", "border-radius:50%", "answer leads for good (read)"), key("var(--muted)", "width:3px", "stream settles (read)")),
-    el("div", { class: "scroll" }, svg), el("div", { class: "sub" }, "Select a row to open that map. scripts/build_depth_atlas.py, web/bundles/depth_atlas.json"));
+    el("div", { class: "scroll" }, svg), el("div", { class: "sub" }, "Select a row to open that map. scripts/bundles/build_depth_atlas.py, web/bundles/depth_atlas.json"));
 }
 function mapGallery(b) {
   const sweeps = S.index.filter(x => x.kind === "sweep"), have = sweeps.filter(x => S.cache[x.id]);
@@ -1736,7 +1736,7 @@ function viewNewest() {
     cards.push(card(`InfiX-V1 · 211B · weights only`, "Its last 32 experts were made by copying earlier ones", `${cp.length} of ${allp.length}`, "checked experts (from 256–287) that are near-exact copies of an original", "read",
       `Read from the weights by fetching only router rows and the slices of single experts. At layer ${r5.layer}, all ${r5.new_over_09} experts numbered 256–287 have a router twin among the first 256 (cosine ${r5.new_router_cos_min.toFixed(2)} or more), while no two of the original 256 come close (at most ${r5.old_pairs_max_cos.toFixed(2)}). Prism then compared expert weights for ${allp.length / T.length} of them per layer, at ${T.length} layers: ${cp.length} of ${allp.length} match their router twin at cosine ${mn.toFixed(3)} or higher. The most alike pair among the originals matches at ${f2(r5.control_old_pair.gate_proj_cos)} at layer ${r5.layer} and about 0 deeper. So the model was grown from 256 to 288 experts by copying. After copying, training moved the routers more than the experts: a copy's router matches its original at ${f2(T[0].new_router_cos_median)} early and ${f2(T[T.length - 1].new_router_cos_median)} late (median), while the weights stay near 1. ${allp.length - cp.length ? `The ${allp.length - cp.length} that do not match (layer ${[...new Set(T.filter(r => r.pairs.some(p => p.weight_cos.gate_proj < 0.9)).map(r => r.layer))].join(", ")}) have the weakest router twins; they were compared with the expert whose router is closest, which may not be the one they were copied from.` : ""}`,
       el("div", { class: "scroll" }, svg), el("div", { class: "legend", style: "flex-wrap:wrap;gap:4px 14px" }, series.map(([nm, , col]) => el("span", { style: `color:${col}` }, "● " + nm))),
-      el("div", { class: "sub" }, el("a", { href: "https://huggingface.co/" + BG.infix_twins.repo, target: "_blank", rel: "noopener" }, BG.infix_twins.repo), " · scripts/newest_infix_twins.py")));
+      el("div", { class: "sub" }, el("a", { href: "https://huggingface.co/" + BG.infix_twins.repo, target: "_blank", rel: "noopener" }, BG.infix_twins.repo), " · scripts/newest/newest_infix_twins.py")));
   }
   if (BG && BG.models) { const M = BG.models.filter(m => m.layers && m.layers.some(r => r.directions_share !== undefined)), med = a => { const b = a.filter(v => v !== undefined && v !== null).sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : null; };
     const kol = BG.models.find(m => /Kolibri/.test(m.repo)), kl = kol && kol.layers.reduce((a, r) => r.directions_share !== undefined && r.directions_share < a.directions_share ? r : a, { directions_share: 9 });
@@ -1750,7 +1750,7 @@ function viewNewest() {
           return el("tr", {}, el("td", {}, el("a", { href: "https://huggingface.co/" + m.repo, target: "_blank", rel: "noopener" }, m.repo.split("/").pop())), el("td", { class: "mono" }, `${m.experts} (${m.top_k})`),
             el("td", { class: "mono" }, `${pc(med(L.map(r => r.directions_share)))} (${pc(lo.directions_share)}, L${lo.layer})`), el("td", { class: "mono" }, f2(med(L.map(r => r.max_cos)))),
             el("td", { class: "mono" }, m.has_bias ? f2(med(L.map(r => r.bias_spread))) : "none"), el("td", { class: "mono" }, m.has_bias && L.some(r => r.bias_vs_norm !== undefined) ? f2(med(L.map(r => r.bias_vs_norm))) : "–")); })))),
-      el("div", { class: "sub" }, "Directions used: participation ratio of the router's singular values, as a share of the expert count. Bias against strong rows: correlation of the balancing bias with each expert's router-row size (negative = the balancer holds back the loudest experts). scripts/newest_big_routers.py")));
+      el("div", { class: "sub" }, "Directions used: participation ratio of the router's singular values, as a share of the expert count. Bias against strong rows: correlation of the balancing bias with each expert's router-row size (negative = the balancer holds back the loudest experts). scripts/newest/newest_big_routers.py")));
   }
   if (B27 && B27.screen) { const cp = B27.compositionality, AB = (B27.ablations || []).filter(a => a.p_capital_state_off !== undefined && a.p_capital_state_off !== null), Ls = [...new Set(AB.map(a => a.layer))];
     const best = AB.reduce((m, a) => (a.p_capital - a.p_capital_state_off) > (m.p_capital - m.p_capital_state_off) ? a : m, AB[0] || {}), big = AB.filter(a => a.p_capital - a.p_capital_state_off > 0.1 && Math.abs(a.p_capital - a.p_capital_random_off) < 0.05);
@@ -2209,7 +2209,7 @@ function ragPanel() {
     el("div", { class: "scroll" }, el("div", { style: "min-width:560px" },
       el("div", { class: "mut", style: `${cols};padding:0 8px;font-size:11.5px` }, el("span", {}), el("span", {}, "passage (answer green, distractor red)"), el("span", {}, "retriever"), el("span", {}, "attention (credited)"), el("span", {}, "helps the answer by (measured)")),
       rows)),
-    el("div", { class: "sub", style: "margin-top:6px" }, `Measured use is an intervention (passage removed, model re-run). Credited use is attention: the share of the answer position's attention, over every layer and head, that lands on each passage. Attention shows where the model looked, not what it used, so it can disagree with removal. Source: scripts/build_rag_trace.py`));
+    el("div", { class: "sub", style: "margin-top:6px" }, `Measured use is an intervention (passage removed, model re-run). Credited use is attention: the share of the answer position's attention, over every layer and head, that lands on each passage. Attention shows where the model looked, not what it used, so it can disagree with removal. Source: scripts/bundles/build_rag_trace.py`));
 }
 function decoderNote(D) {
   const d = D.decoder; if (!d) return null;
@@ -2245,7 +2245,7 @@ function abPanel() {
           el("span", { class: "mono" }, `L${x.layer}.n${x.neuron}`), el("div", { class: "track", style: "height:8px" }, el("span", { style: `position:absolute;left:0;top:0;bottom:0;width:${(100 * x.push / pushMax).toFixed(0)}%;background:var(--neg)` })),
           el("span", { class: "mono mut", style: "text-align:right" }, `${x.act_fail.toFixed(2)} vs ${x.act_pass.toFixed(2)}`)))))),
     sharedNote(D),
-    el("div", { class: "sub", style: "margin-top:6px" }, "Source: scripts/build_agent_ab.py, web/bundles/agent_ab.json"));
+    el("div", { class: "sub", style: "margin-top:6px" }, "Source: scripts/bundles/build_agent_ab.py, web/bundles/agent_ab.json"));
 }
 function sharedNote(D) {
   if (D.pairs.length < 2) return null;
@@ -2347,7 +2347,7 @@ function viewAgentMap() {
     panel(`Step ${sel.step} in detail`, "", detail),
     panel(`All tasks, ${D.models.length} model sizes`, `${narrStat(D)} Each task needs more than one step, or reasoning over an earlier result. ${fromRes.length} argument values in later steps trace mainly to an earlier tool result (measured), out of ${argAll.filter(x => x.s.step > 1).length} later-step arguments.`, table,
       ((S.agentMapBig && S.agentMapBig.excluded) || []).map(x => el("div", { class: "note" }, `Left out: ${x.model.split("/").pop()} (${x.precision}). ${x.reason}`)),
-      el("div", { class: "sub", style: "margin-top:6px" }, "Source: prism/agentmap.py, scripts/build_agent_map.py, web/bundles/agent_map.json" + (S.agentMapBig ? `, agent_map_big.json (${S.agentMapBig.models.map(m => m.model.split("/").pop() + ": " + m.precision).join("; ")}, on ${S.agentMapBig.hardware.length} × ${S.agentMapBig.hardware[0]})` : ""))));
+      el("div", { class: "sub", style: "margin-top:6px" }, "Source: prism/agentmap.py, scripts/bundles/build_agent_map.py, web/bundles/agent_map.json" + (S.agentMapBig ? `, agent_map_big.json (${S.agentMapBig.models.map(m => m.model.split("/").pop() + ": " + m.precision).join("; ")}, on ${S.agentMapBig.hardware.length} × ${S.agentMapBig.hardware[0]})` : ""))));
 }
 function viewAgentTrace() {
   const A = S.agentTrace; if (!A) return panel("Agent trace", "Loading…");

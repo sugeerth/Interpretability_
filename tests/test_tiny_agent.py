@@ -96,7 +96,7 @@ def test_xray_engine_matches_checked_engine():
     import subprocess
     if not (shutil.which("node") and B.exists()):
         return
-    r = subprocess.run(["node", str(B.parents[2] / "scripts/check_xray_engine.js"), "2"], capture_output=True, text=True, timeout=300)
+    r = subprocess.run(["node", str(B.parents[2] / "scripts/checks/check_xray_engine.js"), "2"], capture_output=True, text=True, timeout=300)
     assert r.returncode == 0, r.stdout + r.stderr
 
 

@@ -188,7 +188,7 @@ window.XrayEngine = (function () {
     return { pts: X.map((x, k) => ({ ch: chars[idx[k]], x: comps[0].reduce((s, w, i) => s + w * x[i], 0), y: comps[1].reduce((s, w, i) => s + w * x[i], 0) })), share: vars.map(v => v / tot) };
   }
 
-  // ---- transcoders: each MLP rewritten as sparse features (scripts/build_tiny_transcoders.py) ---------------------
+  // ---- transcoders: each MLP rewritten as sparse features (scripts/tiny/build_tiny_transcoders.py) ---------------------
   function loadTranscoders(net, bundle) {
     const D = net.cfg.d, deq = m => { const b = atob(m.int8), n = b.length, out = new Float32Array(n), cols = m.shape[1];
       for (let i = 0; i < n; i++) { let v = b.charCodeAt(i); if (v > 127) v -= 256; out[i] = v * m.scale[(i / cols) | 0]; } return out; };

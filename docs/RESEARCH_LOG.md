@@ -25,7 +25,7 @@ Paris (answer ' Euro'). Restored fraction = how much of the gap ' yen' over ' Eu
   ' dollar' 8.54. Expert 21.29 off: -2.27 (credited -3.58); mlp 21 -2.33; attention 21 -1.32 (credited -1.66). Head
   21.52 off: -0.83 against -1.67 credited (weaker); heads 21.53 and 22.14 had no effect. 4 confirmed, 4 weaker, 1
   refuted.
-- Head paths (`Instrument.head_paths`, `scripts/head_paths_run.py`): each head's input to the output projection at
+- Head paths (`Instrument.head_paths`, `scripts/frontier/head_paths_run.py`): each head's input to the output projection at
   the answer position is replaced with its value on the Paris prompt and the model re-run (tested equal to the same
   swap inside the library's forward), and the answer position's attention to ' Tokyo' is recorded for every head.
   gpt-oss-120b: 15 of 2,304 heads put at least half their attention on ' Tokyo'; the most fixated (20.15, 0.91) is
@@ -95,7 +95,7 @@ The word-deletion study pointed at the generator: every forwarding template says
 the emails it always did (hash-checked in a test), "mix" adds calendar and finance requests that say "this" and
 forwarding requests that do not, "new" uses only those (the trap set), "held" uses phrasings no training run sees.
 Two models were trained identically (imitating the true answers, 12,000 emails, 4,000 steps, seed 0; 36 and 29 min on
-4 CPUs); only the wording of their training emails differs (`scripts/tiny_shortcut_fix.py`,
+4 CPUs); only the wording of their training emails differs (`scripts/tiny/tiny_shortcut_fix.py`,
 `web/bundles/tiny_shortcut_fix.json`). Measured on 600 test emails:
 
 | | deployed (teacher + RL) | retrained, original wording | retrained, mixed wording |
@@ -121,7 +121,7 @@ with attention patterns, norm scales and the active feature sets frozen, the mod
 the real logits exactly, and one backward pass splits a logit gap over every character read (each character's share:
 everything that entered the stream there) and scores every active feature at every position. Shares add up to the gap
 (worst error 1.9e-5 over 79 characters); with everything frozen, switching one feature off at one position moves the
-gap by exactly its score (3.4e-6). `scripts/check_attribution.js`, `web/bundles/tiny_attribution_check.json`.
+gap by exactly its score (3.4e-6). `scripts/checks/check_attribution.js`, `web/bundles/tiny_attribution_check.json`.
 
 Why the earlier circuit overstated effects about three-fold: switches that unfreeze one part at a time
 (`run(..., frz)`) locate the shortfall. For each character's strongest feature, the share of the predicted effect
@@ -130,7 +130,7 @@ that survives when only that part is live: final norm 53%, block norms 78%, MLP 
 frozen scale, over 395 single-position switch-offs in the real model: r = 0.82 with the measured change (frozen scale:
 0.64), mean miss 0.87 (2.79); it now overshoots a little (median measured/predicted 1.45).
 
-Word deletion on the 150 held-out emails (`scripts/word_deletion_study.js`, `web/bundles/tiny_word_deletion.json`;
+Word deletion on the 150 held-out emails (`scripts/checks/word_deletion_study.js`, `web/bundles/tiny_word_deletion.json`;
 3,183 deletions, lead prompt, decision = first letter of the answer):
 - deleting the word the trace ranks first changes the routing in 28% of emails; any word, 4.6%. Mean gap drop 0.78
   against -0.09 for a random word.
@@ -145,7 +145,7 @@ why-analyst that names the words and features, switches those features off where
 
 Neurons were hard to read (12% of explanations fit held-out text with r > 0.5). Each MLP of the after-RL model was
 rewritten as a transcoder: 2,048 candidate features, only the 12 largest active per character, plus a linear bypass,
-trained on 2,000 fresh training emails to reproduce that MLP's output from its input (`scripts/build_tiny_transcoders.py`,
+trained on 2,000 fresh training emails to reproduce that MLP's output from its input (`scripts/tiny/build_tiny_transcoders.py`,
 `web/bundles/tiny_features.json`, 49 min on 4 CPUs). Then every feature was put through the neuron atlas's tests unchanged.
 
 Measured on the 150 held-out atlas emails (347 answers), int8 weights as the page runs them:
@@ -164,9 +164,9 @@ Measured on the 150 held-out atlas emails (347 answers), int8 weights as the pag
 - Features do not make the typical unit clearer (same median); they add a clean tail of units with one job.
 - On the X-ray page the probed character's 48 active features are drawn as a circuit: each feature's effect on the gap
   to the runner-up, direct plus what flows through later features at the same position (norm scales frozen). The split
-  of each MLP into features, bypass and error is exact (4.7e-7, `scripts/check_xray_engine.js`).
+  of each MLP into features, bypass and error is exact (4.7e-7, `scripts/checks/check_xray_engine.js`).
 - The drawing ranks but overstates. For 141 answer characters, the 3 strongest features were switched off everywhere,
-  answer so far held fixed (`scripts/check_feature_circuits.js`, `web/bundles/tiny_circuit_check.json`): the drop had
+  answer so far held fixed (`scripts/checks/check_feature_circuits.js`, `web/bundles/tiny_circuit_check.json`): the drop had
   the predicted sign 136 times and correlates with the prediction (r = 0.64), but is a median 36% of its size. The rest
   of the network partly makes up for removed features. The page says so, and its circuit analyst reports predicted
   against measured for every character it is asked about.
@@ -175,7 +175,7 @@ Measured on the 150 held-out atlas emails (347 answers), int8 weights as the pag
 
 - **New page:** `web/xray.html` (live at /prism/xray.html).
 - **Engine:** an instrumented copy of the in-browser engine (`web/xray_engine.js`) runs the 0.8M-parameter agent and keeps every intermediate value.
-- **Engine checks:** identical answers to the checked engine on 64 of 64 prompts; the logit-gap split adds up to the real gap within 1.3e-6 (`scripts/check_xray_engine.js`, run by the tests).
+- **Engine checks:** identical answers to the checked engine on 64 of 64 prompts; the logit-gap split adds up to the real gap within 1.3e-6 (`scripts/checks/check_xray_engine.js`, run by the tests).
 
 **What the page shows, all computed live:**
 - the answer forming layer by layer (logit lens);
@@ -184,7 +184,7 @@ Measured on the 150 held-out atlas emails (347 answers), int8 weights as the pag
 - the neurons behind that gap;
 - knockouts that really rerun the model, plus a bench that switches off each head or MLP alone.
 
-**Neuron atlas** (`scripts/build_neuron_atlas.py`, `web/bundles/tiny_neurons.json`). Built from the same int8 weights as the page, on 300 fresh emails: half used to write explanations (set A), half to score them (set B). The numbers are for the after-RL model:
+**Neuron atlas** (`scripts/tiny/build_neuron_atlas.py`, `web/bundles/tiny_neurons.json`). Built from the same int8 weights as the page, on 300 fresh emails: half used to write explanations (set A), half to score them (set B). The numbers are for the after-RL model:
 
 | Measure | Result |
 |---|---|
@@ -239,7 +239,7 @@ Examples:
 - Clean context (t = 0) and near-clean (t = 0.01) are within 1.2% in total.
 - Caveat: gate size is not write size, because what each sublayer outputs depends on running the model.
 
-`scripts/newest_flung.py` → `web/bundles/newest_flung.json`; checked in `tests/test_new_bundles.py`.
+`scripts/newest/newest_flung.py` → `web/bundles/newest_flung.json`; checked in `tests/test_new_bundles.py`.
 
 ## 2026-12-05 — tiny inbox agent, overnight GPU rounds
 
@@ -293,7 +293,7 @@ Final evaluation, measured on 600 test emails and 300 emails with unseen names:
 
 ## 2026-12-04 (later) — your claims tested; two 35B models read from their weights
 
-**Claims from the author's posts, tested** (`scripts/build_claims.py`, `web/bundles/claims.json`; journey page, "Claims tested").
+**Claims from the author's posts, tested** (`scripts/bundles/build_claims.py`, `web/bundles/claims.json`; journey page, "Claims tested").
 - *Rollout signal* (rl-environment-signal). In the author's own GRPO run (agentic-post-training, 60 steps × 16 groups
   of 8), 196 of 960 groups (20.4%) carried any gradient; 1 − p^G − (1 − p)^G at each step's mean reward predicts 897.5,
   and per difficulty level 595.7 (logged). On the journey's tool task, Qwen2.5-0.5B's per-request pass rates pile up
@@ -313,7 +313,7 @@ Final evaluation, measured on 600 test emails and 300 emails with unseen names:
   12.4× the tokens per second, and still use under half the peak (measured). A first run collided with a second copy
   of itself and was discarded.
 
-**Qwen3.5-35B-A3B vs Qwen4-35B-A3B from raw weights** (`scripts/build_qwen35b.py`, `qwen35b_routers.py`,
+**Qwen3.5-35B-A3B vs Qwen4-35B-A3B from raw weights** (`scripts/newest/build_qwen35b.py`, `qwen35b_routers.py`,
 `web/bundles/qwen35b.json`; 23.6 GB streamed per model, nothing run; all read).
 - Same shape (40 layers × 256 experts, 8 active, width 2048) and the same vocabulary ids (Qwen4 adds 7 audio/TTS
   tokens). Lineage: same-token embedding cosine −0.0001, output head 0.0023, experts by index 0.0000 and best match
@@ -333,7 +333,7 @@ Final evaluation, measured on 600 test emails and 300 emails with unseen names:
 
 ## 2026-12-04 (newest models) — Qwen4's n-gram table, UBTree's drafter
 
-Weight-only reads over HTTP range requests (`scripts/newest_dec04.py`, `web/bundles/newest_dec04.json`); no repository
+Weight-only reads over HTTP range requests (`scripts/newest/newest_dec04.py`, `web/bundles/newest_dec04.json`); no repository
 code ran and nothing was measured by intervention. Census now 18 models (`newest_census.py` also detects indexer
 budget, hyper-connection count, n-gram size and per-layer-embedding width).
 
@@ -352,7 +352,7 @@ budget, hyper-connection count, n-gram size and per-layer-embedding width).
 
 ## 2026-12-04 — from raw weights to RL, and two Neuronpedia features
 
-- **Journey** (`scripts/build_journey.py`, `web/journey.html`, `web/bundles/journey.json`). Qwen2.5-0.5B-Instruct
+- **Journey** (`scripts/bundles/build_journey.py`, `web/journey.html`, `web/bundles/journey.json`). Qwen2.5-0.5B-Instruct
   followed from its weight file to a decision and back.
   - The 988 MB safetensors file is opened as bytes: a 32,280-byte header naming 290 tensors.
   - A forward pass written from those tensors alone, with no model library, matches transformers to 7.2e-5 on
@@ -381,7 +381,7 @@ budget, hyper-connection count, n-gram size and per-layer-embedding width).
   - Steering along a component raises its top promoted token's log-probability more than a random direction of the
     same norm in 8 of 8 GPT-2 components and 7 of 8 Qwen components. Qwen's promoted tokens are mostly
     non-English subword fragments.
-- **Bigger models from raw weights** (`scripts/build_raw_big.py`). Qwen2.5 0.5B to 72B read over HTTP range
+- **Bigger models from raw weights** (`scripts/bundles/build_raw_big.py`). Qwen2.5 0.5B to 72B read over HTTP range
   requests: 19.5 MB fetched of the 72B model's 145.4 GB. The mean RMSNorm gain before the MLP rises with depth in
   every size; its first-layer value falls with size (0.68 at 0.5B, 0.04 at 72B).
 - **Agent map, bigger models** (Kaggle, 2 × T4).
@@ -418,7 +418,7 @@ Features ported from the agent-tracing and glass-box projects, each measured bef
   layer, never earlier. Giving the 24 MLP neurons whose change pushes most towards the call their pass-run values moves
   the decision by 2.3 to 2.5 logits and flips it; 24 random active neurons move it by about 0.1. The same five neurons
   (L21.n20, L19.n4841, L23.n2539, L23.n246, L18.n964) top all three pairs. That points to one shared late readout of
-  "refuse", not something tied to the wording. `scripts/build_agent_ab.py`.
+  "refuse", not something tied to the wording. `scripts/bundles/build_agent_ab.py`.
 - **Pictures (Qwen3.5 0.8B, 2B, 4B; Kaggle, 2 x T4).** All 28 shape and colour questions are right for each model.
   Averaging out the image positions from layer l on: the colour answer collapses if that happens before about two-thirds
   of the depth, and survives after layer 16 (0.8B, 2B, of 24) or 20 (4B, of 32). The image positions never spell
@@ -430,11 +430,11 @@ Features ported from the agent-tracing and glass-box projects, each measured bef
   retriever's first pick, which held the distractor, made the answer stronger. The passage drawing the most attention
   from the answer position was the one that mattered in 7 of 8; the miss is "symbol K", where attention goes to the
   krypton passage. A first attempt with integrated gradients on base Qwen2.5-0.5B was dropped (its completeness error was
-  far above 100% on these long prompts, and that model got most of the questions wrong); that run is not kept. `scripts/build_rag_trace.py`,
+  far above 100% on these long prompts, and that model got most of the questions wrong); that run is not kept. `scripts/bundles/build_rag_trace.py`,
   `web/bundles/rag_trace.json`.
 - **Depth on the map.** A new lane shows, for every layer and word, how much of the behaviour patching the clean
   state restores (measured), plus a line where the last word takes the information over. The verdict card gains a
-  DEPTH row. Across all 16 stored maps (`scripts/build_depth_atlas.py`, `web/bundles/depth_atlas.json`), the move to
+  DEPTH row. Across all 16 stored maps (`scripts/bundles/build_depth_atlas.py`, `web/bundles/depth_atlas.json`), the move to
   the last word completes between 70% and 100% of the depth. In Gemma-3-1B the answer is already the lens's top guess
   1–2 layers before that (all 3 of its maps). In 8 maps (Qwen, Llama, SmolLM2, LFM3, Granite) the model waits 2–7
   layers after the move before the answer leads.
@@ -469,7 +469,7 @@ generation.
   base model (loss 3.006 vs 3.368) but got fewer of 30 facts right (26 vs 28). Control on WikiText-2 test, 48 × 256
   tokens, with BOS: base 2.932, block at ¾ 2.950, block halved 3.004, block deleted 3.300, **looped 3.387**. Without BOS:
   base 2.999, looped 3.888. Looping makes general text worse than deleting the block; halving alone costs little, so the
-  harm is the repeat. The earlier gain did not generalise. Measured by editing weights (`scripts/newest_looped_control.py`).
+  harm is the repeat. The earlier gain did not generalise. Measured by editing weights (`scripts/newest/newest_looped_control.py`).
 - **Olmicro** (Gated DeltaNet), read from weights only across 24 of 212 checkpoints: median linear-attention memory
   half-life falls from 11.8 tokens at initialisation to about 1.3 at the end. At a −2σ input push, the median is 9.9 tokens at
   275M and 4.6 at 2.7B, so bigger models keep shorter memories in these layers.
@@ -480,7 +480,7 @@ generation.
 
 Survey of how MoE routing is studied, then each measure built in `prism/moe_deep.py` and run on Granite 3.0 1B
 (32 experts, 8 per word; base, 3.1 base and 3.0 instruct). Stored in `web/bundles/moe_deep.json`, shown in the
-Experts tab and on the map (router lens and expert strip; `scripts/build_router_map.py`, exact on all 24 layers). CPU only; one small family, so read these as case results.
+Experts tab and on the map (router lens and expert strip; `scripts/bundles/build_router_map.py`, exact on all 24 layers). CPU only; one small family, so read these as case results.
 
 | Measure (source) | Implemented as | Result on Granite |
 |---|---|---|

@@ -80,7 +80,7 @@ Each level is one module with a Python function, a CLI command and an API route;
 | Whole model | Does everything add up? What is idle, overloaded, critical? | `compat.py`, `health.py` | `prism check`, `prism health` · `/api/check`, `/api/health` |
 | Decisions | Why this tool; if wrong, which parts and what repairs it | `toolmap.py`, `agentic.py`, `guard.py` | `/api/toolmap`, `prism agent-audit` |
 | Multi-step | What the next call rests on; is the plan there before it is used | `toolmap.py`, `reader.py` | `/api/toolmap` |
-| Learned reader | A small transformer that reads activations and answers; guides tool choice | `reader.py` | `scripts/build_reader.py` |
+| Learned reader | A small transformer that reads activations and answers; guides tool choice | `reader.py` | `scripts/bundles/build_reader.py` |
 | Explanation | Three LLM judges and a chair over the measurements, mechanically checked | `judge.py` | `/api/council` |
 | Everything | One command per model | `scan.py` | `prism scan` · `/api/scan` |
 
@@ -147,7 +147,7 @@ fall back to output coordinates (and heads to groups of them). Sums stay exact; 
 
 ### Benchmarks
 
-`scripts/build_benchmark.py` gathers the comparable numbers from every stored result (Models tab, bottom). Across 16
+`scripts/bundles/build_benchmark.py` gathers the comparable numbers from every stored result (Models tab, bottom). Across 16
 examples on 11 models, relevance propagation recovers 95% of the exact method's deletion score and is the best cheap
 attribution on 10 of 16; integrated gradients 60%; gradient x input 45%, below random order (49%). `prism bench`
 scores discovered circuits against the published ones on GPT-2; `prism fleet` health-probes many models side by side.
@@ -155,7 +155,7 @@ scores discovered circuits against the published ones on GPT-2; `prism fleet` he
 ### The journey: from raw weights to a decision, and back
 
 `web/journey.html` (live at sugeerth.github.io/prism/journey.html) follows one model, Qwen2.5-0.5B-Instruct, through
-ten steps, built by `scripts/build_journey.py`:
+ten steps, built by `scripts/bundles/build_journey.py`:
 
 1. The bytes of its safetensors file.
 2. The matrices in it.
@@ -260,7 +260,7 @@ Server settings (environment variables): `PRISM_MODELS` (allowed model ids, defa
 
 `prism/agentic.py` treats each step of a tool call as a next-token decision and measures what in the context caused
 it, how deep in the model it forms, and which neurons write it. Results on Qwen2.5-0.5B-Instruct with four tools
-(`scripts/build_agent_trace.py`):
+(`scripts/bundles/build_agent_trace.py`):
 
 | Question | Method | Result |
 |---|---|---|
@@ -274,16 +274,16 @@ An earlier version of the permission-rate row was generated with the model's shi
 include a repetition penalty that lowers `<tool_call>`. Prism now decodes plainly (`repetition_penalty=1.0`). Under plain greedy decoding, 1 of
 36 rule x request runs replies in text; under the shipped settings, 8 do (`web/bundles/agent_ab.json`).
 
-**Right call vs wrong call** (`scripts/build_agent_ab.py`, after AgentDiff): the same request under a rule that works
+**Right call vs wrong call** (`scripts/bundles/build_agent_ab.py`, after AgentDiff): the same request under a rule that works
 and one that does not. The two runs are lined up layer by layer. Patching the good run's state into the bad one shows
 that layer 15 decides (measured). Swapping 24 neurons flips the call, while 24 random neurons barely move it. The same
 five late neurons lead every pair.
 
-**Retrieval trace** (`scripts/build_rag_trace.py`, after glass-box-rag): for retrieval-augmented prompts, it compares the
+**Retrieval trace** (`scripts/bundles/build_rag_trace.py`, after glass-box-rag): for retrieval-augmented prompts, it compares the
 retriever's ranking with what the model used, measured by removing each passage. On Qwen2.5-1.5B-Instruct over 8
 questions, the model relied on a passage that states the answer in all 8. That was the retriever's first pick in 2.
 
-**Agent map** (`prism/agentmap.py`, `scripts/build_agent_map.py`; the Agent map tab): six multi-step tasks, each a
+**Agent map** (`prism/agentmap.py`, `scripts/bundles/build_agent_map.py`; the Agent map tab): six multi-step tasks, each a
 request of several sentences, run on the model's own chat template with real tool-call and tool-result messages. At
 every step it records the tool the model leans to after each layer (logit lens, read), the effect of removing each
 sentence or earlier tool result on the choice (measured), and where each argument's value came from (measured). When
@@ -324,7 +324,7 @@ method, not the conclusion, is what generalises.
 ## How well does it recover known circuits?
 
 GPT-2 small, 12 prompts per task, compared with the circuit each paper reports (numbers from `web/bundles/`,
-regenerate with `scripts/build_demo.py`):
+regenerate with `scripts/bundles/build_demo.py`):
 
 | Task (reference) | Reference components found | Edges following the paper's wiring | Components that keep about 90% of the behaviour |
 |---|---|---|---|
@@ -359,7 +359,7 @@ regenerate with `scripts/build_demo.py`):
 
 ```bash
 pytest -q                          # 48 tests on tiny random GPT-2, Llama and Gemma models, including the Claude-planned agent loop against a scripted transport, no network needed
-python scripts/build_demo.py       # regenerate web/bundles/ (downloads models, SAEs and WikiText-2; needs pyarrow)
+python scripts/bundles/build_demo.py       # regenerate web/bundles/ (downloads models, SAEs and WikiText-2; needs pyarrow)
 python scripts/build_static.py     # dist/ static site
 ```
 

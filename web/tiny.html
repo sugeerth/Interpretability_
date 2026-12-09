@@ -419,7 +419,7 @@ const bars = (rows, max = 1) => `<div class="bars">${rows.map(([n, v, c]) => `<d
     sec("compare", `<h2>Next to real small models</h2>
       <p>The same emails given to existing open instruction-tuned models, each prompted with the rules and ${BL.shots} worked examples (including one of each trap), greedy decoding, same grader. They were not trained on this world; the tiny agent was. The comparison says what a task-specific model this small can do, not that it is a better language model. Prompted models: first ${BL.n} test emails; tiny agent: ${rlT.n}.</p>
       <div class="scroll"><table><thead><tr><th>Model</th><th class="n">Parameters</th><th class="n">All</th>${KINDS.map(k => `<th class="n">${KIND[k]}</th>`).join("")}</tr></thead><tbody>${rows.map(([n, p, r, mine]) => `<tr${mine ? ` style="font-weight:700"` : ""}><td>${esc(n)}</td><td class="n">${p >= 1e9 ? (p / 1e9).toFixed(2) + "B" : (p / 1e6).toFixed(p < 1e7 ? 2 : 0) + "M"}</td><td class="n">${pct(r.episode)}</td>${KINDS.map(k => `<td class="n">${pct(r.by_kind[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
-      <p class="note">Small prompted models mostly fail on format and on the traps; the full prompt and the examples are in <code>scripts/tiny_agent_baselines.py</code>. <span class="tag m">measured</span></p>`);
+      <p class="note">Small prompted models mostly fail on format and on the traps; the full prompt and the examples are in <code>scripts/tiny/tiny_agent_baselines.py</code>. <span class="tag m">measured</span></p>`);
   }
 
   // ---- inside --------------------------------------------------------------------------------------------------
@@ -446,7 +446,7 @@ const bars = (rows, max = 1) => `<div class="bars">${rows.map(([n, v, c]) => `<d
       <li><b>GRPO</b> (DeepSeekMath, Shao et al., 2024; used in DeepSeek-R1, 2025) and <b>TinyZero</b>: reinforcement learning from a verifiable reward without a value network, scored per group of samples.</li>
       <li><b>Continual learning with replay</b>: mixing earlier data into new training to prevent forgetting, here using the agent's own answers rather than stored labels.</li>
     </ul>
-    <p class="note">What this is not: a general language model. It knows one world of templated emails; text far from it gets confident nonsense. Every number on this page is measured on generated emails that were not used for training, and is stored in <code>web/bundles/tiny_agent.json</code>; <code>scripts/build_tiny_agent.py</code> rebuilds it.</p>`);
+    <p class="note">What this is not: a general language model. It knows one world of templated emails; text far from it gets confident nonsense. Every number on this page is measured on generated emails that were not used for training, and is stored in <code>web/bundles/tiny_agent.json</code>; <code>scripts/tiny/build_tiny_agent.py</code> rebuilds it.</p>`);
   $("#foot").innerHTML = `Prism · tiny agent · built ${esc(D.date || "")} · <a href="./">Prism app</a> · <a href="journey.html">Journey</a>`;
 })();
 }

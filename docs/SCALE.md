@@ -62,7 +62,7 @@ With Redis and Kafka the group balances by itself; start and stop workers at any
 
 ## Measured
 
-`scripts/bench_scale.py` times one full map with 1, 2 and 4 Redis workers against the single-process methods, on the
+`scripts/maintenance/bench_scale.py` times one full map with 1, 2 and 4 Redis workers against the single-process methods, on the
 same 4 CPU threads in every setting, and checks the grids match. Results: `web/bundles/scale_bench.json` (shown in the
 Models tab, last panel).
 
