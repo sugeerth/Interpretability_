@@ -3,6 +3,20 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-09 — two newer methods, graded against exact measurements
+
+AtP* (Kramár et al. 2024) and the token-identity patchscope (Ghandeharioun et al. 2024) were run on all 16 stored sweep examples (`prism/newer.py`, `web/bundles/newer_methods.json`, `tests/test_newer.py`).
+
+- **AtP\* with GradDrop.** Graded against exact head patching: rank the heads by the estimate, check them exactly in that order, and count the checks until every head that moves at least 5% of the gap has been checked.
+  - The count is smaller on 11 examples, larger on 1 and the same on 4.
+  - Llama 3.2 1B: 322 → 78 of 512 heads. Granite MoE recall: 143 → 44 of 384.
+  - Rank agreement is about unchanged.
+  - The QK fix does not apply: Prism patches head outputs, after the attention pattern.
+- **Patchscope.** It reads what the position is, not what comes next.
+  - The current word stays readable through the first 37–54% of the layers (models other than GPT-2 and Pythia).
+  - On Gemma 3 1B the logit lens finds the answer on top only from layer 17 of 26.
+  - It is uninformative on GPT-2 and Pythia-70m, where it repeats its own prompt.
+
 ## 2026-12-08 — where the city travels in gpt-oss: causal traces at 120B and 20B
 
 The frontier investigator can now patch: the residual stream entering layer L at one position is replaced with the

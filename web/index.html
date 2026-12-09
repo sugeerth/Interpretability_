@@ -345,10 +345,41 @@ function verifyPanel(b) {
           el("td", {}, el("span", { class: "pill " + (close ? "high" : same ? "medium" : "low") }, close ? "confirmed" : same ? "weaker than predicted" : "sign flipped")));
       })))));
 }
+/* ------------------------------------------------------- newer methods, graded */
+function newerPanel() {
+  const D = S.newer; if (!D) return null;
+  const X = D.examples.find(x => x.id === S.pickId); if (!X) return null;
+  const A = X.atp, P = X.patchscope, all = D.examples;
+  const fewer = all.filter(x => x.atp.atp_star.checks_to_find_all_large < x.atp.atp.checks_to_find_all_large).length,
+    more = all.filter(x => x.atp.atp_star.checks_to_find_all_large > x.atp.atp.checks_to_find_all_large).length;
+  const row = (name, g, passes) => el("tr", {}, el("td", {}, name), el("td", { class: "mono" }, g.spearman.toFixed(2)), el("td", { class: "mono" }, `${g.top_k_found} of ${A.k}`),
+    el("td", { class: "mono" }, `${g.checks_to_find_all_large} of ${A.n_heads}`), el("td", { class: "mono" }, g.missed.join(", ") || "none"), el("td", { class: "mono" }, passes));
+  const L = P.layers, cell = (rk, l, good) => el("div", { title: `layer ${l}: rank ${rk}`, style: `background:${rk === 0 ? good : rk < 10 ? "color-mix(in srgb," + good + " 40%,transparent)" : "transparent"};height:16px;border:1px solid var(--line);border-radius:2px;min-width:0` });
+  const strip = (label, ranks, good) => el("div", { style: "margin:4px 0" }, el("div", { class: "mono mut", style: "font-size:11.5px" }, label),
+    el("div", { style: `display:grid;grid-template-columns:repeat(${L},minmax(0,1fr));gap:2px` }, ranks.map((rk, l) => cell(rk, l, good))));
+  const cr = P.current_readable, ft = P.first_top1.lens;
+  return panel("Newer methods, graded on this example",
+    "Two methods from the recent literature, each scored against an exact measurement Prism already makes. Heads by AtP* (Kramár et al. 2024); hidden states read by a patchscope (Ghandeharioun et al. 2024).",
+    el("div", { class: "grid g11" },
+      el("div", { style: "min-width:0" },
+        el("div", { class: "sub" }, "Finding the heads that matter: gradient estimates against exact head patching"),
+        el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["Estimate", "Rank agreement", `True top ${A.k} found`, "Exact checks to cover every large head", "Top heads missed", "Passes"].map(h => el("th", {}, h)))),
+          el("tbody", {}, row("AtP (one gradient)", A.atp, A.passes.atp), row("AtP* with GradDrop", A.atp_star, A.passes.atp_star)))),
+        el("div", { class: "note" }, `A large head moves at least ${Math.round(100 * A.large)}% of the gap when patched exactly; this example has ${A.n_large}. Rank the heads by an estimate, check them exactly in that order, and count the checks until every large head has been checked: fewer is better. Exact patching of every head takes ${A.passes.exact} passes. Across all ${all.length} stored examples, GradDrop needs fewer checks on ${fewer}, more on ${more}, the same on ${all.length - fewer - more}. The QK fix in the same paper is for patching queries and keys; Prism patches head outputs, so it does not apply.`)),
+      el("div", { style: "min-width:0" },
+        el("div", { class: "sub" }, `Reading the last position's hidden state at every layer (first layer on the left)`),
+        el("div", {},
+          strip(`logit lens: next word "${show(String(P.target).trim())}"`, P.lens_rank, "var(--pos)"),
+          strip(`patchscope: current word "${show(String(P.current).trim())}"`, P.scope_current_rank, "var(--accent)"),
+          strip(`patchscope: next word "${show(String(P.target).trim())}"`, P.scope_rank, "var(--neg)")),
+        el("div", { class: "note" }, `Filled: top token; half-filled: in the top 10. The patchscope copies the state into a "repeat the word" prompt (${JSON.stringify(D.inspect.split("\n").slice(0, 2).join("; "))} …) at the same layer and lets the model say what it holds. It reads back the current word in ${cr.n} of ${L} layers${cr.last !== null ? `, last at layer ${cr.last}` : ""}; the logit lens finds the answer on top ${ft === null ? "at no layer" : "from layer " + ft}. ${P.first_top10.scope === null ? "The patchscope never brings the answer into its top 10: on this prompt it reads what the position is, the lens reads what comes next." : `The patchscope has the answer in its top 10 from layer ${P.first_top10.scope}.`}`))));
+}
+
 function viewTrace(b) {
   return el("div", { class: "grid" },
     el("div", { class: "grid g2" }, inputPanel(b), outputPanel(b)),
     heatPanel(b),
+    newerPanel(),
     el("div", { class: "grid g2" }, headsPanel(b), neuronsPanel(b)),
     attentionPanel(b),
     featuresPanel(b), inspectorPanel(b),
@@ -2568,7 +2599,7 @@ const GUIDE = {
     "The waterfall adds up exactly to the final score. The guesses are a logit-lens readout, not an intervention."],
   trace: ["Which input words and which positions carry the answer, and at what depth?",
     "Top: each input word's effect on the answer. Right: the model's output and the metric (answer minus contrast). Grid: the metric read off every position at every layer; switch between logit lens and patching.",
-    "Token swaps and activation patching are measured interventions. Logit lens and attribution patching are fast approximations; compare them against patching."],
+    "Token swaps, activation patching and exact head patching are measured interventions. Logit lens and attribution patching (AtP, AtP*) are fast approximations, graded here against the exact ones."],
   attribution: ["Five ways of crediting the input words: which one can you believe on this prompt?",
     "Each method is graded against exact token swaps. The deletion test removes the top-ranked words one by one: the line that falls fastest found what the model relies on.",
     "The grades and the deletion curves are measured. The rankings themselves are each method's claim."],
@@ -2657,7 +2688,7 @@ function render() {
   v.querySelectorAll(".scroll, .step pre").forEach(n => { n.tabIndex = 0; if (!n.getAttribute("aria-label")) { n.setAttribute("role", "group"); n.setAttribute("aria-label", "Scrollable content"); } });
   if (keep && document.getElementById(keep)) document.getElementById(keep).focus();
 }
-async function pick(id) { S.agent = null; S.bbResult = null; S.inspect = null; S.mapSel = null; S.bundle = await loadBundle(id); fillForm(S.bundle); render(); }
+async function pick(id) { S.pickId = id; S.agent = null; S.bbResult = null; S.inspect = null; S.mapSel = null; S.bundle = await loadBundle(id); fillForm(S.bundle); render(); }
 async function runSweep(ev) {
   ev.preventDefault(); const btn = $("#f-run"); btn.disabled = true; btn.textContent = "Running…"; $("#runnote").textContent = "Running every method on the model. A fresh prompt takes about 10–20 seconds on CPU.";
   try { S.bundle = await getJSON("api/sweep", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(formReq()) }); S.agent = null; S.bbResult = null; S.inspect = null;
@@ -2675,7 +2706,13 @@ async function boot() {
   $("#runform").addEventListener("submit", runSweep);
   try { S.index = (window.PRISM_DATA && window.PRISM_DATA.index) || await getJSON("bundles/index.json"); } catch (e) { S.error = "Could not load the example index: " + e.message; }
   const sweeps = S.index.filter(x => x.kind === "sweep"), sel = $("#f-example");
-  sweeps.forEach(x => sel.append(el("option", { value: x.id }, x.title)));
+  const TASKS = [["Indirect object: who gets the drink?", x => /ioi/.test(x.id) || /indirect object/i.test(x.title)], ["Factual recall: Eiffel Tower → Paris", x => /capital/.test(x.id) || /eiffel|recall/i.test(x.title)], ["Other behaviours", () => true]];
+  const placed = new Set();
+  for (const [label, test] of TASKS) {
+    const xs = sweeps.filter(x => !placed.has(x.id) && test(x)); if (!xs.length) continue;
+    xs.forEach(x => placed.add(x.id));
+    sel.append(el("optgroup", { label }, xs.map(x => el("option", { value: x.id }, x.title.replace(/\s*·\s*(indirect object.*|Eiffel Tower → Paris)$/i, "").replace(/^(Same task on |Indirect object: who gets the drink\?|Factual recall: Eiffel Tower → Paris)/, (m0) => m0.startsWith("Same") ? "" : "GPT-2").replace(/ \((second model|no SAE needed)\)$/, "")))));
+  }
   sel.addEventListener("change", () => pick(sel.value));
   if (!window.PRISM_STATIC) { try { S.health = await getJSON("api/health"); S.live = true; } catch (e) { S.live = false; } }
   $("#dot").classList.toggle("live", S.live);
@@ -2687,9 +2724,9 @@ async function boot() {
     ms.addEventListener("change", () => { const x = sweeps.find(y => y.model === ms.value); if (x) { $("#f-example").value = x.id; pick(x.id); } }); }
   const shared = new URLSearchParams(location.search).get("b");
   if (S.live && shared) { try { S.bundle = await getJSON("api/bundle/" + encodeURIComponent(shared)); fillForm(S.bundle); render(); } catch (e) { $("#runnote").textContent = "That shared result is no longer stored."; } }
-  if (!S.bundle && !(await routerLink()) && sweeps.length) await pick(sweeps[0].id);
+  if (!S.bundle && !(await routerLink()) && sweeps.length) { sel.value = sweeps[0].id; await pick(sweeps[0].id); }
   S.corpora = []; for (const t of S.index.filter(x => x.kind === "corpus")) { try { S.corpora.push(await loadBundle(t.id)); } catch (e) {} } render();
-  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"], ["fleet", "fleet"], ["layouts", "layouts"], ["bench", "bench"], ["tuning", "tuning"], ["study", "study"], ["moe_deep", "moeDeep"], ["newest_census", "newCensus"], ["newest_looped", "newLooped"], ["newest_olmicro", "newOlmicro"], ["newest_gpu_attribution", "newAttr"], ["newest_gpu_graphs", "newGraphs"], ["newest_gpu_qwenscope", "newScope"], ["newest_gpu_drtulu", "newTulu"], ["newest_gpu_multimodal", "newMM"], ["newest_flung", "newFlung"], ["newest_dec04", "newDec04"], ["newest_big_routers", "newBig"], ["newest_gpu_big27", "newBig27"], ["rag_trace", "rag"], ["agent_ab", "agentAB"], ["depth_atlas", "depthAtlas"], ["agent_map", "agentMap"], ["agent_map_big", "agentMapBig"], ["scale_bench", "scaleBench"]]) {
+  for (const [kind, key] of [["training", "training"], ["atlas", "atlas"], ["concept", "concept"], ["agent_trace", "agentTrace"], ["models", "models"], ["toolmap", "toolmap"], ["health", "health"], ["reader", "reader"], ["fleet", "fleet"], ["layouts", "layouts"], ["bench", "bench"], ["tuning", "tuning"], ["study", "study"], ["newer", "newer"], ["moe_deep", "moeDeep"], ["newest_census", "newCensus"], ["newest_looped", "newLooped"], ["newest_olmicro", "newOlmicro"], ["newest_gpu_attribution", "newAttr"], ["newest_gpu_graphs", "newGraphs"], ["newest_gpu_qwenscope", "newScope"], ["newest_gpu_drtulu", "newTulu"], ["newest_gpu_multimodal", "newMM"], ["newest_flung", "newFlung"], ["newest_dec04", "newDec04"], ["newest_big_routers", "newBig"], ["newest_gpu_big27", "newBig27"], ["rag_trace", "rag"], ["agent_ab", "agentAB"], ["depth_atlas", "depthAtlas"], ["agent_map", "agentMap"], ["agent_map_big", "agentMapBig"], ["scale_bench", "scaleBench"]]) {
     const t = S.index.find(x => x.kind === kind); if (t) { try { S[key === "health" ? "health_" : key] = await loadBundle(t.id); } catch (e) {} render(); } }
 }
 boot();

@@ -304,5 +304,10 @@
   "id": "newest_flung",
   "kind": "newest_flung",
   "title": "Newest: flung-8b language flow model, denoising-time gates read from weights"
+ },
+ {
+  "id": "newer_methods",
+  "title": "Newer methods graded: AtP* and patchscopes",
+  "kind": "newer"
  }
 ]

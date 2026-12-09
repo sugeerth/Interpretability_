@@ -20,7 +20,8 @@ fine-tuning; and **black-box attribution** for models that are only reachable th
 
 - **The app**: https://sugeerth.github.io/prism/ (static, precomputed) or `prism serve` (live). Every tab opens with a short guide:
   the question it answers, how to read it, and which numbers are measured by intervention and which are only credited.
-  Frontier-model results (causal traces, head swaps, switch-offs) are in the Investigator tab.
+  Frontier-model results (causal traces, head swaps, switch-offs) are in the Investigator tab. Every method, grouped by the
+  question it answers and marked exact, measured or approximate: `docs/METHODS.md`.
 - **Frontier models on a CPU**: `prism frontier openai/gpt-oss-120b "<prompt>" --donor "<same prompt, one word changed>"`
   streams a model larger than memory layer by layer, splits its answer exactly over every part, switches the credited
   parts off, traces where the changed word travels, and swaps the heads that carry it. Stored run: 26 of 65 GB fetched,

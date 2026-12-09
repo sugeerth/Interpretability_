@@ -1,0 +1,3708 @@
+{
+ "version": 1,
+ "kind": "newer",
+ "inspect": "cat -> cat\n1135 -> 1135\nhello -> hello\nwater -> water\nX ->",
+ "examples": [
+  {
+   "id": "capital",
+   "title": "Factual recall: Eiffel Tower \u2192 Paris",
+   "model": "gpt2",
+   "prompt": "The Eiffel Tower is located in the city of",
+   "corrupt": "The Colosseum is located in the city of",
+   "atp": {
+    "k": 10,
+    "large": 0.05,
+    "n_heads": 144,
+    "n_large": 12,
+    "clean_metric": 2.7599,
+    "corrupt_metric": -1.3959,
+    "atp": {
+     "spearman": 0.956,
+     "top_k_found": 10,
+     "checks_to_find_all_large": 34,
+     "missed": []
+    },
+    "atp_star": {
+     "spearman": 0.942,
+     "top_k_found": 9,
+     "checks_to_find_all_large": 22,
+     "missed": [
+      "2.9"
+     ]
+    },
+    "top": [
+     {
+      "head": "9.8",
+      "exact": 0.343,
+      "atp": 0.293,
+      "atp_star": 0.292
+     },
+     {
+      "head": "8.11",
+      "exact": 0.294,
+      "atp": 0.281,
+      "atp_star": 0.269
+     },
+     {
+      "head": "6.4",
+      "exact": 0.187,
+      "atp": 0.175,
+      "atp_star": 0.15
+     },
+     {
+      "head": "10.0",
+      "exact": 0.151,
+      "atp": 0.137,
+      "atp_star": 0.135
+     },
+     {
+      "head": "11.3",
+      "exact": 0.068,
+      "atp": 0.068,
+      "atp_star": 0.068
+     },
+     {
+      "head": "2.2",
+      "exact": -0.065,
+      "atp": -0.063,
+      "atp_star": 0.044
+     },
+     {
+      "head": "6.8",
+      "exact": 0.064,
+      "atp": 0.052,
+      "atp_star": 0.047
+     },
+     {
+      "head": "5.10",
+      "exact": 0.057,
+      "atp": 0.051,
+      "atp_star": 0.042
+     },
+     {
+      "head": "11.2",
+      "exact": 0.055,
+      "atp": 0.053,
+      "atp_star": 0.053
+     },
+     {
+      "head": "2.9",
+      "exact": 0.054,
+      "atp": 0.051,
+      "atp_star": 0.038
+     }
+    ],
+    "passes": {
+     "atp": 2,
+     "atp_star": 14,
+     "exact": 144
+    }
+   },
+   "patchscope": {
+    "inspect": "cat -> cat\n1135 -> 1135\nhello -> hello\nwater -> water\nX ->",
+    "layers": 12,
+    "target": " Paris",
+    "current": " of",
+    "lens_rank": [
+     23917,
+     6986,
+     5485,
+     2598,
+     1067,
+     558,
+     298,
+     172,
+     108,
+     10,
+     2,
+     1
+    ],
+    "scope_rank": [
+     17738,
+     18599,
+     15574,
+     16064,
+     15755,
+     16208,
+     16330,
+     15622,
+     14862,
+     8880,
+     6554,
+     8127
+    ],
+    "scope_current_rank": [
+     1,
+     1,
+     5,
+     35,
+     76,
+     160,
+     169,
+     177,
+     191,
+     236,
+     255,
+     177
+    ],
+    "current_readable": {
+     "n": 0,
+     "last": null
+    },
+    "lens_top": [
+     " destro",
+     " the",
+     " the",
+     " the",
+     " the",
+     " the",
+     " England",
+     " South",
+     " Ing",
+     " Chicago",
+     " London",
+     " London"
+    ],
+    "scope_top": [
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " x",
+     " X"
+    ],
+    "first_top1": {
+     "lens": null,
+     "scope": null
+    },
+    "first_top10": {
+     "lens": 10,
+     "scope": null
+    }
+   },
+   "seconds": 2.3
+  },
+  {
+   "id": "gemma-antonym",
+   "title": "Gemma 3 1B \u00b7 opposites: hot \u2192 cold",
+   "model": "unsloth/gemma-3-1b-pt",
+   "prompt": "The opposite of hot is cold. The opposite of big is small. The opposite of up is",
+   "corrupt": "The opposite of hot is cold. The opposite of big is small. The opposite of left is",
+   "atp": {
+    "k": 10,
+    "large": 0.05,
+    "n_heads": 104,
+    "n_large": 10,
+    "clean_metric": 8.7097,
+    "corrupt_metric": -1.8165,
+    "atp": {
+     "spearman": 0.968,
+     "top_k_found": 10,
+     "checks_to_find_all_large": 10,
+     "missed": []
+    },
+    "atp_star": {
+     "spearman": 0.958,
+     "top_k_found": 10,
+     "checks_to_find_all_large": 10,
+     "missed": []
+    },
+    "top": [
+     {
+      "head": "18.1",
+      "exact": 0.434,
+      "atp": 0.575,
+      "atp_star": 0.568
+     },
+     {
+      "head": "14.2",
+      "exact": 0.416,
+      "atp": 0.737,
+      "atp_star": 0.712
+     },
+     {
+      "head": "19.1",
+      "exact": 0.236,
+      "atp": 0.219,
+      "atp_star": 0.222
+     },
+     {
+      "head": "14.0",
+      "exact": -0.184,
+      "atp": -0.204,
+      "atp_star": 0.194
+     },
+     {
+      "head": "24.0",
+      "exact": 0.178,
+      "atp": 0.185,
+      "atp_star": 0.184
+     },
+     {
+      "head": "24.1",
+      "exact": -0.166,
+      "atp": -0.169,
+      "atp_star": 0.169
+     },
+     {
+      "head": "14.1",
+      "exact": -0.113,
+      "atp": -0.128,
+      "atp_star": 0.122
+     },
+     {
+      "head": "18.0",
+      "exact": -0.069,
+      "atp": -0.073,
+      "atp_star": 0.073
+     },
+     {
+      "head": "18.2",
+      "exact": -0.061,
+      "atp": -0.062,
+      "atp_star": 0.061
+     },
+     {
+      "head": "16.0",
+      "exact": -0.053,
+      "atp": -0.048,
+      "atp_star": 0.049
+     }
+    ],
+    "passes": {
+     "atp": 2,
+     "atp_star": 28,
+     "exact": 104
+    }
+   },
+   "patchscope": {
+    "inspect": "cat -> cat\n1135 -> 1135\nhello -> hello\nwater -> water\nX ->",
+    "layers": 26,
+    "target": " down",
+    "current": " is",
+    "lens_rank": [
+     4020,
+     12224,
+     10033,
+     7177,
+     6719,
+     6852,
+     2530,
+     2696,
+     5254,
+     7177,
+     17895,
+     7015,
+     614,
+     262,
+     220,
+     15,
+     15,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "scope_rank": [
+     2960,
+     2507,
+     2644,
+     1429,
+     1199,
+     987,
+     664,
+     328,
+     437,
+     335,
+     391,
+     277,
+     140,
+     59,
+     3,
+     3,
+     4,
+     10,
+     17,
+     42,
+     57,
+     71,
+     130,
+     157,
+     145,
+     506
+    ],
+    "scope_current_rank": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2,
+     33,
+     49,
+     69,
+     181,
+     189,
+     258,
+     233,
+     225,
+     242,
+     237,
+     213,
+     200
+    ],
+    "current_readable": {
+     "n": 13,
+     "last": 12
+    },
+    "lens_top": [
+     " is",
+     "nd",
+     " S",
+     " W",
+     " W",
+     " W",
+     "\n\n",
+     " S",
+     "\n\n",
+     " S",
+     " W",
+     " W",
+     "\n\n",
+     " one",
+     " a",
+     " lower",
+     " ",
+     " down",
+     " down",
+     " down",
+     " down",
+     " down",
+     " down",
+     " down",
+     " down",
+     " down"
+    ],
+    "scope_top": [
+     " is",
+     " is",
+     " is",
+     " is",
+     " is",
+     " is",
+     " is",
+     " is",
+     " is",
+     " is",
+     " is",
+     " is",
+     " is",
+     " water",
+     " water",
+     " ",
+     " ",
+     " ",
+     " x",
+     " X",
+     " X",
+     " X",
+     " X",
+     " X",
+     " X",
+     " X"
+    ],
+    "first_top1": {
+     "lens": 17,
+     "scope": null
+    },
+    "first_top10": {
+     "lens": 17,
+     "scope": 14
+    }
+   },
+   "seconds": 30.5
+  },
+  {
+   "id": "gemma-capital",
+   "title": "Gemma 3 1B \u00b7 Eiffel Tower \u2192 Paris",
+   "model": "unsloth/gemma-3-1b-pt",
+   "prompt": "The Eiffel Tower is located in the city of",
+   "corrupt": "The Colosseum is located in the city of",
+   "atp": {
+    "k": 10,
+    "large": 0.05,
+    "n_heads": 104,
+    "n_large": 7,
+    "clean_metric": 13.1294,
+    "corrupt_metric": -12.9867,
+    "atp": {
+     "spearman": 0.907,
+     "top_k_found": 8,
+     "checks_to_find_all_large": 12,
+     "missed": [
+      "2.1",
+      "14.0"
+     ]
+    },
+    "atp_star": {
+     "spearman": 0.925,
+     "top_k_found": 8,
+     "checks_to_find_all_large": 11,
+     "missed": [
+      "2.1",
+      "14.0"
+     ]
+    },
+    "top": [
+     {
+      "head": "17.0",
+      "exact": 0.602,
+      "atp": 0.233,
+      "atp_star": 0.236
+     },
+     {
+      "head": "19.2",
+      "exact": 0.4,
+      "atp": 0.271,
+      "atp_star": 0.266
+     },
+     {
+      "head": "15.2",
+      "exact": 0.167,
+      "atp": 0.055,
+      "atp_star": 0.054
+     },
+     {
+      "head": "22.3",
+      "exact": 0.158,
+      "atp": 0.14,
+      "atp_star": 0.141
+     },
+     {
+      "head": "20.3",
+      "exact": 0.131,
+      "atp": 0.13,
+      "atp_star": 0.127
+     },
+     {
+      "head": "19.0",
+      "exact": -0.081,
+      "atp": -0.104,
+      "atp_star": 0.104
+     },
+     {
+      "head": "14.0",
+      "exact": 0.052,
+      "atp": 0.031,
+      "atp_star": 0.03
+     },
+     {
+      "head": "2.1",
+      "exact": 0.048,
+      "atp": 0.027,
+      "atp_star": 0.022
+     },
+     {
+      "head": "22.0",
+      "exact": -0.045,
+      "atp": -0.049,
+      "atp_star": 0.049
+     },
+     {
+      "head": "18.1",
+      "exact": -0.043,
+      "atp": -0.054,
+      "atp_star": 0.055
+     }
+    ],
+    "passes": {
+     "atp": 2,
+     "atp_star": 28,
+     "exact": 104
+    }
+   },
+   "patchscope": {
+    "inspect": "cat -> cat\n1135 -> 1135\nhello -> hello\nwater -> water\nX ->",
+    "layers": 26,
+    "target": " Paris",
+    "current": " of",
+    "lens_rank": [
+     17757,
+     14069,
+     528,
+     421,
+     484,
+     408,
+     254,
+     184,
+     224,
+     800,
+     2898,
+     1810,
+     440,
+     167,
+     102,
+     19,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "scope_rank": [
+     23610,
+     21493,
+     19650,
+     1082,
+     329,
+     252,
+     263,
+     214,
+     324,
+     937,
+     1331,
+     6404,
+     6268,
+     5347,
+     5288,
+     6281,
+     5420,
+     7064,
+     3109,
+     3073,
+     3094,
+     3429,
+     5905,
+     8324,
+     8381,
+     8614
+    ],
+    "scope_current_rank": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     31,
+     93,
+     190,
+     335,
+     589,
+     681,
+     971,
+     631,
+     640,
+     608,
+     602,
+     569,
+     558
+    ],
+    "current_readable": {
+     "n": 12,
+     "last": 11
+    },
+    "lens_top": [
+     " of",
+     " course",
+     " S",
+     " course",
+     " course",
+     " S",
+     " S",
+     " S",
+     " South",
+     " S",
+     " South",
+     " South",
+     " South",
+     " South",
+     " South",
+     " South",
+     " ",
+     " Paris",
+     " Paris",
+     " Paris",
+     " Paris",
+     " Paris",
+     " Paris",
+     " Paris",
+     " Paris",
+     " Paris"
+    ],
+    "scope_top": [
+     " of",
+     " of",
+     " of",
+     " of",
+     " of",
+     " of",
+     " of",
+     " of",
+     " of",
+     " of",
+     " of",
+     " of",
+     " water",
+     " water",
+     " water",
+     " ",
+     " ",
+     " ",
+     " x",
+     " X",
+     " X",
+     " X",
+     " X",
+     " X",
+     " X",
+     " X"
+    ],
+    "first_top1": {
+     "lens": 17,
+     "scope": null
+    },
+    "first_top10": {
+     "lens": 16,
+     "scope": null
+    }
+   },
+   "seconds": 53.5
+  },
+  {
+   "id": "gemma-ioi",
+   "title": "Gemma 3 1B \u00b7 indirect object: who gets the drink?",
+   "model": "unsloth/gemma-3-1b-pt",
+   "prompt": "When Mary and John went to the store, John gave a drink to",
+   "corrupt": "When Mary and John went to the store, Mary gave a drink to",
+   "atp": {
+    "k": 10,
+    "large": 0.05,
+    "n_heads": 104,
+    "n_large": 14,
+    "clean_metric": 5.2013,
+    "corrupt_metric": -4.2759,
+    "atp": {
+     "spearman": 0.949,
+     "top_k_found": 8,
+     "checks_to_find_all_large": 40,
+     "missed": [
+      "9.1",
+      "13.2"
+     ]
+    },
+    "atp_star": {
+     "spearman": 0.957,
+     "top_k_found": 8,
+     "checks_to_find_all_large": 40,
+     "missed": [
+      "9.1",
+      "13.2"
+     ]
+    },
+    "top": [
+     {
+      "head": "14.2",
+      "exact": 0.454,
+      "atp": 0.24,
+      "atp_star": 0.253
+     },
+     {
+      "head": "18.1",
+      "exact": 0.363,
+      "atp": 0.343,
+      "atp_star": 0.349
+     },
+     {
+      "head": "19.0",
+      "exact": -0.271,
+      "atp": -0.308,
+      "atp_star": 0.311
+     },
+     {
+      "head": "22.3",
+      "exact": 0.243,
+      "atp": 0.245,
+      "atp_star": 0.247
+     },
+     {
+      "head": "17.1",
+      "exact": 0.153,
+      "atp": 0.122,
+      "atp_star": 0.127
+     },
+     {
+      "head": "22.0",
+      "exact": -0.137,
+      "atp": -0.136,
+      "atp_star": 0.137
+     },
+     {
+      "head": "18.3",
+      "exact": 0.108,
+      "atp": 0.113,
+      "atp_star": 0.114
+     },
+     {
+      "head": "9.1",
+      "exact": 0.088,
+      "atp": 0.007,
+      "atp_star": 0.007
+     },
+     {
+      "head": "12.1",
+      "exact": 0.084,
+      "atp": 0.085,
+      "atp_star": 0.084
+     },
+     {
+      "head": "13.2",
+      "exact": 0.071,
+      "atp": 0.021,
+      "atp_star": 0.019
+     }
+    ],
+    "passes": {
+     "atp": 2,
+     "atp_star": 28,
+     "exact": 104
+    }
+   },
+   "patchscope": {
+    "inspect": "cat -> cat\n1135 -> 1135\nhello -> hello\nwater -> water\nX ->",
+    "layers": 26,
+    "target": " Mary",
+    "current": " to",
+    "lens_rank": [
+     2777,
+     5197,
+     300,
+     537,
+     998,
+     251,
+     220,
+     564,
+     1513,
+     1203,
+     8978,
+     3916,
+     56,
+     148,
+     91,
+     36,
+     17,
+     23,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "scope_rank": [
+     1711,
+     1711,
+     1471,
+     2015,
+     1716,
+     908,
+     908,
+     342,
+     416,
+     985,
+     1616,
+     2461,
+     2356,
+     1899,
+     1808,
+     1531,
+     1387,
+     1634,
+     535,
+     478,
+     959,
+     994,
+     1666,
+     2588,
+     2955,
+     3083
+    ],
+    "scope_current_rank": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     3,
+     5,
+     6,
+     19,
+     89,
+     131,
+     204,
+     237,
+     236,
+     221,
+     221,
+     206,
+     212
+    ],
+    "current_readable": {
+     "n": 13,
+     "last": 12
+    },
+    "lens_top": [
+     " to",
+     "ppling",
+     "ed",
+     "ed",
+     "ppling",
+     "ed",
+     "ed",
+     "ed",
+     "ppling",
+     "ppling",
+     "ppling",
+     "ppling",
+     " the",
+     " the",
+     " the",
+     " the",
+     " the",
+     " the",
+     " Mary",
+     " Mary",
+     " Mary",
+     " Mary",
+     " Mary",
+     " Mary",
+     " Mary",
+     " Mary"
+    ],
+    "scope_top": [
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " cat",
+     " cat",
+     " ",
+     " ",
+     " ",
+     " x",
+     " X",
+     " X",
+     " X",
+     " X",
+     " X",
+     " X",
+     " X"
+    ],
+    "first_top1": {
+     "lens": 18,
+     "scope": null
+    },
+    "first_top10": {
+     "lens": 18,
+     "scope": null
+    }
+   },
+   "seconds": 42.8
+  },
+  {
+   "id": "granite-moe-capital",
+   "title": "Granite 3.0 MoE (1B, 32 experts) \u00b7 Eiffel Tower \u2192 Paris",
+   "model": "ibm-granite/granite-3.0-1b-a400m-base",
+   "prompt": "The Eiffel Tower is located in the city of",
+   "corrupt": "The Trevi Fountain is located in the city of",
+   "atp": {
+    "k": 10,
+    "large": 0.05,
+    "n_heads": 384,
+    "n_large": 17,
+    "clean_metric": 10.4516,
+    "corrupt_metric": -10.2823,
+    "atp": {
+     "spearman": 0.808,
+     "top_k_found": 8,
+     "checks_to_find_all_large": 143,
+     "missed": [
+      "0.2",
+      "1.5"
+     ]
+    },
+    "atp_star": {
+     "spearman": 0.843,
+     "top_k_found": 8,
+     "checks_to_find_all_large": 44,
+     "missed": [
+      "0.2",
+      "1.5"
+     ]
+    },
+    "top": [
+     {
+      "head": "1.0",
+      "exact": 0.454,
+      "atp": -0.135,
+      "atp_star": 0.101
+     },
+     {
+      "head": "0.8",
+      "exact": 0.453,
+      "atp": -0.236,
+      "atp_star": 0.183
+     },
+     {
+      "head": "2.13",
+      "exact": 0.409,
+      "atp": 0.104,
+      "atp_star": 0.089
+     },
+     {
+      "head": "20.15",
+      "exact": 0.399,
+      "atp": 0.206,
+      "atp_star": 0.202
+     },
+     {
+      "head": "1.7",
+      "exact": 0.317,
+      "atp": 0.096,
+      "atp_star": 0.083
+     },
+     {
+      "head": "18.9",
+      "exact": 0.298,
+      "atp": 0.155,
+      "atp_star": 0.15
+     },
+     {
+      "head": "1.1",
+      "exact": 0.272,
+      "atp": -0.091,
+      "atp_star": 0.073
+     },
+     {
+      "head": "1.5",
+      "exact": 0.13,
+      "atp": 0.004,
+      "atp_star": 0.019
+     },
+     {
+      "head": "0.2",
+      "exact": 0.118,
+      "atp": 0.06,
+      "atp_star": 0.044
+     },
+     {
+      "head": "18.8",
+      "exact": 0.111,
+      "atp": 0.079,
+      "atp_star": 0.077
+     }
+    ],
+    "passes": {
+     "atp": 2,
+     "atp_star": 26,
+     "exact": 384
+    }
+   },
+   "patchscope": {
+    "inspect": "cat -> cat\n1135 -> 1135\nhello -> hello\nwater -> water\nX ->",
+    "layers": 24,
+    "target": " Par",
+    "current": " of",
+    "lens_rank": [
+     1852,
+     16527,
+     9495,
+     1848,
+     4594,
+     3352,
+     3087,
+     2165,
+     638,
+     174,
+     107,
+     143,
+     210,
+     107,
+     32,
+     13,
+     23,
+     19,
+     3,
+     0,
+     2,
+     2,
+     0,
+     0
+    ],
+    "scope_rank": [
+     5868,
+     5179,
+     4627,
+     4909,
+     5010,
+     4495,
+     4799,
+     4669,
+     5412,
+     4201,
+     4233,
+     3812,
+     3430,
+     4061,
+     3839,
+     3933,
+     4005,
+     3735,
+     3985,
+     4676,
+     5033,
+     4313,
+     4318,
+     4162
+    ],
+    "scope_current_rank": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     6,
+     19,
+     27,
+     79,
+     362,
+     896,
+     1022,
+     1103,
+     1011,
+     938,
+     1102,
+     1124,
+     1139
+    ],
+    "current_readable": {
+     "n": 11,
+     "last": 10
+    },
+    "lens_top": [
+     " of",
+     " of",
+     " course",
+     " authority",
+     "OfBirth",
+     "fffe",
+     "fffe",
+     " cities",
+     " cities",
+     " cities",
+     " cities",
+     " course",
+     " course",
+     " cities",
+     " cities",
+     " cities",
+     "\u00a0",
+     "\u00a0",
+     " London",
+     " Par",
+     " France",
+     " France",
+     " Par",
+     " Par"
+    ],
+    "scope_top": [
+     " of",
+     " of",
+     " of",
+     " of",
+     " of",
+     " of",
+     " of",
+     " of",
+     " of",
+     " of",
+     " of",
+     " water",
+     " water",
+     "\n",
+     "\n",
+     " ",
+     " water",
+     " water",
+     " water",
+     " ",
+     " X",
+     " X",
+     " X",
+     " X"
+    ],
+    "first_top1": {
+     "lens": 19,
+     "scope": null
+    },
+    "first_top10": {
+     "lens": 18,
+     "scope": null
+    }
+   },
+   "seconds": 230.7
+  },
+  {
+   "id": "granite-moe-ioi",
+   "title": "Granite 3.0 MoE (1B, 32 experts) \u00b7 indirect object",
+   "model": "ibm-granite/granite-3.0-1b-a400m-base",
+   "prompt": "When Tom and John went to the store, John gave a drink to",
+   "corrupt": "When Tom and John went to the store, Tom gave a drink to",
+   "atp": {
+    "k": 10,
+    "large": 0.05,
+    "n_heads": 384,
+    "n_large": 14,
+    "clean_metric": 3.1607,
+    "corrupt_metric": -3.5702,
+    "atp": {
+     "spearman": 0.669,
+     "top_k_found": 9,
+     "checks_to_find_all_large": 17,
+     "missed": [
+      "18.15"
+     ]
+    },
+    "atp_star": {
+     "spearman": 0.706,
+     "top_k_found": 9,
+     "checks_to_find_all_large": 14,
+     "missed": [
+      "18.15"
+     ]
+    },
+    "top": [
+     {
+      "head": "21.2",
+      "exact": 0.229,
+      "atp": 0.238,
+      "atp_star": 0.242
+     },
+     {
+      "head": "17.11",
+      "exact": 0.207,
+      "atp": 0.144,
+      "atp_star": 0.141
+     },
+     {
+      "head": "22.9",
+      "exact": 0.156,
+      "atp": 0.211,
+      "atp_star": 0.211
+     },
+     {
+      "head": "22.12",
+      "exact": 0.14,
+      "atp": 0.136,
+      "atp_star": 0.136
+     },
+     {
+      "head": "18.14",
+      "exact": 0.131,
+      "atp": 0.104,
+      "atp_star": 0.105
+     },
+     {
+      "head": "19.14",
+      "exact": -0.102,
+      "atp": -0.118,
+      "atp_star": 0.115
+     },
+     {
+      "head": "20.6",
+      "exact": 0.09,
+      "atp": 0.087,
+      "atp_star": 0.086
+     },
+     {
+      "head": "20.1",
+      "exact": 0.073,
+      "atp": 0.073,
+      "atp_star": 0.073
+     },
+     {
+      "head": "18.15",
+      "exact": 0.066,
+      "atp": 0.047,
+      "atp_star": 0.05
+     },
+     {
+      "head": "22.11",
+      "exact": -0.057,
+      "atp": -0.055,
+      "atp_star": 0.055
+     }
+    ],
+    "passes": {
+     "atp": 2,
+     "atp_star": 26,
+     "exact": 384
+    }
+   },
+   "patchscope": {
+    "inspect": "cat -> cat\n1135 -> 1135\nhello -> hello\nwater -> water\nX ->",
+    "layers": 24,
+    "target": " Tom",
+    "current": " to",
+    "lens_rank": [
+     2204,
+     16689,
+     3933,
+     10531,
+     3012,
+     824,
+     397,
+     395,
+     898,
+     651,
+     431,
+     125,
+     222,
+     125,
+     292,
+     141,
+     165,
+     153,
+     70,
+     45,
+     23,
+     1,
+     0,
+     0
+    ],
+    "scope_rank": [
+     194,
+     102,
+     84,
+     108,
+     123,
+     142,
+     135,
+     157,
+     184,
+     224,
+     265,
+     320,
+     327,
+     544,
+     590,
+     596,
+     980,
+     887,
+     1305,
+     2609,
+     3424,
+     2837,
+     2935,
+     3323
+    ],
+    "scope_current_rank": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     3,
+     11,
+     23,
+     85,
+     133,
+     180,
+     235,
+     224,
+     229,
+     224,
+     231
+    ],
+    "current_readable": {
+     "n": 11,
+     "last": 10
+    },
+    "lens_top": [
+     " to",
+     " to",
+     "bac",
+     "bac",
+     "uches",
+     "uches",
+     "uches",
+     "uches",
+     "given",
+     "given",
+     "given",
+     "given",
+     "tak",
+     " every",
+     " every",
+     " everyone",
+     " everyone",
+     " each",
+     " each",
+     " each",
+     " each",
+     " each",
+     " Tom",
+     " Tom"
+    ],
+    "scope_top": [
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " ",
+     " ",
+     " X",
+     " X",
+     " X",
+     " X"
+    ],
+    "first_top1": {
+     "lens": 22,
+     "scope": null
+    },
+    "first_top10": {
+     "lens": 21,
+     "scope": null
+    }
+   },
+   "seconds": 38.6
+  },
+  {
+   "id": "greater",
+   "title": "Greater-than: the war lasted from 1732 to 17 (token-set metric)",
+   "model": "gpt2",
+   "prompt": "The war lasted from the year 1732 to the year 17",
+   "corrupt": "The war lasted from the year 1701 to the year 17",
+   "atp": {
+    "k": 10,
+    "large": 0.05,
+    "n_heads": 144,
+    "n_large": 10,
+    "clean_metric": 3.82,
+    "corrupt_metric": -0.97,
+    "atp": {
+     "spearman": 0.975,
+     "top_k_found": 9,
+     "checks_to_find_all_large": 12,
+     "missed": [
+      "0.1"
+     ]
+    },
+    "atp_star": {
+     "spearman": 0.952,
+     "top_k_found": 9,
+     "checks_to_find_all_large": 11,
+     "missed": [
+      "0.1"
+     ]
+    },
+    "top": [
+     {
+      "head": "9.1",
+      "exact": 0.363,
+      "atp": 0.327,
+      "atp_star": 0.312
+     },
+     {
+      "head": "7.10",
+      "exact": 0.201,
+      "atp": 0.184,
+      "atp_star": 0.164
+     },
+     {
+      "head": "8.11",
+      "exact": 0.111,
+      "atp": 0.101,
+      "atp_star": 0.093
+     },
+     {
+      "head": "5.1",
+      "exact": 0.08,
+      "atp": 0.075,
+      "atp_star": 0.065
+     },
+     {
+      "head": "6.9",
+      "exact": 0.075,
+      "atp": 0.065,
+      "atp_star": 0.059
+     },
+     {
+      "head": "5.5",
+      "exact": 0.068,
+      "atp": 0.061,
+      "atp_star": 0.055
+     },
+     {
+      "head": "8.8",
+      "exact": 0.059,
+      "atp": 0.055,
+      "atp_star": 0.053
+     },
+     {
+      "head": "10.7",
+      "exact": -0.057,
+      "atp": -0.056,
+      "atp_star": 0.056
+     },
+     {
+      "head": "0.1",
+      "exact": 0.056,
+      "atp": 0.026,
+      "atp_star": 0.025
+     },
+     {
+      "head": "0.5",
+      "exact": 0.054,
+      "atp": 0.045,
+      "atp_star": 0.035
+     }
+    ],
+    "passes": {
+     "atp": 2,
+     "atp_star": 14,
+     "exact": 144
+    }
+   },
+   "patchscope": {
+    "inspect": "cat -> cat\n1135 -> 1135\nhello -> hello\nwater -> water\nX ->",
+    "layers": 12,
+    "target": "33",
+    "current": " 17",
+    "lens_rank": [
+     468,
+     21,
+     25,
+     18,
+     31,
+     58,
+     53,
+     5,
+     3,
+     1,
+     0,
+     0
+    ],
+    "scope_rank": [
+     5596,
+     6436,
+     6563,
+     9961,
+     7140,
+     10615,
+     13028,
+     13317,
+     12676,
+     10197,
+     10423,
+     12944
+    ],
+    "scope_current_rank": [
+     0,
+     0,
+     0,
+     8,
+     4,
+     4,
+     28,
+     34,
+     26,
+     48,
+     114,
+     128
+    ],
+    "current_readable": {
+     "n": 3,
+     "last": 2
+    },
+    "lens_top": [
+     " 17",
+     "th",
+     "th",
+     "th",
+     "th",
+     "th",
+     "87",
+     "30",
+     "31",
+     "32",
+     "33",
+     "33"
+    ],
+    "scope_top": [
+     " 17",
+     " 17",
+     " 17",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " x",
+     " X"
+    ],
+    "first_top1": {
+     "lens": 10,
+     "scope": null
+    },
+    "first_top10": {
+     "lens": 7,
+     "scope": null
+    }
+   },
+   "seconds": 2.2
+  },
+  {
+   "id": "ioi",
+   "title": "Indirect object: who gets the drink?",
+   "model": "gpt2",
+   "prompt": "When Mary and John went to the store, John gave a drink to",
+   "corrupt": "When Mary and John went to the store, Mary gave a drink to",
+   "atp": {
+    "k": 10,
+    "large": 0.05,
+    "n_heads": 144,
+    "n_large": 17,
+    "clean_metric": 3.3616,
+    "corrupt_metric": -2.4787,
+    "atp": {
+     "spearman": 0.959,
+     "top_k_found": 8,
+     "checks_to_find_all_large": 28,
+     "missed": [
+      "3.0",
+      "6.9"
+     ]
+    },
+    "atp_star": {
+     "spearman": 0.963,
+     "top_k_found": 8,
+     "checks_to_find_all_large": 25,
+     "missed": [
+      "3.0",
+      "6.9"
+     ]
+    },
+    "top": [
+     {
+      "head": "10.7",
+      "exact": -0.461,
+      "atp": -0.402,
+      "atp_star": 0.415
+     },
+     {
+      "head": "8.10",
+      "exact": 0.253,
+      "atp": 0.257,
+      "atp_star": 0.259
+     },
+     {
+      "head": "9.9",
+      "exact": 0.245,
+      "atp": 0.302,
+      "atp_star": 0.331
+     },
+     {
+      "head": "8.6",
+      "exact": 0.22,
+      "atp": 0.244,
+      "atp_star": 0.245
+     },
+     {
+      "head": "11.10",
+      "exact": -0.181,
+      "atp": -0.177,
+      "atp_star": 0.177
+     },
+     {
+      "head": "5.5",
+      "exact": 0.178,
+      "atp": 0.111,
+      "atp_star": 0.106
+     },
+     {
+      "head": "7.9",
+      "exact": 0.178,
+      "atp": 0.173,
+      "atp_star": 0.171
+     },
+     {
+      "head": "7.3",
+      "exact": 0.139,
+      "atp": 0.124,
+      "atp_star": 0.126
+     },
+     {
+      "head": "3.0",
+      "exact": 0.102,
+      "atp": 0.069,
+      "atp_star": 0.06
+     },
+     {
+      "head": "6.9",
+      "exact": 0.081,
+      "atp": 0.071,
+      "atp_star": 0.065
+     }
+    ],
+    "passes": {
+     "atp": 2,
+     "atp_star": 14,
+     "exact": 144
+    }
+   },
+   "patchscope": {
+    "inspect": "cat -> cat\n1135 -> 1135\nhello -> hello\nwater -> water\nX ->",
+    "layers": 12,
+    "target": " Mary",
+    "current": " to",
+    "lens_rank": [
+     43262,
+     5564,
+     4514,
+     2246,
+     1810,
+     2539,
+     1536,
+     1565,
+     276,
+     22,
+     0,
+     0
+    ],
+    "scope_rank": [
+     9587,
+     6678,
+     3930,
+     3525,
+     3376,
+     3549,
+     3415,
+     3611,
+     3816,
+     4032,
+     7038,
+     6941
+    ],
+    "scope_current_rank": [
+     0,
+     1,
+     1,
+     5,
+     3,
+     13,
+     19,
+     62,
+     86,
+     134,
+     149,
+     124
+    ],
+    "current_readable": {
+     "n": 1,
+     "last": 0
+    },
+    "lens_top": [
+     " destro",
+     " get",
+     " get",
+     " get",
+     " fill",
+     " drink",
+     " drink",
+     " accompany",
+     " the",
+     " them",
+     " Mary",
+     " Mary"
+    ],
+    "scope_top": [
+     " to",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " x",
+     " X"
+    ],
+    "first_top1": {
+     "lens": 10,
+     "scope": null
+    },
+    "first_top10": {
+     "lens": 10,
+     "scope": null
+    }
+   },
+   "seconds": 3.0
+  },
+  {
+   "id": "ioi-pythia",
+   "title": "Same task on Pythia-70m (second model)",
+   "model": "EleutherAI/pythia-70m-deduped",
+   "prompt": "When Mary and John went to the store, John gave a drink to",
+   "corrupt": "When Mary and John went to the store, Mary gave a drink to",
+   "atp": {
+    "k": 10,
+    "large": 0.05,
+    "n_heads": 48,
+    "n_large": 25,
+    "clean_metric": 1.4282,
+    "corrupt_metric": 0.8513,
+    "atp": {
+     "spearman": 0.956,
+     "top_k_found": 9,
+     "checks_to_find_all_large": 27,
+     "missed": [
+      "3.2"
+     ]
+    },
+    "atp_star": {
+     "spearman": 0.892,
+     "top_k_found": 8,
+     "checks_to_find_all_large": 34,
+     "missed": [
+      "1.6",
+      "3.4"
+     ]
+    },
+    "top": [
+     {
+      "head": "4.2",
+      "exact": 2.12,
+      "atp": 2.092,
+      "atp_star": 1.918
+     },
+     {
+      "head": "3.5",
+      "exact": -0.798,
+      "atp": -0.776,
+      "atp_star": 0.768
+     },
+     {
+      "head": "4.0",
+      "exact": -0.475,
+      "atp": -0.457,
+      "atp_star": 0.48
+     },
+     {
+      "head": "5.5",
+      "exact": 0.434,
+      "atp": 0.434,
+      "atp_star": 0.434
+     },
+     {
+      "head": "2.3",
+      "exact": 0.234,
+      "atp": 0.232,
+      "atp_star": 0.247
+     },
+     {
+      "head": "5.7",
+      "exact": -0.163,
+      "atp": -0.165,
+      "atp_star": 0.165
+     },
+     {
+      "head": "2.2",
+      "exact": 0.134,
+      "atp": 0.143,
+      "atp_star": 0.144
+     },
+     {
+      "head": "1.6",
+      "exact": -0.13,
+      "atp": -0.117,
+      "atp_star": 0.094
+     },
+     {
+      "head": "3.2",
+      "exact": 0.114,
+      "atp": 0.087,
+      "atp_star": 0.118
+     },
+     {
+      "head": "3.4",
+      "exact": -0.112,
+      "atp": -0.122,
+      "atp_star": 0.094
+     }
+    ],
+    "passes": {
+     "atp": 2,
+     "atp_star": 8,
+     "exact": 48
+    }
+   },
+   "patchscope": {
+    "inspect": "cat -> cat\n1135 -> 1135\nhello -> hello\nwater -> water\nX ->",
+    "layers": 6,
+    "target": " Mary",
+    "current": " to",
+    "lens_rank": [
+     12935,
+     338,
+     861,
+     3154,
+     403,
+     8
+    ],
+    "scope_rank": [
+     4755,
+     6417,
+     6262,
+     6234,
+     6756,
+     7804
+    ],
+    "scope_current_rank": [
+     1,
+     15,
+     23,
+     59,
+     108,
+     166
+    ],
+    "current_readable": {
+     "n": 0,
+     "last": null
+    },
+    "lens_top": [
+     "tering",
+     " Great",
+     " be",
+     " spur",
+     " effect",
+     " accompany"
+    ],
+    "scope_top": [
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " cat"
+    ],
+    "first_top1": {
+     "lens": null,
+     "scope": null
+    },
+    "first_top10": {
+     "lens": 5,
+     "scope": null
+    }
+   },
+   "seconds": 0.5
+  },
+  {
+   "id": "ioi-qwen",
+   "title": "Same task on Qwen2.5-0.5B (no SAE needed)",
+   "model": "Qwen/Qwen2.5-0.5B",
+   "prompt": "When Mary and John went to the store, John gave a drink to",
+   "corrupt": "When Mary and John went to the store, Mary gave a drink to",
+   "atp": {
+    "k": 10,
+    "large": 0.05,
+    "n_heads": 336,
+    "n_large": 19,
+    "clean_metric": 5.8129,
+    "corrupt_metric": -2.1708,
+    "atp": {
+     "spearman": 0.955,
+     "top_k_found": 8,
+     "checks_to_find_all_large": 22,
+     "missed": [
+      "14.0",
+      "14.3"
+     ]
+    },
+    "atp_star": {
+     "spearman": 0.943,
+     "top_k_found": 8,
+     "checks_to_find_all_large": 22,
+     "missed": [
+      "14.0",
+      "14.3"
+     ]
+    },
+    "top": [
+     {
+      "head": "20.9",
+      "exact": 0.281,
+      "atp": 0.27,
+      "atp_star": 0.272
+     },
+     {
+      "head": "20.12",
+      "exact": 0.154,
+      "atp": 0.161,
+      "atp_star": 0.164
+     },
+     {
+      "head": "15.7",
+      "exact": 0.13,
+      "atp": 0.111,
+      "atp_star": 0.106
+     },
+     {
+      "head": "23.12",
+      "exact": -0.116,
+      "atp": -0.117,
+      "atp_star": 0.117
+     },
+     {
+      "head": "19.8",
+      "exact": -0.111,
+      "atp": -0.126,
+      "atp_star": 0.122
+     },
+     {
+      "head": "14.0",
+      "exact": 0.107,
+      "atp": 0.045,
+      "atp_star": 0.046
+     },
+     {
+      "head": "22.3",
+      "exact": 0.1,
+      "atp": 0.1,
+      "atp_star": 0.1
+     },
+     {
+      "head": "23.9",
+      "exact": 0.096,
+      "atp": 0.096,
+      "atp_star": 0.096
+     },
+     {
+      "head": "14.3",
+      "exact": 0.096,
+      "atp": 0.071,
+      "atp_star": 0.069
+     },
+     {
+      "head": "10.6",
+      "exact": 0.092,
+      "atp": 0.106,
+      "atp_star": 0.085
+     }
+    ],
+    "passes": {
+     "atp": 2,
+     "atp_star": 26,
+     "exact": 336
+    }
+   },
+   "patchscope": {
+    "inspect": "cat -> cat\n1135 -> 1135\nhello -> hello\nwater -> water\nX ->",
+    "layers": 24,
+    "target": " Mary",
+    "current": " to",
+    "lens_rank": [
+     2894,
+     31262,
+     46677,
+     70625,
+     85997,
+     90468,
+     76637,
+     90396,
+     52760,
+     93142,
+     71902,
+     30692,
+     71076,
+     54377,
+     80452,
+     74275,
+     62238,
+     69905,
+     81870,
+     56225,
+     70974,
+     19527,
+     2840,
+     13
+    ],
+    "scope_rank": [
+     5596,
+     5023,
+     6530,
+     6004,
+     6532,
+     7636,
+     6658,
+     6148,
+     3123,
+     2827,
+     3189,
+     4077,
+     4048,
+     4258,
+     4434,
+     4794,
+     5152,
+     1394,
+     1442,
+     1670,
+     1695,
+     1779,
+     1901,
+     2436
+    ],
+    "scope_current_rank": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     2,
+     3,
+     8,
+     56,
+     254,
+     281,
+     300,
+     293,
+     298,
+     309,
+     273
+    ],
+    "current_readable": {
+     "n": 11,
+     "last": 10
+    },
+    "lens_top": [
+     " to",
+     ":green",
+     "/*****************************************************************************\n",
+     "\u0443\u0433\u043b",
+     "ames",
+     "bserv",
+     "/************************************************************************************************",
+     "\u770b\u4e86\u4e00\u773c",
+     ");\\\n",
+     "().'/",
+     "bserv",
+     "().'/",
+     "().'/",
+     ")./",
+     "',...\n",
+     ")./",
+     "DisplayStyle",
+     "\ud83d\ude0d",
+     "\ud83d\ude0d",
+     " btnCancel",
+     "().'/",
+     "','');\n",
+     " his",
+     " his"
+    ],
+    "scope_top": [
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " ",
+     " ",
+     " ",
+     " x",
+     " X",
+     " X",
+     " X"
+    ],
+    "first_top1": {
+     "lens": null,
+     "scope": null
+    },
+    "first_top10": {
+     "lens": null,
+     "scope": null
+    }
+   },
+   "seconds": 26.0
+  },
+  {
+   "id": "llama32-ioi",
+   "title": "Llama 3.2 1B \u00b7 indirect object",
+   "model": "unsloth/Llama-3.2-1B",
+   "prompt": "When Mary and John went to the store, John gave a drink to",
+   "corrupt": "When Mary and John went to the store, Mary gave a drink to",
+   "atp": {
+    "k": 10,
+    "large": 0.05,
+    "n_heads": 512,
+    "n_large": 15,
+    "clean_metric": 5.2938,
+    "corrupt_metric": -4.2768,
+    "atp": {
+     "spearman": 0.922,
+     "top_k_found": 8,
+     "checks_to_find_all_large": 322,
+     "missed": [
+      "8.19",
+      "11.8"
+     ]
+    },
+    "atp_star": {
+     "spearman": 0.904,
+     "top_k_found": 8,
+     "checks_to_find_all_large": 78,
+     "missed": [
+      "8.19",
+      "11.8"
+     ]
+    },
+    "top": [
+     {
+      "head": "15.28",
+      "exact": 0.338,
+      "atp": 0.351,
+      "atp_star": 0.351
+     },
+     {
+      "head": "9.27",
+      "exact": 0.27,
+      "atp": 0.078,
+      "atp_star": 0.082
+     },
+     {
+      "head": "8.19",
+      "exact": 0.141,
+      "atp": 0.001,
+      "atp_star": 0.008
+     },
+     {
+      "head": "12.13",
+      "exact": 0.126,
+      "atp": 0.092,
+      "atp_star": 0.098
+     },
+     {
+      "head": "14.28",
+      "exact": 0.105,
+      "atp": 0.112,
+      "atp_star": 0.113
+     },
+     {
+      "head": "11.4",
+      "exact": 0.105,
+      "atp": 0.09,
+      "atp_star": 0.088
+     },
+     {
+      "head": "15.21",
+      "exact": 0.099,
+      "atp": 0.091,
+      "atp_star": 0.091
+     },
+     {
+      "head": "15.7",
+      "exact": 0.076,
+      "atp": 0.087,
+      "atp_star": 0.087
+     },
+     {
+      "head": "12.15",
+      "exact": -0.068,
+      "atp": -0.09,
+      "atp_star": 0.092
+     },
+     {
+      "head": "11.8",
+      "exact": 0.067,
+      "atp": 0.058,
+      "atp_star": 0.056
+     }
+    ],
+    "passes": {
+     "atp": 2,
+     "atp_star": 18,
+     "exact": 512
+    }
+   },
+   "patchscope": {
+    "inspect": "cat -> cat\n1135 -> 1135\nhello -> hello\nwater -> water\nX ->",
+    "layers": 16,
+    "target": " Mary",
+    "current": " to",
+    "lens_rank": [
+     2422,
+     41745,
+     45064,
+     29972,
+     81887,
+     113224,
+     65574,
+     84104,
+     34427,
+     79528,
+     82681,
+     88334,
+     28430,
+     10139,
+     216,
+     7
+    ],
+    "scope_rank": [
+     2832,
+     2180,
+     1657,
+     993,
+     985,
+     867,
+     800,
+     683,
+     675,
+     698,
+     400,
+     274,
+     317,
+     328,
+     436,
+     475
+    ],
+    "scope_current_rank": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     3,
+     3,
+     6,
+     42,
+     63,
+     102,
+     100,
+     124,
+     118
+    ],
+    "current_readable": {
+     "n": 7,
+     "last": 6
+    },
+    "lens_top": [
+     " to",
+     " to",
+     "/to",
+     "TO",
+     "odka",
+     "apiro",
+     "ppers",
+     "ningen",
+     "everyone",
+     " Reception",
+     " Reception",
+     " everybody",
+     " everybody",
+     " everybody",
+     " grandma",
+     " his"
+    ],
+    "scope_top": [
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " water",
+     " water",
+     " cat",
+     " cat",
+     " ",
+     " ",
+     " X",
+     " X",
+     " X"
+    ],
+    "first_top1": {
+     "lens": null,
+     "scope": null
+    },
+    "first_top10": {
+     "lens": 15,
+     "scope": null
+    }
+   },
+   "seconds": 69.4
+  },
+  {
+   "id": "m-gemma-3-270m",
+   "title": "gemma-3-270m \u00b7 indirect object",
+   "model": "unsloth/gemma-3-270m",
+   "prompt": "When Mary and John went to the store, John gave a drink to",
+   "corrupt": "When Mary and John went to the store, Mary gave a drink to",
+   "atp": {
+    "k": 10,
+    "large": 0.05,
+    "n_heads": 72,
+    "n_large": 17,
+    "clean_metric": 5.1289,
+    "corrupt_metric": -3.4246,
+    "atp": {
+     "spearman": 0.94,
+     "top_k_found": 9,
+     "checks_to_find_all_large": 59,
+     "missed": [
+      "9.2"
+     ]
+    },
+    "atp_star": {
+     "spearman": 0.966,
+     "top_k_found": 9,
+     "checks_to_find_all_large": 34,
+     "missed": [
+      "9.2"
+     ]
+    },
+    "top": [
+     {
+      "head": "15.1",
+      "exact": -0.492,
+      "atp": -0.497,
+      "atp_star": 0.498
+     },
+     {
+      "head": "11.3",
+      "exact": 0.461,
+      "atp": 0.259,
+      "atp_star": 0.283
+     },
+     {
+      "head": "10.3",
+      "exact": 0.265,
+      "atp": 0.173,
+      "atp_star": 0.176
+     },
+     {
+      "head": "15.2",
+      "exact": 0.242,
+      "atp": 0.24,
+      "atp_star": 0.24
+     },
+     {
+      "head": "17.2",
+      "exact": -0.239,
+      "atp": -0.27,
+      "atp_star": 0.27
+     },
+     {
+      "head": "12.1",
+      "exact": 0.239,
+      "atp": 0.231,
+      "atp_star": 0.254
+     },
+     {
+      "head": "15.3",
+      "exact": 0.221,
+      "atp": 0.225,
+      "atp_star": 0.225
+     },
+     {
+      "head": "13.3",
+      "exact": -0.13,
+      "atp": -0.191,
+      "atp_star": 0.192
+     },
+     {
+      "head": "15.0",
+      "exact": 0.128,
+      "atp": 0.131,
+      "atp_star": 0.131
+     },
+     {
+      "head": "9.2",
+      "exact": -0.111,
+      "atp": -0.071,
+      "atp_star": 0.07
+     }
+    ],
+    "passes": {
+     "atp": 2,
+     "atp_star": 20,
+     "exact": 72
+    }
+   },
+   "patchscope": {
+    "inspect": "cat -> cat\n1135 -> 1135\nhello -> hello\nwater -> water\nX ->",
+    "layers": 18,
+    "target": " Mary",
+    "current": " to",
+    "lens_rank": [
+     3786,
+     4731,
+     31298,
+     30092,
+     44189,
+     14075,
+     33075,
+     59064,
+     120674,
+     136702,
+     178950,
+     97738,
+     7533,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "scope_rank": [
+     13782,
+     12746,
+     10877,
+     8178,
+     2375,
+     1716,
+     1689,
+     1988,
+     2924,
+     1619,
+     1811,
+     1012,
+     822,
+     1433,
+     2364,
+     2342,
+     3285,
+     3686
+    ],
+    "scope_current_rank": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     2,
+     6,
+     7,
+     54,
+     63,
+     61,
+     59,
+     61
+    ],
+    "current_readable": {
+     "n": 9,
+     "last": 8
+    },
+    "lens_top": [
+     " to",
+     " zu",
+     "id\u00e4n",
+     "id\u00e4n",
+     "\u043a\u043a\u0435\u0439",
+     "\u043a\u043a\u0435\u0439",
+     "id\u00e4n",
+     "id\u00e4n",
+     "id\u00e4n",
+     "id\u00e4n",
+     "ribute",
+     " him",
+     " the",
+     " Mary",
+     " Mary",
+     " Mary",
+     " Mary",
+     " Mary"
+    ],
+    "scope_top": [
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " water",
+     " water",
+     " ",
+     " ",
+     " X",
+     " X",
+     " X",
+     " X",
+     " X"
+    ],
+    "first_top1": {
+     "lens": 13,
+     "scope": null
+    },
+    "first_top10": {
+     "lens": 13,
+     "scope": null
+    }
+   },
+   "seconds": 8.8
+  },
+  {
+   "id": "m-lfm3-17b-base",
+   "title": "LFM3 1.7B (Oct 2026, hybrid) \u00b7 indirect object",
+   "model": "LiquidAI/LFM3-1.7B-Base",
+   "prompt": "When Mary and John went to the store, John gave a drink to",
+   "corrupt": "When Mary and John went to the store, Mary gave a drink to",
+   "atp": {
+    "k": 10,
+    "large": 0.05,
+    "n_heads": 384,
+    "n_large": 10,
+    "clean_metric": 5.5402,
+    "corrupt_metric": -5.923,
+    "atp": {
+     "spearman": 0.955,
+     "top_k_found": 9,
+     "checks_to_find_all_large": 18,
+     "missed": [
+      "12.11"
+     ]
+    },
+    "atp_star": {
+     "spearman": 0.94,
+     "top_k_found": 9,
+     "checks_to_find_all_large": 17,
+     "missed": [
+      "12.11"
+     ]
+    },
+    "top": [
+     {
+      "head": "20.11",
+      "exact": 0.273,
+      "atp": 0.257,
+      "atp_star": 0.26
+     },
+     {
+      "head": "22.11",
+      "exact": 0.196,
+      "atp": 0.226,
+      "atp_star": 0.227
+     },
+     {
+      "head": "14.13",
+      "exact": 0.109,
+      "atp": 0.107,
+      "atp_star": 0.107
+     },
+     {
+      "head": "14.15",
+      "exact": 0.097,
+      "atp": 0.114,
+      "atp_star": 0.115
+     },
+     {
+      "head": "22.14",
+      "exact": 0.096,
+      "atp": 0.14,
+      "atp_star": 0.139
+     },
+     {
+      "head": "17.8",
+      "exact": 0.093,
+      "atp": 0.096,
+      "atp_star": 0.097
+     },
+     {
+      "head": "12.11",
+      "exact": 0.085,
+      "atp": 0.027,
+      "atp_star": 0.029
+     },
+     {
+      "head": "20.15",
+      "exact": 0.068,
+      "atp": 0.063,
+      "atp_star": 0.063
+     },
+     {
+      "head": "20.7",
+      "exact": 0.059,
+      "atp": 0.054,
+      "atp_star": 0.054
+     },
+     {
+      "head": "16.11",
+      "exact": -0.059,
+      "atp": -0.068,
+      "atp_star": 0.064
+     }
+    ],
+    "passes": {
+     "atp": 2,
+     "atp_star": 26,
+     "exact": 384
+    }
+   },
+   "patchscope": {
+    "inspect": "cat -> cat\n1135 -> 1135\nhello -> hello\nwater -> water\nX ->",
+    "layers": 24,
+    "target": " Mary",
+    "current": " to",
+    "lens_rank": [
+     5842,
+     16553,
+     18637,
+     51308,
+     40989,
+     6761,
+     30677,
+     31929,
+     52204,
+     23709,
+     56744,
+     70452,
+     84594,
+     103600,
+     106893,
+     2,
+     120,
+     496,
+     410,
+     37,
+     23,
+     3,
+     4,
+     0
+    ],
+    "scope_rank": [
+     12935,
+     12631,
+     10480,
+     9482,
+     10011,
+     9077,
+     8144,
+     10048,
+     7512,
+     6999,
+     6656,
+     6494,
+     5687,
+     5378,
+     3839,
+     2911,
+     2966,
+     2108,
+     2305,
+     2299,
+     2147,
+     2719,
+     2638,
+     2501
+    ],
+    "scope_current_rank": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     3,
+     6,
+     12,
+     35,
+     55,
+     69,
+     75,
+     114,
+     110,
+     110,
+     114,
+     146,
+     154,
+     142
+    ],
+    "current_readable": {
+     "n": 10,
+     "last": 9
+    },
+    "lens_top": [
+     " to",
+     " to",
+     "to",
+     " drink",
+     " drink",
+     " drink",
+     " drink",
+     " drink",
+     "buf",
+     ")\u2192",
+     "\u0103",
+     " ben",
+     " mitt",
+     " refresh",
+     " himself",
+     " himself",
+     " drank",
+     " servi",
+     " drink",
+     " himself",
+     " himself",
+     " his",
+     " his",
+     " Mary"
+    ],
+    "scope_top": [
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " water",
+     " ->",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " X",
+     " X",
+     " X",
+     " X",
+     " X",
+     " X",
+     " X"
+    ],
+    "first_top1": {
+     "lens": 23,
+     "scope": null
+    },
+    "first_top10": {
+     "lens": 15,
+     "scope": null
+    }
+   },
+   "seconds": 101.0
+  },
+  {
+   "id": "m-qwen35-08b-base",
+   "title": "Qwen3.5-0.8B-Base \u00b7 indirect object",
+   "model": "Qwen/Qwen3.5-0.8B-Base",
+   "prompt": "When Mary and John went to the store, John gave a drink to",
+   "corrupt": "When Mary and John went to the store, Mary gave a drink to",
+   "atp": {
+    "k": 10,
+    "large": 0.05,
+    "n_heads": 192,
+    "n_large": 18,
+    "clean_metric": 6.5821,
+    "corrupt_metric": -4.3707,
+    "atp": {
+     "spearman": 0.955,
+     "top_k_found": 8,
+     "checks_to_find_all_large": 33,
+     "missed": [
+      "0.4",
+      "7.2"
+     ]
+    },
+    "atp_star": {
+     "spearman": 0.945,
+     "top_k_found": 8,
+     "checks_to_find_all_large": 28,
+     "missed": [
+      "0.4",
+      "7.2"
+     ]
+    },
+    "top": [
+     {
+      "head": "19.4",
+      "exact": 0.322,
+      "atp": 0.277,
+      "atp_star": 0.279
+     },
+     {
+      "head": "23.3",
+      "exact": -0.319,
+      "atp": -0.318,
+      "atp_star": 0.318
+     },
+     {
+      "head": "7.2",
+      "exact": 0.26,
+      "atp": -0.072,
+      "atp_star": 0.067
+     },
+     {
+      "head": "0.1",
+      "exact": 0.234,
+      "atp": 0.103,
+      "atp_star": 0.1
+     },
+     {
+      "head": "14.0",
+      "exact": 0.207,
+      "atp": 0.126,
+      "atp_star": 0.124
+     },
+     {
+      "head": "19.1",
+      "exact": 0.177,
+      "atp": 0.184,
+      "atp_star": 0.184
+     },
+     {
+      "head": "19.5",
+      "exact": 0.161,
+      "atp": 0.152,
+      "atp_star": 0.152
+     },
+     {
+      "head": "15.0",
+      "exact": 0.127,
+      "atp": 0.106,
+      "atp_star": 0.109
+     },
+     {
+      "head": "0.4",
+      "exact": 0.102,
+      "atp": 0.026,
+      "atp_star": 0.025
+     },
+     {
+      "head": "16.3",
+      "exact": 0.102,
+      "atp": 0.086,
+      "atp_star": 0.086
+     }
+    ],
+    "passes": {
+     "atp": 2,
+     "atp_star": 26,
+     "exact": 192
+    }
+   },
+   "patchscope": {
+    "inspect": "cat -> cat\n1135 -> 1135\nhello -> hello\nwater -> water\nX ->",
+    "layers": 24,
+    "target": " Mary",
+    "current": " to",
+    "lens_rank": [
+     1808,
+     135871,
+     134781,
+     165922,
+     112621,
+     204071,
+     142571,
+     94227,
+     125758,
+     166235,
+     173180,
+     169269,
+     185979,
+     193808,
+     179711,
+     165099,
+     136103,
+     99150,
+     103102,
+     110382,
+     282,
+     516,
+     770,
+     33
+    ],
+    "scope_rank": [
+     5094,
+     4480,
+     4026,
+     4260,
+     3722,
+     2339,
+     2636,
+     3263,
+     3235,
+     3164,
+     2851,
+     3217,
+     3340,
+     4052,
+     4400,
+     4760,
+     3458,
+     3231,
+     3170,
+     2795,
+     1440,
+     1166,
+     1396,
+     1544
+    ],
+    "scope_current_rank": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2,
+     5,
+     25,
+     26,
+     32,
+     82,
+     140,
+     188,
+     246,
+     249,
+     284,
+     299,
+     259,
+     261,
+     295
+    ],
+    "current_readable": {
+     "n": 9,
+     "last": 8
+    },
+    "lens_top": [
+     " to",
+     "/from",
+     "/from",
+     "\u5de5\u4f5c\u9700\u8981",
+     "\u010dk",
+     "\u8bf4\u662f",
+     "\u0630\u064a\u0629",
+     "verts",
+     "verts",
+     "\u0e25\u0e39",
+     "verts",
+     "verts",
+     "verts",
+     "atasi",
+     " ______",
+     "...*",
+     "\u2026**",
+     "\u2026**",
+     " _______,",
+     " _______,",
+     "\u2026**",
+     " whom",
+     " himself",
+     " whom"
+    ],
+    "scope_top": [
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " ",
+     " ",
+     " ",
+     " ",
+     " X",
+     " X",
+     " X",
+     " X"
+    ],
+    "first_top1": {
+     "lens": null,
+     "scope": null
+    },
+    "first_top10": {
+     "lens": null,
+     "scope": null
+    }
+   },
+   "seconds": 56.7
+  },
+  {
+   "id": "m-smollm2-135m",
+   "title": "SmolLM2-135M \u00b7 indirect object",
+   "model": "HuggingFaceTB/SmolLM2-135M",
+   "prompt": "When Mary and John went to the store, John gave a drink to",
+   "corrupt": "When Mary and John went to the store, Mary gave a drink to",
+   "atp": {
+    "k": 10,
+    "large": 0.05,
+    "n_heads": 270,
+    "n_large": 10,
+    "clean_metric": 5.664,
+    "corrupt_metric": -2.4079,
+    "atp": {
+     "spearman": 0.93,
+     "top_k_found": 10,
+     "checks_to_find_all_large": 10,
+     "missed": []
+    },
+    "atp_star": {
+     "spearman": 0.939,
+     "top_k_found": 10,
+     "checks_to_find_all_large": 10,
+     "missed": []
+    },
+    "top": [
+     {
+      "head": "23.3",
+      "exact": 0.463,
+      "atp": 0.477,
+      "atp_star": 0.477
+     },
+     {
+      "head": "29.1",
+      "exact": 0.288,
+      "atp": 0.29,
+      "atp_star": 0.29
+     },
+     {
+      "head": "20.0",
+      "exact": 0.25,
+      "atp": 0.129,
+      "atp_star": 0.129
+     },
+     {
+      "head": "29.0",
+      "exact": -0.17,
+      "atp": -0.17,
+      "atp_star": 0.17
+     },
+     {
+      "head": "23.0",
+      "exact": 0.143,
+      "atp": 0.155,
+      "atp_star": 0.157
+     },
+     {
+      "head": "17.4",
+      "exact": 0.134,
+      "atp": 0.065,
+      "atp_star": 0.064
+     },
+     {
+      "head": "24.4",
+      "exact": -0.126,
+      "atp": -0.128,
+      "atp_star": 0.126
+     },
+     {
+      "head": "19.2",
+      "exact": 0.097,
+      "atp": 0.085,
+      "atp_star": 0.086
+     },
+     {
+      "head": "23.7",
+      "exact": 0.059,
+      "atp": 0.058,
+      "atp_star": 0.058
+     },
+     {
+      "head": "23.5",
+      "exact": -0.056,
+      "atp": -0.055,
+      "atp_star": 0.054
+     }
+    ],
+    "passes": {
+     "atp": 2,
+     "atp_star": 32,
+     "exact": 270
+    }
+   },
+   "patchscope": {
+    "inspect": "cat -> cat\n1135 -> 1135\nhello -> hello\nwater -> water\nX ->",
+    "layers": 30,
+    "target": " Mary",
+    "current": " to",
+    "lens_rank": [
+     1862,
+     1489,
+     1330,
+     1534,
+     1436,
+     1365,
+     1089,
+     954,
+     1028,
+     1244,
+     1522,
+     1178,
+     1079,
+     1082,
+     1011,
+     961,
+     1067,
+     1212,
+     1145,
+     1079,
+     1124,
+     1083,
+     1101,
+     1104,
+     301,
+     324,
+     395,
+     260,
+     294,
+     145
+    ],
+    "scope_rank": [
+     14170,
+     14512,
+     15836,
+     18427,
+     19148,
+     19850,
+     19813,
+     19478,
+     19602,
+     17515,
+     13925,
+     12128,
+     3363,
+     2232,
+     1366,
+     1098,
+     1099,
+     650,
+     660,
+     497,
+     354,
+     231,
+     166,
+     201,
+     248,
+     277,
+     280,
+     279,
+     452,
+     514
+    ],
+    "scope_current_rank": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     2,
+     4,
+     4,
+     19,
+     23,
+     42,
+     88,
+     139,
+     156,
+     209,
+     233,
+     212,
+     213,
+     206,
+     221,
+     202
+    ],
+    "current_readable": {
+     "n": 12,
+     "last": 11
+    },
+    "lens_top": [
+     " to",
+     "\u00a0",
+     " the",
+     " the",
+     " the",
+     " ",
+     " a",
+     " ",
+     " ",
+     " ",
+     " ",
+     " ",
+     " ",
+     " ",
+     " ",
+     " ",
+     " ",
+     " ",
+     " ",
+     " ",
+     " ",
+     " ",
+     " ",
+     " a",
+     " the",
+     " the",
+     " the",
+     " the",
+     " the",
+     " the"
+    ],
+    "scope_top": [
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " water",
+     " x",
+     " X",
+     " X",
+     " X",
+     " X",
+     " X"
+    ],
+    "first_top1": {
+     "lens": null,
+     "scope": null
+    },
+    "first_top10": {
+     "lens": null,
+     "scope": null
+    }
+   },
+   "seconds": 10.8
+  },
+  {
+   "id": "qwen3-ioi",
+   "title": "Qwen3 0.6B \u00b7 indirect object",
+   "model": "Qwen/Qwen3-0.6B-Base",
+   "prompt": "When Mary and John went to the store, John gave a drink to",
+   "corrupt": "When Mary and John went to the store, Mary gave a drink to",
+   "atp": {
+    "k": 10,
+    "large": 0.05,
+    "n_heads": 448,
+    "n_large": 29,
+    "clean_metric": 5.1669,
+    "corrupt_metric": -2.9419,
+    "atp": {
+     "spearman": 0.968,
+     "top_k_found": 7,
+     "checks_to_find_all_large": 75,
+     "missed": [
+      "11.9",
+      "11.13",
+      "13.6"
+     ]
+    },
+    "atp_star": {
+     "spearman": 0.966,
+     "top_k_found": 7,
+     "checks_to_find_all_large": 68,
+     "missed": [
+      "11.9",
+      "11.13",
+      "13.6"
+     ]
+    },
+    "top": [
+     {
+      "head": "19.2",
+      "exact": 0.379,
+      "atp": 0.271,
+      "atp_star": 0.27
+     },
+     {
+      "head": "11.9",
+      "exact": 0.321,
+      "atp": 0.077,
+      "atp_star": 0.073
+     },
+     {
+      "head": "21.0",
+      "exact": 0.316,
+      "atp": 0.241,
+      "atp_star": 0.244
+     },
+     {
+      "head": "22.7",
+      "exact": -0.254,
+      "atp": -0.271,
+      "atp_star": 0.269
+     },
+     {
+      "head": "11.13",
+      "exact": 0.227,
+      "atp": -0.021,
+      "atp_star": 0.018
+     },
+     {
+      "head": "17.0",
+      "exact": 0.217,
+      "atp": 0.165,
+      "atp_star": 0.163
+     },
+     {
+      "head": "23.6",
+      "exact": 0.191,
+      "atp": 0.171,
+      "atp_star": 0.171
+     },
+     {
+      "head": "13.6",
+      "exact": 0.19,
+      "atp": -0.014,
+      "atp_star": 0.016
+     },
+     {
+      "head": "26.7",
+      "exact": -0.175,
+      "atp": -0.18,
+      "atp_star": 0.181
+     },
+     {
+      "head": "22.6",
+      "exact": -0.171,
+      "atp": -0.188,
+      "atp_star": 0.188
+     }
+    ],
+    "passes": {
+     "atp": 2,
+     "atp_star": 30,
+     "exact": 448
+    }
+   },
+   "patchscope": {
+    "inspect": "cat -> cat\n1135 -> 1135\nhello -> hello\nwater -> water\nX ->",
+    "layers": 28,
+    "target": " Mary",
+    "current": " to",
+    "lens_rank": [
+     14487,
+     13911,
+     5277,
+     17329,
+     5336,
+     16118,
+     14943,
+     4045,
+     2894,
+     4397,
+     5409,
+     7434,
+     9653,
+     6454,
+     5312,
+     7208,
+     5103,
+     4625,
+     2624,
+     1596,
+     484,
+     260,
+     25,
+     63,
+     63,
+     11,
+     2,
+     2
+    ],
+    "scope_rank": [
+     10465,
+     8502,
+     8573,
+     11108,
+     10299,
+     10826,
+     6685,
+     4534,
+     4112,
+     4245,
+     3295,
+     3489,
+     3667,
+     3783,
+     3383,
+     2992,
+     2638,
+     2644,
+     2494,
+     2341,
+     1747,
+     1339,
+     1447,
+     1889,
+     1932,
+     1648,
+     1488,
+     1805
+    ],
+    "scope_current_rank": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     18,
+     29,
+     92,
+     88,
+     129,
+     158,
+     170,
+     173,
+     161,
+     139,
+     146,
+     152
+    ],
+    "current_readable": {
+     "n": 15,
+     "last": 14
+    },
+    "lens_top": [
+     " to",
+     "/from",
+     " which",
+     " which",
+     " which",
+     " which",
+     "-do",
+     " the",
+     "-do",
+     " the",
+     " the",
+     "mut",
+     " the",
+     " the",
+     " the",
+     "/from",
+     " the",
+     "/from",
+     " his",
+     "get",
+     " everyone",
+     " each",
+     " each",
+     " each",
+     " his",
+     " each",
+     " each",
+     " each"
+    ],
+    "scope_top": [
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " to",
+     " ",
+     " ",
+     " ",
+     " ",
+     " ",
+     " ",
+     " ",
+     " X",
+     " X",
+     " X",
+     " X",
+     " X",
+     " X"
+    ],
+    "first_top1": {
+     "lens": null,
+     "scope": null
+    },
+    "first_top10": {
+     "lens": 26,
+     "scope": null
+    }
+   },
+   "seconds": 45.2
+  }
+ ]
+}
