@@ -3,6 +3,25 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-09 (newest models) — a looped model that only works at its trained depth, and sinks that follow compression
+
+- **What was new since Dec 5:** Hugging Face, newest and trending text-generation models. Two genuinely new architectures with substantial uploads were studied; the rest were Qwen4-35B-A3B copies, fine-tunes, a re-upload of Ergo and small custom models (listed on the Newest tab).
+- **Techniques:** I found no new interpretability method from the last two weeks in primary sources. Applied instead, for the looped model: reading each loop's state through the output layer, as [LoopCD](https://arxiv.org/abs/2610.02185) does, and measuring the start of the loop trajectory rather than only its end, as [Convergence Selection](https://arxiv.org/abs/2607.20594) argues.
+
+**[Nanbeige/Nanbeige4.3-3B](https://huggingface.co/Nanbeige/Nanbeige4.3-3B) — measured by intervention.**
+- It runs the same 22 Llama-style layers twice, with the final norm between passes. Its code was read as text and never run; the model was rebuilt from transformers' Llama classes and the loops run by hand.
+- One-word facts right after 1, 2 and 3 loops: **2, 23 and 2 of 30**. Mean probability of the answer: 0.0015, 0.57, 0.013.
+- It is a 44-layer network with tied weights, not a refinement loop: stopping early or adding a pass both break it.
+- The second pass moves the state by 5.0× its size, against 1.1× for the first. The logit lens first finds the answer at virtual layer 38 of 44 (median over 26 facts); in 10 facts it is on top inside the first pass, and only 2 of those survive to that pass's output.
+- Loss on raw text is not used as a finding: this is a chat model trained by reinforcement learning, and raw-text loss is high at every loop count (12.7, 8.2, 18.5 nats).
+
+**[nex-agi/Nex-N3-266B-Base](https://huggingface.co/nex-agi/Nex-N3-266B-Base) — read from the weights, not measured.**
+- 43 layers: 2 sliding-window, then alternating compressed sparse attention (keys pooled 4 to 1, top 512 kept by an indexer) and heavily compressed attention (128 to 1); 256 experts, 6 per token; 4 hyper-connection streams.
+- Each head's learned attention sink was read for every layer (83 small tensors over HTTP range requests). Median of the layer means: **0.39** in 4-to-1 layers, **0.25** in 128-to-1 layers, 0.14 in sliding-window layers. The 4-to-1 layer's sinks are larger than the next 128-to-1 layer's in 16 of 20 pairs.
+- The router's load-balancing bias is stored as exact zeros in all 40 routed layers, here and in the Phase3 checkpoint. The weights cannot say whether balancing used no bias or the bias was left out of the export.
+
+`scripts/newest/newest_nanbeige.py`, `scripts/newest/newest_nex_n3.py` → `web/bundles/newest_nanbeige.json`, `web/bundles/newest_nex_n3.json`; checked in `tests/test_new_bundles.py`.
+
 ## 2026-12-09 — the tuned lens, graded against activation patching
 
 A tuned lens (Belrose et al. 2023) was trained for each of the 11 stored models (`prism/tunedlens.py`, `web/bundles/tuned_lens.json`, `tests/test_tunedlens.py`).

@@ -226,3 +226,31 @@ def test_newest_flung_consistent():
     assert abs(sum(x["share_of_clean"] for x in g) - 1) < 1e-2
     assert g[1]["ratio"] < 1.15 < 1.5 < min(g[0]["ratio"], g[2]["ratio"])     # the stated finding: ends move, middle does not
     assert d["flowmap_change"]["median"] < 0.05
+
+
+def test_newest_nanbeige_consistent():
+    p = B / "newest_nanbeige.json"
+    if not p.exists():
+        return
+    d = json.loads(p.read_text())
+    R, n = d["facts_right_after_loop"], d["facts"]
+    assert len(R) == len(d["loss_after_loop"]) == len(d["state_move_per_loop"]) == 3 and d["loops_trained"] == 2
+    assert [sum(r["top"][k].strip() == r["answer"].strip() for r in d["per_fact"]) for k in range(3)] == R
+    assert R[1] > max(R[0], R[2]) and R[1] >= 2 * n // 3            # the stated finding: only the trained loop count works
+    f = [r["first_top1_virtual_layer"] for r in d["per_fact"] if r["first_top1_virtual_layer"] is not None]
+    assert len(f) == d["lens"]["found"] and sum(v < d["layers"] for v in f) == d["lens"]["first_top1_in_loop1"]
+
+
+def test_newest_nex_n3_consistent():
+    p = B / "newest_nex_n3.json"
+    if not p.exists():
+        return
+    d = json.loads(p.read_text())
+    L = d["layers"]
+    assert len(L) == d["config"]["layers"] == 43 and all(x["heads"] == d["config"]["heads"] for x in L)
+    s = d["summary"]
+    pairs = [(a["sink_mean"], b["sink_mean"]) for a, b in zip(L, L[1:]) if a["compress"] == 4 and b["compress"] == 128]
+    assert len(pairs) == s["pairs"] and sum(a > b for a, b in pairs) == s["csa_above_next_hca"]
+    T = d["by_type"]
+    assert T["compressed_sparse_attention"]["sink_median_of_layer_means"] > T["heavily_compressed_attention"]["sink_median_of_layer_means"]
+    assert s["routed_layers_with_all_zero_bias"] == s["routed_layers"] == sum(x["bias_range"] is not None for x in L)

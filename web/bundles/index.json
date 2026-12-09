@@ -314,5 +314,15 @@
   "id": "tuned_lens",
   "title": "Tuned lens against the logit lens, graded by patching",
   "kind": "tuned_lens"
+ },
+ {
+  "id": "newest_nanbeige",
+  "title": "Nanbeige4.3-3B: a looped model run 1, 2 and 3 times",
+  "kind": "newest_nanbeige"
+ },
+ {
+  "id": "newest_nex_n3",
+  "title": "Nex-N3-266B: attention sinks by compression",
+  "kind": "newest_nex_n3"
  }
 ]
