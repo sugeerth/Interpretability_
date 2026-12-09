@@ -100,7 +100,7 @@ def atp_star(m: WhiteBoxModel, task: Task, corrupt_ids: torch.Tensor, exact: lis
     return dict(k=k, large=large, n_heads=L * H, n_large=int((flat >= large).sum()), clean_metric=r(m_clean),
                 corrupt_metric=r(m_cor), atp=grade(atp), atp_star=grade(star), top=rows,
                 passes=dict(atp=2, atp_star=2 + L, exact=L * H),
-                grids=dict(exact=[[round(float(v), 3) for v in row] for row in ex], atp=r(atp, 3), atp_star=r(star, 3)))
+                grids=dict(exact=[[round(float(v), 6) for v in row] for row in ex], atp=r(atp, 6), atp_star=r(star, 6)))  # precise enough to regrade
 
 
 def patchscope(m: WhiteBoxModel, task: Task, inspect: str = IDENTITY, pos: int = -1) -> dict:

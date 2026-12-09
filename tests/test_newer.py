@@ -73,3 +73,18 @@ def test_stored_newer_methods_bundle_is_consistent():
             assert abs(abs(a["top"][0]["exact"]) - tops[0]) < 1e-3   # graded against the stored exact grid
         fewer += a["atp_star"]["checks_to_find_all_large"] < a["atp"]["checks_to_find_all_large"]
     assert fewer == 11                                                # quoted in docs/METHODS.md and the research log
+
+
+def test_stored_grids_reproduce_the_stored_grades():
+    import json
+    from pathlib import Path
+    b = json.loads((Path(__file__).resolve().parents[1] / "web" / "bundles" / "newer_methods.json").read_text())
+    for x in b["examples"]:
+        a, g = x["atp"], x["atp"]["grids"]
+        flat = lambda G: [abs(v) for row in G for v in row]
+        big = [i for i, v in enumerate(flat(g["exact"])) if v >= a["large"]]
+        assert len(big) == a["n_large"]
+        for name in ("atp", "atp_star"):
+            e = flat(g[name])
+            order = sorted(range(len(e)), key=lambda i: -e[i])
+            assert max(order.index(i) + 1 for i in big) == a[name]["checks_to_find_all_large"], (x["id"], name)
