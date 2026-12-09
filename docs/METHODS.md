@@ -13,6 +13,7 @@ The App tab column names the tab where each method appears.
 | Method | Code | Kind | App tab |
 |---|---|---|---|
 | Logit lens | `methods.logit_lens` | approximate (a readout, no intervention) | Trace, Views |
+| **Tuned lens** (Belrose et al. 2023) | `tunedlens` | approximate (a readout through a trained per-layer translator) | Trace |
 | **Patchscope**, token identity (Ghandeharioun et al. 2024) | `newer.patchscope` | measured (the state is moved into another prompt), read as an interpretation | Trace |
 | Residual geometry, head internals | `internals` | exact | Map |
 | Depth reader across models | `reader` | approximate (a trained probe) | Compare |
@@ -87,7 +88,7 @@ The App tab column names the tab where each method appears.
 | Analyst and investigator agents | `agent.analyst`, `agent.loop` | each claim tested by switch-off | Investigator |
 | Council of judges | `judge` | citations checked | Council |
 
-## What the two newest methods showed
+## What the three newest methods showed
 
 Results are stored in `web/bundles/newer_methods.json`. Rebuild them with `python scripts/bundles/build_newer_methods.py`.
 
@@ -101,3 +102,8 @@ Results are stored in `web/bundles/newer_methods.json`. Rebuild them with `pytho
   - On Gemma 3 1B the logit lens then finds the answer on top from layer 17 of 26; the current word stopped being readable at layer 11 or 12.
   - It brings the answer into its top 10 only once (Gemma 1B, opposites, layer 14).
   - On GPT-2 and Pythia-70m it mostly repeats the last example in its prompt, so it is not informative on models that small.
+- **Tuned lens, graded against the logit lens and against activation patching.** One translator per layer (`h + hW + b`, starting at zero so it begins as the logit lens), trained for 200 steps on 4,096 tokens of WikiText-2 and graded on 1,024 held-out tokens. Stored in `web/bundles/tuned_lens.json`; rebuild with `python scripts/bundles/build_tuned_lens.py`.
+  - It is closer to the model's final distribution (lower KL) at 230 of 232 layers across 11 models. The two exceptions are the last layer of each Gemma model.
+  - Agreement with the final top word at the last layer rises on 9 models and falls on the two Gemma models (0.584 → 0.575 and 0.65 → 0.605).
+  - Its depth curve follows the measured activation-patching curve more closely on 14 of 16 examples (median Pearson r 0.76 → 0.87). The two where it does worse: Pythia-70m indirect object (0.28 → 0.20) and Gemma 1B capital (0.96 → 0.92).
+  - It is still a readout: it says what the state looks like, not what the model uses. Patching is the measurement it is graded against.

@@ -3,6 +3,14 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-09 — the tuned lens, graded against activation patching
+
+A tuned lens (Belrose et al. 2023) was trained for each of the 11 stored models (`prism/tunedlens.py`, `web/bundles/tuned_lens.json`, `tests/test_tunedlens.py`).
+
+- Lower KL to the final distribution than the logit lens at 230 of 232 layers; the exceptions are the last layer of both Gemma models.
+- Its depth curve tracks the measured patching curve better on 14 of 16 examples (median r 0.76 → 0.87).
+- LFM3-1.7B ran out of memory when trained after ten other models in one process; it was rerun alone and finished.
+
 ## 2026-12-09 — two newer methods, graded against exact measurements
 
 AtP* (Kramár et al. 2024) and the token-identity patchscope (Ghandeharioun et al. 2024) were run on all 16 stored sweep examples (`prism/newer.py`, `web/bundles/newer_methods.json`, `tests/test_newer.py`).
