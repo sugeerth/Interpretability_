@@ -98,7 +98,7 @@ Results are stored in `web/bundles/newer_methods.json`. Rebuild them with `pytho
   - Overall rank agreement barely moves (Spearman 0.67 to 0.97 for AtP, about the same with GradDrop). The gain is in finding the large heads, not the ranking as a whole.
   - Cost: one extra backward pass per layer.
 - **Patchscope.** The token-identity patchscope reads the word at the position (what the state is about), not the next word.
-  - It reads back the current word in the first 37–54% of the layers on the 12 examples from models other than GPT-2 and Pythia. On GPT-2 it does so in only the first 1–3 layers, or not at all.
+  - It reads back the current word in the first 38–54% of the layers on the 12 examples from models other than GPT-2 and Pythia. On GPT-2 it does so in only the first 1–3 layers, or not at all.
   - On Gemma 3 1B the logit lens then finds the answer on top from layer 17 of 26; the current word stopped being readable at layer 11 or 12.
   - It brings the answer into its top 10 only once (Gemma 1B, opposites, layer 14).
   - On GPT-2 and Pythia-70m it mostly repeats the last example in its prompt, so it is not informative on models that small.

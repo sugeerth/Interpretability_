@@ -86,5 +86,7 @@ def test_stored_grids_reproduce_the_stored_grades():
         assert len(big) == a["n_large"]
         for name in ("atp", "atp_star"):
             e = flat(g[name])
-            order = sorted(range(len(e)), key=lambda i: -e[i])
-            assert max(order.index(i) + 1 for i in big) == a[name]["checks_to_find_all_large"], (x["id"], name)
+            last = min(e[i] for i in big)                  # the large head the ranking reaches last
+            ahead = sum(v > last for v in e)               # heads ranked strictly before it
+            tied = sum(v == last for v in e)               # stored values can tie; any order among them is allowed
+            assert ahead + 1 <= a[name]["checks_to_find_all_large"] <= ahead + tied, (x["id"], name)

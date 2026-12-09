@@ -21,7 +21,7 @@ AtP* (Kramár et al. 2024) and the token-identity patchscope (Ghandeharioun et a
   - Rank agreement is about unchanged.
   - The QK fix does not apply: Prism patches head outputs, after the attention pattern.
 - **Patchscope.** It reads what the position is, not what comes next.
-  - The current word stays readable through the first 37–54% of the layers (models other than GPT-2 and Pythia).
+  - The current word stays readable through the first 38–54% of the layers (models other than GPT-2 and Pythia).
   - On Gemma 3 1B the logit lens finds the answer on top only from layer 17 of 26.
   - It is uninformative on GPT-2 and Pythia-70m, where it repeats its own prompt.
 
