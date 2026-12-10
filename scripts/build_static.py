@@ -79,9 +79,9 @@ if a.site:
     import hashlib                                  # noqa: E402
     version = hashlib.sha256("".join(hashlib.sha256((dist / f).read_bytes()).hexdigest() for f in files[1:]).encode()).hexdigest()[:12]
     (dist / "sw.js").write_text("""// Prism offline cache. A new build gets a new cache name, so old results are dropped on update.
-const CACHE = "prism-%s";
+const CACHE = "prism-%s-lean";
 const FILES = %s;
-self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
+self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.filter(f => !f.startsWith("bundles/")))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("prism-") && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
   if (e.request.method !== "GET" || new URL(e.request.url).origin !== location.origin) return;
