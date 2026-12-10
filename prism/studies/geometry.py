@@ -36,9 +36,11 @@ class ToolGeometry(Study):
         mid = rows[L // 2]
         readable = next((x["layer"] for x in rows if x["call_acc"] >= 0.9), None)
         beats = [c["layer"] for c in m["causal"] if c["real"]["p_call_ablated"] < min(c["base"]["p_call"], *(x["p_call_ablated"] for x in c["random"]))]
+        calls = beh["p_call_on_call_prompts"] >= 0.5
         s = self.new_story(m["model"].split("/")[-1],
                            f"'Call a tool' is linearly readable from layer {readable}, "
-                           + (f"and removing it at layer {beats[0]} lowers calling more than any random direction" if beats
+                           + ("but the model never opens its reply with a call (p = {:.2f}), so the call edits cannot be tested here".format(beh["p_call_on_call_prompts"]) if not calls else
+                              f"and removing it at layer {beats[0]} lowers calling more than any random direction" if beats
                               else "but removing it at one layer does not lower calling more than random directions"),
                            figure=dict(layers=rows))
         e0 = s.add(f"behaviour: p(call) {beh['p_call_on_call_prompts']} on {sum(1 for p in m['prompts'] if p['call'])} tool requests vs {beh['p_call_on_no_call']} on "
@@ -52,7 +54,10 @@ class ToolGeometry(Study):
         s.claim("The decision to call and the choice of tool are separate, near-orthogonal readouts." if mid["angle"] >= 75 else
                 f"Call and which-tool are both readable but not independent: the call direction is {mid['angle']:.0f}° from the tool subspace (90° = independent).", e1, e2)
         s.claim(f"Across the {m['n_prompts']} prompts the states spread over about {mid['pr']:.0f} directions (participation ratio; at most {m['n_prompts'] - 1} are possible with this many prompts), in a {m['d_model']}-wide stream.", e3)
-        for c in m["causal"]:
+        if not calls:
+            s.caveats.insert(0, "The model's first reply token is not the tool-call token on these prompts (a thinking model opens with its reasoning), "
+                             "so p(call) is near zero with or without edits; the probes separate the kinds of request, not the act of calling.")
+        for c in (m["causal"] if calls else []):
             rr, rnd = c["real"], c["random"]
             worst = min(x["p_call_ablated"] for x in rnd)
             top_push = max(x["p_call_pushed"] for x in rnd)

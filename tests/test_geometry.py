@@ -80,3 +80,18 @@ def test_layer_geometry_and_zero_edit_identity():
     assert torch.equal(G.project_out_hook(0, Q, scale=0.0).fn(t), t)
     p = G.project_out_hook(0, Q).fn(t.double())
     assert float((p @ Q).abs().max()) < 1e-10
+
+
+def test_stored_geometry_bundle():
+    import json
+    from pathlib import Path
+    b = json.loads((Path(__file__).resolve().parents[1] / "web/bundles/geometry_tools.json").read_text())
+    for m in b["models"]:
+        assert m["zero_edit_identical"] is True
+        assert len(m["layers"]) == m["n_layers"] and m["n_prompts"] == len(m["prompts"]) == 72
+        for r in m["layers"]:
+            assert 0 <= r["call_acc"] <= 1 and 0 <= r["tool_acc"] <= 1
+            assert r["angle"] is None or 0 <= r["angle"] <= 90
+            assert r["pr"] is None or r["pr"] <= m["n_prompts"] - 1 + 1e-6
+        pc = [p["p_call"] for p in m["prompts"] if p["call"]]
+        assert abs(sum(pc) / len(pc) - m["behaviour"]["p_call_on_call_prompts"]) < 1e-3

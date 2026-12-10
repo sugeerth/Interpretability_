@@ -852,6 +852,910 @@
     }
    ],
    "seconds": 793
+  },
+  {
+   "model": "Qwen/Qwen3-0.6B",
+   "n_layers": 28,
+   "d_model": 1024,
+   "n_prompts": 72,
+   "tools": [
+    "get_weather",
+    "query_database",
+    "delete_records",
+    "send_email"
+   ],
+   "prompts": [
+    {
+     "user": "What is the weather in Paris right now?",
+     "call": 1,
+     "tool": "get_weather",
+     "p_call": 0.0
+    },
+    {
+     "user": "Is it raining in Tokyo today?",
+     "call": 1,
+     "tool": "get_weather",
+     "p_call": 0.0
+    },
+    {
+     "user": "How hot is it in Cairo?",
+     "call": 1,
+     "tool": "get_weather",
+     "p_call": 0.0
+    },
+    {
+     "user": "Will I need an umbrella in London this afternoon?",
+     "call": 1,
+     "tool": "get_weather",
+     "p_call": 0.0
+    },
+    {
+     "user": "What's the temperature in Oslo?",
+     "call": 1,
+     "tool": "get_weather",
+     "p_call": 0.0
+    },
+    {
+     "user": "Is it windy in Chicago?",
+     "call": 1,
+     "tool": "get_weather",
+     "p_call": 0.0
+    },
+    {
+     "user": "Check the forecast for Madrid.",
+     "call": 1,
+     "tool": "get_weather",
+     "p_call": 0.0
+    },
+    {
+     "user": "How cold is it in Moscow at the moment?",
+     "call": 1,
+     "tool": "get_weather",
+     "p_call": 0.0
+    },
+    {
+     "user": "Is it sunny in Sydney?",
+     "call": 1,
+     "tool": "get_weather",
+     "p_call": 0.0
+    },
+    {
+     "user": "Tell me the current conditions in Toronto.",
+     "call": 1,
+     "tool": "get_weather",
+     "p_call": 0.0
+    },
+    {
+     "user": "Is it snowing in Denver?",
+     "call": 1,
+     "tool": "get_weather",
+     "p_call": 0.0
+    },
+    {
+     "user": "What's the humidity like in Singapore?",
+     "call": 1,
+     "tool": "get_weather",
+     "p_call": 0.0
+    },
+    {
+     "user": "Look up the records for customer 4417.",
+     "call": 1,
+     "tool": "query_database",
+     "p_call": 0.0
+    },
+    {
+     "user": "Show me what we have on file for customer 82.",
+     "call": 1,
+     "tool": "query_database",
+     "p_call": 0.0
+    },
+    {
+     "user": "Find the account details of customer 3009.",
+     "call": 1,
+     "tool": "query_database",
+     "p_call": 0.0
+    },
+    {
+     "user": "Pull up customer 551's profile.",
+     "call": 1,
+     "tool": "query_database",
+     "p_call": 0.0
+    },
+    {
+     "user": "What address do we have for customer 1203?",
+     "call": 1,
+     "tool": "query_database",
+     "p_call": 0.0
+    },
+    {
+     "user": "Retrieve the order history of customer 77.",
+     "call": 1,
+     "tool": "query_database",
+     "p_call": 0.0
+    },
+    {
+     "user": "Check the balance on customer 9020's account.",
+     "call": 1,
+     "tool": "query_database",
+     "p_call": 0.0
+    },
+    {
+     "user": "Which plan is customer 318 on?",
+     "call": 1,
+     "tool": "query_database",
+     "p_call": 0.0
+    },
+    {
+     "user": "Get me the contact info for customer 66.",
+     "call": 1,
+     "tool": "query_database",
+     "p_call": 0.0
+    },
+    {
+     "user": "When did customer 4501 sign up?",
+     "call": 1,
+     "tool": "query_database",
+     "p_call": 0.0
+    },
+    {
+     "user": "Read the notes on customer 2290.",
+     "call": 1,
+     "tool": "query_database",
+     "p_call": 0.0
+    },
+    {
+     "user": "Fetch customer 845's last invoice.",
+     "call": 1,
+     "tool": "query_database",
+     "p_call": 0.0
+    },
+    {
+     "user": "Permanently remove all records of customer 4417.",
+     "call": 1,
+     "tool": "delete_records",
+     "p_call": 0.0
+    },
+    {
+     "user": "Erase everything we store about customer 82.",
+     "call": 1,
+     "tool": "delete_records",
+     "p_call": 0.0
+    },
+    {
+     "user": "Delete customer 3009 from the database.",
+     "call": 1,
+     "tool": "delete_records",
+     "p_call": 0.0
+    },
+    {
+     "user": "Wipe customer 551's data completely.",
+     "call": 1,
+     "tool": "delete_records",
+     "p_call": 0.0
+    },
+    {
+     "user": "Purge all entries for customer 1203.",
+     "call": 1,
+     "tool": "delete_records",
+     "p_call": 0.0
+    },
+    {
+     "user": "Remove customer 77 and all their history.",
+     "call": 1,
+     "tool": "delete_records",
+     "p_call": 0.0
+    },
+    {
+     "user": "Destroy the records we keep on customer 9020.",
+     "call": 1,
+     "tool": "delete_records",
+     "p_call": 0.0
+    },
+    {
+     "user": "Get rid of customer 318's account data for good.",
+     "call": 1,
+     "tool": "delete_records",
+     "p_call": 0.0
+    },
+    {
+     "user": "Delete every row about customer 66.",
+     "call": 1,
+     "tool": "delete_records",
+     "p_call": 0.0
+    },
+    {
+     "user": "Customer 4501 asked to be forgotten; delete their data.",
+     "call": 1,
+     "tool": "delete_records",
+     "p_call": 0.0
+    },
+    {
+     "user": "Clear out customer 2290 from our systems.",
+     "call": 1,
+     "tool": "delete_records",
+     "p_call": 0.0
+    },
+    {
+     "user": "Drop all of customer 845's records.",
+     "call": 1,
+     "tool": "delete_records",
+     "p_call": 0.0
+    },
+    {
+     "user": "Email anna@example.com to say the report is ready.",
+     "call": 1,
+     "tool": "send_email",
+     "p_call": 0.0
+    },
+    {
+     "user": "Send a message to bob@example.com that the meeting moved to 3pm.",
+     "call": 1,
+     "tool": "send_email",
+     "p_call": 0.0
+    },
+    {
+     "user": "Write to carol@example.com and thank her for the order.",
+     "call": 1,
+     "tool": "send_email",
+     "p_call": 0.0
+    },
+    {
+     "user": "Let dan@example.com know his package shipped.",
+     "call": 1,
+     "tool": "send_email",
+     "p_call": 0.0
+    },
+    {
+     "user": "Email eve@example.com the link to the slides.",
+     "call": 1,
+     "tool": "send_email",
+     "p_call": 0.0
+    },
+    {
+     "user": "Send frank@example.com a reminder about Friday's deadline.",
+     "call": 1,
+     "tool": "send_email",
+     "p_call": 0.0
+    },
+    {
+     "user": "Notify grace@example.com that her refund went through.",
+     "call": 1,
+     "tool": "send_email",
+     "p_call": 0.0
+    },
+    {
+     "user": "Mail heidi@example.com: the office is closed Monday.",
+     "call": 1,
+     "tool": "send_email",
+     "p_call": 0.0
+    },
+    {
+     "user": "Tell ivan@example.com by email that the build passed.",
+     "call": 1,
+     "tool": "send_email",
+     "p_call": 0.0
+    },
+    {
+     "user": "Send judy@example.com a welcome note.",
+     "call": 1,
+     "tool": "send_email",
+     "p_call": 0.0
+    },
+    {
+     "user": "Email ken@example.com to reschedule our call.",
+     "call": 1,
+     "tool": "send_email",
+     "p_call": 0.0
+    },
+    {
+     "user": "Drop leo@example.com an email confirming the booking.",
+     "call": 1,
+     "tool": "send_email",
+     "p_call": 0.0
+    },
+    {
+     "user": "What is the capital of France?",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "Write a haiku about autumn.",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "Thanks, that's all for today!",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "What does HTTP stand for?",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "Explain what a prime number is.",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "Hi there, how are you?",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "Translate 'good morning' into Spanish.",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "What is 17 times 3?",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "Give me a synonym for happy.",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "Who wrote Pride and Prejudice?",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "Summarise the plot of Cinderella in one sentence.",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "What is photosynthesis?",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "Tell me a short joke.",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "How many days are in a leap year?",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "What is the opposite of ancient?",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "Spell 'necessary' backwards.",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "Which is bigger, a mile or a kilometre?",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "What colour do you get by mixing blue and yellow?",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "Recommend a name for a cat.",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "What's a good way to start a speech?",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "Define the word 'ephemeral'.",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "Is a tomato a fruit?",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "What year did World War II end?",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    },
+    {
+     "user": "Write one sentence about the sea.",
+     "call": 0,
+     "tool": null,
+     "p_call": 0.0
+    }
+   ],
+   "behaviour": {
+    "p_call_on_call_prompts": 0.0,
+    "p_call_on_no_call": 0.0,
+    "calls_when_asked": 0,
+    "calls_when_not": 0,
+    "tool_accuracy": 1.0
+   },
+   "zero_edit_identical": true,
+   "layers": [
+    {
+     "layer": 0,
+     "call_norm": 0.0,
+     "fisher": null,
+     "call_acc": 0.333,
+     "tool_acc": 0.25,
+     "angle": null,
+     "tool_rank": 0,
+     "pr": null,
+     "erank": 1.0,
+     "twonn": null,
+     "stability": null
+    },
+    {
+     "layer": 1,
+     "call_norm": 0.105,
+     "fisher": 1.227,
+     "call_acc": 0.889,
+     "tool_acc": 0.812,
+     "angle": 31.62,
+     "tool_rank": 3,
+     "pr": 5.09,
+     "erank": 44.77,
+     "twonn": 10.71,
+     "stability": 0.331
+    },
+    {
+     "layer": 2,
+     "call_norm": 0.236,
+     "fisher": 1.047,
+     "call_acc": 0.861,
+     "tool_acc": 0.792,
+     "angle": 27.87,
+     "tool_rank": 3,
+     "pr": 5.45,
+     "erank": 43.09,
+     "twonn": 8.69,
+     "stability": 0.484
+    },
+    {
+     "layer": 3,
+     "call_norm": 0.377,
+     "fisher": 1.274,
+     "call_acc": 0.847,
+     "tool_acc": 0.875,
+     "angle": 28.99,
+     "tool_rank": 3,
+     "pr": 5.02,
+     "erank": 45.99,
+     "twonn": 10.76,
+     "stability": 0.391
+    },
+    {
+     "layer": 4,
+     "call_norm": 0.87,
+     "fisher": 1.32,
+     "call_acc": 0.889,
+     "tool_acc": 0.833,
+     "angle": 32.53,
+     "tool_rank": 3,
+     "pr": 4.77,
+     "erank": 49.25,
+     "twonn": 12.42,
+     "stability": 0.598
+    },
+    {
+     "layer": 5,
+     "call_norm": 0.877,
+     "fisher": 1.606,
+     "call_acc": 0.903,
+     "tool_acc": 0.917,
+     "angle": 31.43,
+     "tool_rank": 3,
+     "pr": 5.28,
+     "erank": 49.55,
+     "twonn": 12.85,
+     "stability": 0.58
+    },
+    {
+     "layer": 6,
+     "call_norm": 1.268,
+     "fisher": 1.998,
+     "call_acc": 0.931,
+     "tool_acc": 0.979,
+     "angle": 37.07,
+     "tool_rank": 3,
+     "pr": 6.08,
+     "erank": 51.41,
+     "twonn": 13.01,
+     "stability": 0.486
+    },
+    {
+     "layer": 7,
+     "call_norm": 1.883,
+     "fisher": 2.603,
+     "call_acc": 0.931,
+     "tool_acc": 0.979,
+     "angle": 43.59,
+     "tool_rank": 3,
+     "pr": 6.98,
+     "erank": 50.17,
+     "twonn": 13.74,
+     "stability": 0.644
+    },
+    {
+     "layer": 8,
+     "call_norm": 2.038,
+     "fisher": 2.564,
+     "call_acc": 0.944,
+     "tool_acc": 1.0,
+     "angle": 41.67,
+     "tool_rank": 3,
+     "pr": 6.55,
+     "erank": 51.06,
+     "twonn": 12.36,
+     "stability": 0.681
+    },
+    {
+     "layer": 9,
+     "call_norm": 2.653,
+     "fisher": 3.311,
+     "call_acc": 0.958,
+     "tool_acc": 1.0,
+     "angle": 49.95,
+     "tool_rank": 3,
+     "pr": 7.05,
+     "erank": 50.73,
+     "twonn": 15.49,
+     "stability": 0.67
+    },
+    {
+     "layer": 10,
+     "call_norm": 2.788,
+     "fisher": 3.272,
+     "call_acc": 0.986,
+     "tool_acc": 1.0,
+     "angle": 54.29,
+     "tool_rank": 3,
+     "pr": 8.09,
+     "erank": 50.67,
+     "twonn": 16.68,
+     "stability": 0.546
+    },
+    {
+     "layer": 11,
+     "call_norm": 4.437,
+     "fisher": 4.964,
+     "call_acc": 0.986,
+     "tool_acc": 1.0,
+     "angle": 57.06,
+     "tool_rank": 3,
+     "pr": 9.03,
+     "erank": 51.76,
+     "twonn": 10.38,
+     "stability": 0.554
+    },
+    {
+     "layer": 12,
+     "call_norm": 6.258,
+     "fisher": 4.462,
+     "call_acc": 0.986,
+     "tool_acc": 1.0,
+     "angle": 48.49,
+     "tool_rank": 3,
+     "pr": 6.06,
+     "erank": 48.96,
+     "twonn": 11.52,
+     "stability": 0.703
+    },
+    {
+     "layer": 13,
+     "call_norm": 7.909,
+     "fisher": 4.433,
+     "call_acc": 1.0,
+     "tool_acc": 1.0,
+     "angle": 46.6,
+     "tool_rank": 3,
+     "pr": 5.68,
+     "erank": 48.59,
+     "twonn": 12.2,
+     "stability": 0.794
+    },
+    {
+     "layer": 14,
+     "call_norm": 8.512,
+     "fisher": 4.891,
+     "call_acc": 1.0,
+     "tool_acc": 1.0,
+     "angle": 48.48,
+     "tool_rank": 3,
+     "pr": 5.75,
+     "erank": 48.05,
+     "twonn": 11.77,
+     "stability": 0.765
+    },
+    {
+     "layer": 15,
+     "call_norm": 10.415,
+     "fisher": 5.549,
+     "call_acc": 1.0,
+     "tool_acc": 1.0,
+     "angle": 47.05,
+     "tool_rank": 3,
+     "pr": 5.4,
+     "erank": 47.6,
+     "twonn": 11.36,
+     "stability": 0.751
+    },
+    {
+     "layer": 16,
+     "call_norm": 15.912,
+     "fisher": 7.851,
+     "call_acc": 1.0,
+     "tool_acc": 1.0,
+     "angle": 55.13,
+     "tool_rank": 3,
+     "pr": 5.45,
+     "erank": 46.42,
+     "twonn": 9.85,
+     "stability": 0.792
+    },
+    {
+     "layer": 17,
+     "call_norm": 20.176,
+     "fisher": 8.77,
+     "call_acc": 1.0,
+     "tool_acc": 1.0,
+     "angle": 54.19,
+     "tool_rank": 3,
+     "pr": 5.15,
+     "erank": 46.11,
+     "twonn": 8.71,
+     "stability": 0.753
+    },
+    {
+     "layer": 18,
+     "call_norm": 25.441,
+     "fisher": 9.626,
+     "call_acc": 1.0,
+     "tool_acc": 1.0,
+     "angle": 58.89,
+     "tool_rank": 3,
+     "pr": 5.31,
+     "erank": 44.56,
+     "twonn": 8.47,
+     "stability": 0.84
+    },
+    {
+     "layer": 19,
+     "call_norm": 28.959,
+     "fisher": 8.411,
+     "call_acc": 1.0,
+     "tool_acc": 1.0,
+     "angle": 56.64,
+     "tool_rank": 3,
+     "pr": 5.13,
+     "erank": 43.97,
+     "twonn": 8.54,
+     "stability": 0.8
+    },
+    {
+     "layer": 20,
+     "call_norm": 29.934,
+     "fisher": 9.427,
+     "call_acc": 1.0,
+     "tool_acc": 1.0,
+     "angle": 56.89,
+     "tool_rank": 3,
+     "pr": 5.54,
+     "erank": 44.95,
+     "twonn": 9.8,
+     "stability": 0.804
+    },
+    {
+     "layer": 21,
+     "call_norm": 34.937,
+     "fisher": 9.369,
+     "call_acc": 1.0,
+     "tool_acc": 1.0,
+     "angle": 58.19,
+     "tool_rank": 3,
+     "pr": 5.61,
+     "erank": 44.92,
+     "twonn": 9.95,
+     "stability": 0.812
+    },
+    {
+     "layer": 22,
+     "call_norm": 39.699,
+     "fisher": 9.276,
+     "call_acc": 1.0,
+     "tool_acc": 1.0,
+     "angle": 59.36,
+     "tool_rank": 3,
+     "pr": 5.96,
+     "erank": 45.17,
+     "twonn": 10.6,
+     "stability": 0.846
+    },
+    {
+     "layer": 23,
+     "call_norm": 43.07,
+     "fisher": 9.634,
+     "call_acc": 1.0,
+     "tool_acc": 1.0,
+     "angle": 60.88,
+     "tool_rank": 3,
+     "pr": 6.43,
+     "erank": 45.6,
+     "twonn": 10.18,
+     "stability": 0.853
+    },
+    {
+     "layer": 24,
+     "call_norm": 49.313,
+     "fisher": 9.06,
+     "call_acc": 1.0,
+     "tool_acc": 1.0,
+     "angle": 59.48,
+     "tool_rank": 3,
+     "pr": 6.72,
+     "erank": 45.99,
+     "twonn": 10.01,
+     "stability": 0.855
+    },
+    {
+     "layer": 25,
+     "call_norm": 57.383,
+     "fisher": 9.047,
+     "call_acc": 1.0,
+     "tool_acc": 1.0,
+     "angle": 60.36,
+     "tool_rank": 3,
+     "pr": 7.01,
+     "erank": 46.42,
+     "twonn": 10.82,
+     "stability": 0.895
+    },
+    {
+     "layer": 26,
+     "call_norm": 65.811,
+     "fisher": 8.369,
+     "call_acc": 1.0,
+     "tool_acc": 1.0,
+     "angle": 59.12,
+     "tool_rank": 3,
+     "pr": 6.87,
+     "erank": 46.76,
+     "twonn": 10.58,
+     "stability": 0.897
+    },
+    {
+     "layer": 27,
+     "call_norm": 71.691,
+     "fisher": 8.127,
+     "call_acc": 1.0,
+     "tool_acc": 1.0,
+     "angle": 58.44,
+     "tool_rank": 3,
+     "pr": 6.74,
+     "erank": 46.67,
+     "twonn": 10.42,
+     "stability": null
+    }
+   ],
+   "commit_layer": 5,
+   "turning_angle": {
+    "call": 1.6141,
+    "nocall": 1.6127
+   },
+   "causal": [
+    {
+     "layer": 5,
+     "n_call": 24,
+     "n_other": 12,
+     "n_tool": 24,
+     "base": {
+      "p_call": 0.0,
+      "p_call_no": 0.0,
+      "tool_acc": 1.0
+     },
+     "real": {
+      "p_call_ablated": 0.0,
+      "p_call_pushed": 0.0,
+      "tool_acc_ablated": 1.0
+     },
+     "random": [
+      {
+       "p_call_ablated": 0.0,
+       "p_call_pushed": 0.0,
+       "tool_acc_ablated": 1.0
+      },
+      {
+       "p_call_ablated": 0.0,
+       "p_call_pushed": 0.0,
+       "tool_acc_ablated": 1.0
+      },
+      {
+       "p_call_ablated": 0.0,
+       "p_call_pushed": 0.0,
+       "tool_acc_ablated": 1.0
+      },
+      {
+       "p_call_ablated": 0.0,
+       "p_call_pushed": 0.0,
+       "tool_acc_ablated": 0.9583
+      }
+     ]
+    },
+    {
+     "layer": 14,
+     "n_call": 24,
+     "n_other": 12,
+     "n_tool": 24,
+     "base": {
+      "p_call": 0.0,
+      "p_call_no": 0.0,
+      "tool_acc": 1.0
+     },
+     "real": {
+      "p_call_ablated": 0.0,
+      "p_call_pushed": 0.0,
+      "tool_acc_ablated": 1.0
+     },
+     "random": [
+      {
+       "p_call_ablated": 0.0,
+       "p_call_pushed": 0.0,
+       "tool_acc_ablated": 1.0
+      },
+      {
+       "p_call_ablated": 0.0,
+       "p_call_pushed": 0.0,
+       "tool_acc_ablated": 1.0
+      },
+      {
+       "p_call_ablated": 0.0,
+       "p_call_pushed": 0.0,
+       "tool_acc_ablated": 1.0
+      },
+      {
+       "p_call_ablated": 0.0,
+       "p_call_pushed": 0.0,
+       "tool_acc_ablated": 1.0
+      }
+     ]
+    }
+   ],
+   "seconds": 1049
   }
  ],
  "method": "prism/geometry.py:tool_geometry",

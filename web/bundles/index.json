@@ -324,5 +324,11 @@
   "id": "newest_nex_n3",
   "title": "Nex-N3-266B: attention sinks by compression",
   "kind": "newest_nex_n3"
+ },
+ {
+  "id": "geometry_tools",
+  "title": "Geometry of the tool decision \u00b7 Qwen2.5-0.5B-Instruct, Qwen3-0.6B",
+  "kind": "geometry",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct"
  }
 ]

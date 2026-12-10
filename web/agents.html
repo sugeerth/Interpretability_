@@ -359,7 +359,8 @@ function geometryView() {
         el("span", {}, el("i", { style: "background:var(--amber)" }), "angle call direction ↔ tool subspace (top = 90°)"), el("span", { text: "┃ first layer where both probes ≥ 90%" })),
       el("p", { class: "mut sm" }, kindBadge("read"), `participation ratio ${R0.pr} → ${R[L >> 1].pr} → ${R[L - 1].pr}; TwoNN intrinsic dimension ${R0.twonn} → ${R[L >> 1].twonn} → ${R[L - 1].twonn} (layers ${R0.layer}, ${L >> 1}, ${L - 1}) in a ${m.d_model}-wide stream; at most ${m.n_prompts - 1} directions are possible with ${m.n_prompts} prompts.`));
     const right = el("div", {}, el("h3", {}, "Edit it, against random directions ", kindBadge("measured")));
-    m.causal.forEach(c => {
+    if (m.behaviour.p_call_on_call_prompts < 0.5) right.append(el("p", { class: "sm", text: `Not testable on this model: its reply never opens with the tool-call token (p = ${m.behaviour.p_call_on_call_prompts.toFixed(2)} on tool requests; it opens with its reasoning), so removing or adding the direction cannot lower or raise calling at this position.` }));
+    else m.causal.forEach(c => {
       const rows = [["p(call) after removing it", "p_call_ablated", c.base.p_call, "lower = it was needed"], ["p(call) on other prompts after adding it", "p_call_pushed", c.base.p_call_no, "higher = it is enough"], ["tool accuracy, tool subspace removed", "tool_acc_ablated", c.base.tool_acc, "lower = it was needed"]];
       right.append(el("p", { class: "sm", style: "margin:10px 0 2px" }, el("b", { text: `Layer ${c.layer}` })));
       rows.forEach(([lab, key, base, hint]) => {

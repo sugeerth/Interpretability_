@@ -3,6 +3,23 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-10 — one interface for every method; agents traced from the inside; the geometry of a tool decision
+
+**Structure.** Every method is now a `prism.core.Study` subclass (18 registered: 8 about a model's internals, 10 about agent runs) that tells its stored result as a `Story` whose evidence is labelled exact, measured, read or estimate (`docs/ARCHITECTURE.md`). `prism ask`, the `prism_ask` MCP tool and the Ask box on `web/agents.html` route a question to studies with the same scoring (a test checks the browser and Python give identical answers).
+
+**Agent runs as traces.** The 24 stored agent-map runs are OpenTelemetry GenAI traces (`invoke_agent` / `chat` / `execute_tool`; `prism traces --otel`) with Prism's readings on every model call. From the stored runs:
+- In 5 of 24 runs the model chose the right tools but described a step in text instead of calling it; 12 of 48 tool decisions were opened by Prism after the model only narrated them (exact counts).
+- Tool choices settle at a median 82% depth (read).
+- The sentence whose removal moves a choice most is a request sentence in 12 of 12 choices for Qwen2.5-7B, 9 of 12 for 1.5B and 14B, 6 of 12 for 0.5B (measured).
+- On 1.5B the chosen-tool margin is a median 5.9 logits on right steps and 1.2 on wrong ones; on 0.5B it does not separate them (2.4 vs 2.8); 7B and 14B made no wrong tool choices (exact).
+
+**Geometry of the tool decision** (`prism/geometry.py`, `web/bundles/geometry_tools.json`, 72 prompts: 48 tool requests, 24 others; last prompt token). Following the tool-call-vector line of work (arXiv 2610.09624, read from search snippets only; the method here is re-derived), with known-answer tests for every metric:
+- Qwen2.5-0.5B-Instruct: call vs reply is linearly readable from layer 5, and both probes are ≥90% from layer 9 (read). The call direction is 58° from the which-tool subspace at layer 12 — related, not independent (read). Removing it at layer 12 lowers p(call) 0.86 → 0.79, more than any of 4 random directions of the same size; at layer 9 it does nothing although it is already readable there; adding it to other prompts does not make the model call (measured). Removing the which-tool subspace changes 2 of 24 tool choices at layer 12, random subspaces none (measured).
+- Qwen3-0.6B: also readable from layer 5, 48° from the tool subspace; but its reply never opens with the tool-call token (it reasons first), so the calling edits are not testable at this position. Reported as untestable, not as "no effect".
+- Readable is not the same as used: a single direction that predicts the call only weakly controls it.
+
+**Ideas taken from the user's agent repos.** The "did the model know it was going wrong" margin study (agentdiff), repeated-call detection (OMNISCOPE), the step-aligned model comparison with the first divergent step marked (agentdiff), and evidence-kind badges on every number.
+
 ## 2026-12-09 (newest models) — a looped model that only works at its trained depth, and sinks that follow compression
 
 - **What was new since Dec 5:** Hugging Face, newest and trending text-generation models. Two genuinely new architectures with substantial uploads were studied; the rest were Qwen4-35B-A3B copies, fine-tunes, a re-upload of Ergo and small custom models (listed on the Newest tab).
