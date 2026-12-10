@@ -28,6 +28,14 @@ fine-tuning; and **black-box attribution** for models that are only reachable th
   5 of 9 credits confirmed, one head carrying 36% of the answer's move (`web/bundles/frontier_gptoss120b_trace.json`;
   write-up: https://sugeerth.github.io/blog/where-tokyo-goes/).
 - **From Claude Code or Codex**: the MCP server (`prism mcp`) exposes every measurement as a tool; see below.
+- **Agents, from the inside**: `web/agents.html` (https://sugeerth.github.io/prism/agents.html) shows every stored agent run
+  as a trace (agent span, a model call per decision, a span per tool call) and opens each decision up: which tool led
+  after every layer, which sentence caused it (measured by removing it, with a "fork here" view of each removal), where
+  each argument value came from, the same task compared across models, and the geometry of the tool decision.
+- **Ask**: `prism ask "why does the agent call send_email?"` (or the `prism_ask` MCP tool, or the Ask box on the page)
+  answers from the stored studies only, with every number labelled exact, measured, read or estimate.
+- **One interface**: every method is a `prism.core.Study` subclass that tells its result as a `Story`;
+  `prism stories` lists them. See `docs/ARCHITECTURE.md`.
 
 ## What is in the box
 
@@ -48,6 +56,9 @@ fine-tuning; and **black-box attribution** for models that are only reachable th
 | Semi-open models | Occlusion and counterfactual attribution for OpenAI (log-probabilities) and Anthropic (sampled answers), plus agreement scoring against an open surrogate | `prism/blackbox.py` |
 | Frontier models | Models larger than memory run on CPU with weights streamed layer by layer and only the routed experts fetched; exact credit over attention, feed-forward, experts and heads; switch-offs, causal traces and head swaps against a donor prompt, on a Cairn-style blackboard | `prism/stream.py`, `prism/agent/frontier.py` |
 | Agent | Claude drives ten tools in a hypothesis → experiment → causal-check loop, then a separate reviewer pass tries to falsify the report against the experiment log; a fixed offline protocol runs with no API key | `prism/agent/loop.py` |
+| Core interface | `Study` (one question, `measure` live or `results` from stored bundles, `story`, `checks`), `Story` with evidence labelled exact / measured / read / estimate, a registry, and the Ask agent that routes questions to studies | `prism/core/`, `prism/studies/` |
+| Agent observability | Agent runs as OpenTelemetry GenAI spans (`invoke_agent` / `chat` / `execute_tool`) with Prism's per-step readings from inside the model; agent studies (decision depth, why, plan vs action, argument provenance, hesitancy, loops, tool equation, rule A/B); a dashboard | `prism/core/trace.py`, `prism/studies/agent.py`, `web/agents.html` |
+| Geometry | The tool decision as geometry: a call direction and a which-tool subspace per layer (probe accuracy, Fisher ratio, angle, participation ratio, effective rank, TwoNN intrinsic dimension, turning angle), tested by removing or adding them against random directions | `prism/geometry.py`, `prism/studies/geometry.py` |
 | Web app + API | Single-page app, one tab per view (a model map of every head and MLP by layer with circuit edges, trace, attribution, circuit, compare on normalised depth, health, models, atlas, concepts, training diff, black-box, tool calls traced by layer, council, study, experts, newest, and an investigator with the frontier-model results), each opening with a guide to reading it; served by FastAPI; stored results with shareable links; background jobs; also builds as a static site | `web/`, `prism/server/app.py`, `prism/store.py` |
 
 ## Quick start
@@ -233,7 +244,7 @@ ids must exist and every number quoted must appear in the cited evidence.
 
 `prism mcp` serves Prism's measurements as tools over the Model Context Protocol, so a coding agent can call them
 directly: `prism_check`, `prism_health`, `prism_sweep`, `prism_analyst`, `prism_experts` (mixture-of-experts models),
-`prism_tool_calls`, `prism_frontier` (models larger than memory, weights streamed), `prism_scan`.
+`prism_tool_calls`, `prism_frontier` (models larger than memory, weights streamed), `prism_scan`, `prism_ask` (answers a question from the stored studies, no model loaded).
 
 - **Claude Code**: `.mcp.json` in this repository registers the server; or `claude mcp add prism -- prism mcp`.
   `CLAUDE.md` tells the agent how to use the tools.
@@ -374,7 +385,8 @@ regenerate with `scripts/bundles/build_demo.py`):
 | Path | What lives there |
 |---|---|
 | `prism/` | The library: backend, methods, circuits, SAE features, streaming (`stream.py`), agents (`agent/`), server, MCP |
-| `web/` | The app (`index.html`) and stand-alone pages (journey, frontier, tiny, x-ray); `web/bundles/` holds every stored result the pages read |
+| `prism/core/`, `prism/studies/` | The parent interface (`Study`, `Story`, `Trace`, Ask) and every method as a registered study |
+| `web/` | The app (`index.html`) and stand-alone pages (agents, journey, frontier, tiny, x-ray); `web/bundles/` holds every stored result the pages read |
 | `scripts/` | Entry points that produce or check stored results, by purpose: `frontier/`, `bundles/`, `newest/`, `tiny/`, `checks/`, `gpu/`, `maintenance/` (index in `scripts/README.md`); `build_static.py` builds the site |
 | `tests/` | `pytest -q`, about two minutes, no network |
 | `docs/` | Research log (newest first), roadmap, scaling notes |

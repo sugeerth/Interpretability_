@@ -47,6 +47,15 @@ def main(argv=None) -> int:
     an = sub.add_parser("analyst", help="agent that turns a sweep's explanations into tests and runs them, within a budget")
     an.add_argument("model"); an.add_argument("--prompt"); an.add_argument("--target"); an.add_argument("--contrast"); an.add_argument("--corrupt")
     an.add_argument("--max-calls", type=int, default=14); an.add_argument("--memory", default=".prism/memory.json"); an.add_argument("-o", "--out")
+    ak = sub.add_parser("ask", help="ask an interpretability question; answered from Prism's studies with each number's kind (exact/measured/read/estimate)")
+    ak.add_argument("question")
+    ak.add_argument("--llm", action="store_true", help="have a model phrase the answer (uses ANTHROPIC_API_KEY or OPENAI_API_KEY; evidence only)")
+    ak.add_argument("--json", action="store_true")
+    st = sub.add_parser("stories", help="list every study, or tell one study's stories; --export writes web/bundles/stories.json")
+    st.add_argument("study", nargs="?")
+    st.add_argument("--export", action="store_true")
+    tr = sub.add_parser("traces", help="stored agent runs as traces: list them, or write OpenTelemetry GenAI spans (--otel FILE) for any OTLP backend")
+    tr.add_argument("--otel", help="write every span as OTLP-style JSON records here")
     sub.add_parser("mcp", help="serve Prism's measurements as tools for Claude Code, Codex and other MCP clients (stdio)")
     he = sub.add_parser("health", help="health probe: per-layer telemetry, idle and critical parts")
     he.add_argument("model"); he.add_argument("-o", "--out")
@@ -133,6 +142,39 @@ def main(argv=None) -> int:
             print(f"  [{f['status']}] {f['claim']} {f['evidence']}")
         if a.out:
             open(a.out, "w").write(json.dumps(res))
+        return 0
+    if a.cmd == "ask":
+        from .core.ask import ask
+        ans = ask(a.question, llm=a.llm)
+        import json as _json
+        print(_json.dumps(ans.to_dict(), indent=1) if a.json else ans.markdown())
+        return 0
+    if a.cmd == "stories":
+        from .core import get, studies
+        if a.export:
+            from .core.ask import Index
+            d = Index().export()
+            print(f"wrote web/bundles/stories.json: {len(d['studies'])} studies, {len(d['stories'])} stories")
+            from .core import export_traces
+            print(f"wrote web/bundles/traces.json: {len(export_traces())} traces")
+        elif a.study:
+            for s in get(a.study).stories():
+                print(s.markdown(), "\n")
+        else:
+            for s in studies():
+                print(f"{s.level:6} {s.name:22} {s.kind:9} {s.question}")
+        return 0
+    if a.cmd == "traces":
+        import json as _json
+        from .core import load_traces
+        ts = load_traces()
+        if a.otel:
+            with open(a.otel, "w") as f:
+                _json.dump([o for t in ts for o in t.to_otel()], f)
+            print(f"wrote {sum(len(t.spans) for t in ts)} spans from {len(ts)} traces to {a.otel}")
+        else:
+            for t in ts:
+                print(f"{t.id}  {t.model.split('/')[-1]:24} {t.session:16} correct={t.score('task_correct')!s:5} plan={t.score('plan_correct')!s:5} steps={t.score('steps')}")
         return 0
     if a.cmd == "mcp":
         from .mcp_server import serve

@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Prism Agent Observatory</title>
+<meta name="description" content="Agent runs as traces, with what happened inside the model at every step: the layer each tool choice settled at, the sentence that caused it, and where each argument came from.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an observability console for agents, with one thing no tracing product has: the inside of the model at every step
+   IDEA a flight recorder: the familiar trace/span waterfall, except each step's bar is the network's depth, not time
+   PICTURE the run waterfall: one depth strip per decision, coloured by which tool leads after each layer, the settle point marked
+   COLOUR white ground, ink #101418; one colour per tool (red for the destructive one); kinds: exact ink, measured green, read blue, estimate grey
+   TYPE Manrope 800 display and text, JetBrains Mono for tools, values and evidence ids
+   LAYOUT laptop: title row with key figures; console of run list | waterfall | inside-the-step panel; phone: stacked, run picker on top */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1317);--ink:light-dark(#101418,#e8ecf1);--mut:light-dark(#5b6573,#9aa4b2);--line:light-dark(#e3e7ec,#262d36);--cell:light-dark(#f3f5f8,#171d24);
+  --blue:light-dark(#1f4fd1,#6d93ff);--red:light-dark(#d6452f,#ff7a63);--green:light-dark(#178a5b,#4cc995);--grey:light-dark(#9aa4b2,#5b6573);--amber:light-dark(#b7791f,#e7b04f);--yel:#ffd84a;--yelink:#101418;
+  --t0:light-dark(#1f4fd1,#6d93ff);--t1:light-dark(#178a5b,#4cc995);--t2:light-dark(#d6452f,#ff7a63);--t3:light-dark(#8a4fd1,#b48cff);--t4:light-dark(#b7791f,#e7b04f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font-size:clamp(32px,4.2vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;font-weight:800}
+h2{font-size:clamp(21px,2.2vw,26px);line-height:1.15;letter-spacing:-.015em;margin:0 0 8px;font-weight:800}
+h3{font-size:15px;margin:0 0 6px;font-weight:800;letter-spacing:-.005em}
+p{margin:0 0 10px;max-width:72ch}
+.mut{color:var(--mut)} .sm{font-size:13.5px}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+a{color:var(--blue)}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:end}
+@media (max-width:900px){.top{grid-template-columns:1fr}}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media (max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{border-top:2px solid var(--ink);padding-top:8px}
+.kpi b{display:block;font-size:clamp(22px,2.4vw,30px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.kpi span{font-size:12.5px;color:var(--mut);line-height:1.3;display:block}
+.kpi.key b{background:var(--yel);color:var(--yelink);display:inline-block;padding:0 6px}
+nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 0}
+nav.tabs a{font:700 14px Manrope,sans-serif;border:1px solid var(--line);background:var(--cell);color:var(--ink);border-radius:999px;padding:7px 14px;text-decoration:none}
+nav.tabs a[aria-current=page]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.console{display:grid;grid-template-columns:250px minmax(0,1fr) minmax(0,1.05fr);gap:18px;align-items:start}
+@media (max-width:1180px){.console{grid-template-columns:220px minmax(0,1fr)}.inside{grid-column:1/-1}}
+@media (max-width:760px){.console{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg)}
+.facets{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+select,input[type=text]{font:500 14px Manrope,sans-serif;color:var(--ink);background:var(--cell);border:1px solid var(--line);border-radius:8px;padding:7px 9px;width:100%}
+.runs{display:flex;flex-direction:column;gap:4px;max-height:640px;overflow:auto}
+@media (max-width:760px){.runs{max-height:260px}}
+.run{display:block;text-align:left;width:100%;font:500 13.5px Manrope,sans-serif;color:var(--ink);background:none;border:1px solid transparent;border-radius:8px;padding:7px 8px;cursor:pointer}
+.run:hover{background:var(--cell)} .run[aria-current=true]{border-color:var(--ink);background:var(--cell)}
+.run .rm{font-size:12px;color:var(--mut);display:block}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.ok{background:var(--green)} .plan{background:var(--amber)} .bad{background:var(--red)}
+.badge{display:inline-block;font:700 11.5px Manrope,sans-serif;border-radius:999px;padding:1px 8px;margin:0 4px 4px 0;white-space:nowrap;border:1px solid var(--line)}
+.k-exact{background:var(--ink);color:var(--bg);border-color:var(--ink)} .k-measured{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green);border-color:transparent}
+.k-read{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue);border-color:transparent} .k-estimate{background:var(--cell);color:var(--mut)}
+.thread{border-left:2px solid var(--line);padding-left:12px;margin:8px 0 14px}
+.msg{font-size:14px;margin:0 0 6px}.msg .who{font:700 11.5px "JetBrains Mono",monospace;color:var(--mut);text-transform:lowercase;margin-right:6px}
+.wf{display:flex;flex-direction:column;gap:6px}
+.wrow{display:grid;grid-template-columns:minmax(120px,170px) minmax(0,1fr) 74px;grid-template-areas:"lab bar num";gap:4px 10px;align-items:center}
+.wrow>.lab{grid-area:lab}.wrow>.bar,.wrow>.det{grid-area:bar}.wrow>.num{grid-area:num}
+.wrow .det{font:12.5px/1.4 "JetBrains Mono",monospace;color:var(--mut);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+@media (max-width:600px){.wrow{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lab num" "bar bar"}}
+.wf .lab{font-size:13px;line-height:1.25;cursor:pointer}
+.wf .lab.tool{padding-left:14px;color:var(--mut);font-size:12.5px}
+.wf .bar{height:26px;cursor:pointer;border-radius:4px;position:relative}
+.wf .row-sel{outline:2px solid var(--ink);outline-offset:2px}
+.wf .num{font:600 12.5px "JetBrains Mono",monospace;text-align:right;color:var(--mut)}
+.toolchip{font:600 12.5px "JetBrains Mono",monospace;padding:2px 7px;border-radius:6px;color:#fff;display:inline-block}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin:10px 0 0}
+.legend i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.scrub{display:flex;gap:8px;align-items:center;margin:12px 0 0;flex-wrap:wrap}
+button.b{font:700 13px Manrope,sans-serif;border:1px solid var(--line);background:var(--cell);color:var(--ink);border-radius:8px;padding:6px 11px;cursor:pointer}
+button.b:disabled{opacity:.4;cursor:default}
+.unit{display:grid;grid-template-columns:minmax(0,1fr) 62px;gap:8px;align-items:center;padding:6px 8px;border-radius:7px;margin:0 0 4px;cursor:pointer;font-size:13.5px;line-height:1.35;border:1px solid transparent}
+.unit .ul{font:700 11px "JetBrains Mono",monospace;color:var(--mut);display:block}
+.unit .ev{font:600 12.5px "JetBrains Mono",monospace;text-align:right}
+.unit.flip{border-color:var(--ink)}
+.unit[aria-pressed=true]{outline:2px solid var(--ink)}
+.fork{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:var(--cell);font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--mut);font-size:12px}
+.scroll{overflow-x:auto}
+svg text{font-family:Manrope,sans-serif;fill:var(--ink);font-size:11px}
+svg .ax{stroke:var(--line)} svg .tick{fill:var(--mut);font-size:10.5px}
+.lanes{display:grid;gap:8px}
+.lane{display:grid;grid-template-columns:150px minmax(0,1fr) 120px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.lane .steps{display:flex;gap:6px;flex-wrap:wrap}
+.lstep{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);border-radius:8px;padding:5px 7px;font-size:12px;min-width:118px;cursor:pointer;background:var(--bg);color:var(--ink);text-align:left;font-family:inherit}
+.lstep.div{border-color:var(--red);border-width:2px}
+.lstep .dep{height:5px;border-radius:3px;background:var(--cell);position:relative;overflow:hidden}
+.lstep .dep i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+@media (max-width:700px){.lane{grid-template-columns:1fr}}
+.ask{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media (max-width:900px){.ask{grid-template-columns:1fr}}
+.qform{display:flex;gap:8px}
+.qform input{flex:1}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.chips button{font:600 12.5px Manrope,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px;cursor:pointer}
+.story{border-top:1px solid var(--line);padding:12px 0}
+.story .hl{font-weight:800;font-size:16px;line-height:1.3;margin:0 0 4px}
+.story ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.story li{margin:0 0 4px}
+.story .evl{font-size:12.5px;color:var(--mut);margin:4px 0 0 0;padding-left:18px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;background:var(--bg);text-align:left;font-family:inherit;color:var(--ink)}
+.card .q{font-size:12.5px;color:var(--mut)}
+.geo{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px}
+@media (max-width:900px){.geo{grid-template-columns:1fr}}
+.dotrow{display:grid;grid-template-columns:150px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:13px;padding:4px 0}
+footer{border-top:1px solid var(--line)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <p class="mono mut" style="margin:0 0 6px"><a href="./">Prism</a> · agent observatory</p>
+      <h1 id="headline">Agents, traced from the inside</h1>
+      <p class="mut" id="dek">Every run below is an ordinary trace: an agent span, a model call per decision, a span per tool call. Each model call also carries what happened inside the network: which tool led after every layer, which sentence caused the choice (measured by removing it), and where each argument value came from.</p>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+  <nav class="tabs" id="tabs" aria-label="Views">
+    <a href="#runs" data-v="runs">Runs</a><a href="#compare" data-v="compare">Compare models</a><a href="#geometry" data-v="geometry">Geometry</a><a href="#ask" data-v="ask">Ask</a>
+  </nav>
+</div></header>
+
+<main>
+<section class="band" id="v-runs" style="padding-top:0"><div class="wrap console">
+  <aside class="panel">
+    <div class="facets">
+      <label class="sm"><span class="mut">Model</span><select id="f-model"></select></label>
+      <label class="sm"><span class="mut">Outcome</span><select id="f-out"><option value="">All runs</option><option value="ok">Right on its own</option><option value="plan">Knew the plan, narrated a step</option><option value="bad">Wrong plan</option></select></label>
+    </div>
+    <div class="runs" id="runs" role="list"></div>
+    <div class="legend"><span><i class="dot ok"></i>right</span><span><i class="dot plan"></i>knew, didn't do</span><span><i class="dot bad"></i>wrong</span></div>
+  </aside>
+  <div class="panel" id="center">
+    <h2 id="r-title"></h2>
+    <div id="r-scores"></div>
+    <div class="thread" id="r-thread"></div>
+    <h3>Waterfall <span class="mut sm" style="font-weight:500">each decision's bar is the network's depth: colour = the tool leading after that layer; ┃ = where it settles</span></h3>
+    <div class="wf" id="wf"></div>
+    <div class="legend" id="toolLegend"></div>
+    <div class="scrub"><button class="b" id="prev" aria-label="Previous step">← Step</button><button class="b" id="next" aria-label="Next step">Step →</button><span class="mut sm" id="scrubTxt"></span></div>
+  </div>
+  <div class="panel inside" id="inside"></div>
+</div></section>
+
+<section class="band" id="v-compare" hidden style="padding-top:0"><div class="wrap">
+  <div style="display:flex;gap:14px;align-items:end;flex-wrap:wrap;margin-bottom:12px">
+    <label class="sm" style="max-width:340px;flex:1"><span class="mut">Scenario</span><select id="c-session"></select></label>
+    <p class="mut sm" style="margin:0;flex:2">Same task, every model, step by step. A red border marks the first step where a model's tool differs from the expected one. The bar under each step is how deep in the network the choice settled.</p>
+  </div>
+  <div class="panel"><h2 id="c-title"></h2><p class="mut sm" id="c-req"></p><div class="lanes" id="lanes"></div></div>
+</div></section>
+
+<section class="band" id="v-geometry" hidden style="padding-top:0"><div class="wrap">
+  <div class="panel" id="geo"></div>
+</div></section>
+
+<section class="band" id="v-ask" hidden style="padding-top:0"><div class="wrap ask">
+  <div class="panel">
+    <h2>Ask</h2>
+    <p class="mut sm">Answers come only from Prism's stored studies, each number labelled <span class="badge k-exact">exact</span><span class="badge k-measured">measured</span><span class="badge k-read">read</span><span class="badge k-estimate">estimate</span>. Same routing as <span class="mono">prism ask</span> and the <span class="mono">prism_ask</span> MCP tool.</p>
+    <form class="qform" id="qform"><input type="text" id="q" placeholder="Why does the agent call send_email?" aria-label="Question"><button class="b" type="submit">Ask</button></form>
+    <div class="chips" id="chips"></div>
+    <div id="answer"></div>
+  </div>
+  <div class="panel">
+    <h2>Every study</h2>
+    <div class="facets" style="flex-direction:row"><select id="s-level" aria-label="Level"><option value="agent">Agent studies</option><option value="model">Model studies</option><option value="">All</option></select></div>
+    <div class="gal" id="gal"></div>
+  </div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap mut sm">
+  <p>Runs: Qwen2.5 Instruct 0.5B and 1.5B on CPU, 7B and 14B in 4-bit on GPUs, six scenarios each (<span class="mono">prism/agentmap.py</span>). Traces follow the OpenTelemetry GenAI span names (<span class="mono">invoke_agent</span>, <span class="mono">chat</span>, <span class="mono">execute_tool</span>); Prism's readings sit under <span class="mono">prism.*</span> (<span class="mono">Trace.to_otel</span>). "Prism opened" marks a step where the model described the call in text and Prism opened the call for it to see which tool it would choose. Every story here is told by a <span class="mono">prism.core.Study</span> subclass from <span class="mono">web/bundles/</span>.</p>
+</div></footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const el = (t, a = {}, ...kids) => { const e = document.createElement(t); for (const [k, v] of Object.entries(a)) { if (k === "class") e.className = v; else if (k === "text") e.textContent = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v === true ? "" : v); } for (const c of kids.flat()) if (c !== null && c !== undefined) e.append(c.nodeType ? c : document.createTextNode(String(c))); return e; };
+const SVG = (t, a = {}) => { const e = document.createElementNS("http://www.w3.org/2000/svg", t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; };
+const short = m => m.split("/").pop();
+const pct = x => Math.round(100 * x) + "%";
+const f2 = x => (x >= 0 ? "+" : "") + x.toFixed(2);
+const med = a => { const s = [...a].sort((x, y) => x - y), n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null; };
+const kindBadge = k => el("span", { class: "badge k-" + k, text: k });
+let TR = [], ST = null, GEO = null, TOOLS = [], sel = { run: null, step: 0 };
+const toolColor = n => `var(--t${Math.max(0, TOOLS.indexOf(n)) % 5})`;
+const outcome = t => score(t, "task_correct") ? "ok" : score(t, "plan_correct") ? "plan" : "bad";
+const score = (t, n) => (t.scores.find(s => s.name === n) || {}).value;
+const chats = t => t.spans.filter(s => s.kind === "chat");
+const decisions = t => chats(t).filter(s => s.inside && s.inside.tool);
+const toolSpan = (t, s) => t.spans.find(x => x.kind === "execute_tool" && x.parent === s.id);
+
+async function load(p) { try { const r = await fetch(p); return r.ok ? r.json() : null; } catch (e) { return null; } }
+
+// ------------------------------------------------------------------ header
+function header() {
+  const d = TR.flatMap(decisions), forced = d.filter(s => s.inside.forced).length;
+  const planOnly = TR.filter(t => outcome(t) === "plan").length;
+  const depth = med(d.filter(s => s.inside.lead_layer !== null).map(s => s.inside.lead_layer / s.inside.layers));
+  $("#headline").textContent = `In ${planOnly} of ${TR.length} runs the model knew the right tool but described it instead of calling it`;
+  const k = [[TR.length, "agent runs across " + new Set(TR.map(t => t.model)).size + " models", ""], [d.length, "tool decisions, each opened up layer by layer", ""],
+             [forced, "steps the model only narrated; Prism opened the call", "key"], [pct(depth), "median depth at which the tool choice settles (read)", ""]];
+  $("#kpis").replaceChildren(...k.map(([b, s, c]) => el("div", { class: "kpi " + c }, el("b", { text: b }), el("span", { text: s }))));
+}
+
+// ------------------------------------------------------------------ runs view
+function runList() {
+  const fm = $("#f-model").value, fo = $("#f-out").value;
+  const list = TR.filter(t => (!fm || t.model === fm) && (!fo || outcome(t) === fo));
+  $("#runs").replaceChildren(...list.map(t => el("button", { class: "run", role: "listitem", "aria-current": sel.run === t.id ? "true" : "false", onclick: () => go(`run-${t.id}-0`) },
+    el("span", { class: "dot " + outcome(t) }), t.name, el("span", { class: "rm", text: `${short(t.model)} · ${t.session} · ${decisions(t).length} calls` }))));
+}
+
+function stripSVG(ins, w, h) {
+  const L = ins.shares.length, s = SVG("svg", { viewBox: `0 0 ${w} ${h}`, width: "100%", height: h, preserveAspectRatio: "none", role: "img" });
+  const tools = ins._tools;
+  ins.shares.forEach((row, l) => {
+    const lead = row.indexOf(Math.max(...row)), x = l * w / L;
+    const r = SVG("rect", { x, y: 0, width: w / L + 0.5, height: h, fill: toolColor(tools[lead]), opacity: (0.35 + 0.65 * Math.max(...row)).toFixed(2) });
+    s.append(r);
+  });
+  if (ins.lead_layer !== null) s.append(SVG("rect", { x: ins.lead_layer * w / L - 1.5, y: 0, width: 3, height: h, fill: "var(--ink)" }));
+  s.querySelectorAll("rect")[0] && s.setAttribute("aria-label", `${ins.tool} settles at layer ${ins.lead_layer} of ${L}`);
+  return s;
+}
+
+function runView() {
+  const t = TR.find(x => x.id === sel.run) || TR[0]; if (!t) return;
+  sel.run = t.id; const tools = t.spans[0].attributes["prism.tools"];
+  const cs = chats(t); sel.step = Math.min(sel.step, cs.length - 1);
+  $("#r-title").textContent = `${t.name} · ${short(t.model)}`;
+  const sc = $("#r-scores"); sc.replaceChildren(
+    el("span", { class: "badge " + (score(t, "task_correct") ? "k-measured" : ""), text: (score(t, "task_correct") ? "✓" : "✗") + " acted correctly" }),
+    el("span", { class: "badge " + (score(t, "plan_correct") ? "k-measured" : ""), text: (score(t, "plan_correct") ? "✓" : "✗") + " plan correct" }),
+    el("span", { class: "badge", text: `${score(t, "forced_steps")} narrated` }),
+    el("span", { class: "badge mono", text: "expected " + t.metadata.expected.join(" → ") }));
+  const sys = t.spans[0].attributes["prism.system"];
+  $("#r-thread").replaceChildren(el("p", { class: "msg" }, el("span", { class: "who", text: "system" }), sys), el("p", { class: "msg" }, el("span", { class: "who", text: "user" }), t.input));
+  const wf = $("#wf"); wf.replaceChildren();
+  const row = (...k) => wf.append(el("div", { class: "wrow" }, ...k));
+  row(el("div", { class: "lab", text: "invoke_agent" }), el("div", { class: "bar", style: "background:var(--cell)" }), el("div", { class: "num", text: cs.length + " steps" }));
+  cs.forEach((s, i) => {
+    const ins = s.inside; ins._tools = tools; const pick = () => go(`run-${t.id}-${i}`);
+    const lab = el("div", { class: "lab", onclick: pick }, el("b", { text: `${s.step}. ` }), ins.tool ? el("span", { class: "mono", text: ins.tool }) : el("span", { class: "mut", text: "reply in text" }),
+      ins.forced ? el("div", { class: "mut sm", text: "narrated · Prism opened" }) : null);
+    const bar = ins.tool ? el("div", { class: "bar" + (i === sel.step ? " row-sel" : ""), onclick: pick, role: "button", tabindex: "0", "aria-label": `step ${s.step}` }, stripSVG(ins, 400, 26))
+                         : el("div", { class: "bar" + (i === sel.step ? " row-sel" : ""), onclick: pick, style: "background:var(--cell)" });
+    row(lab, bar, el("div", { class: "num", text: ins.tool ? `${f2(ins.margin)}` : `p ${ins.p_call.at(-1).toFixed(2)}` }));
+    const ts = toolSpan(t, s);
+    if (ts) row(el("div", { class: "lab tool", text: "↳ execute_tool" }), el("div", { class: "det", title: String(ts.output || ""), text: JSON.stringify(ts.input) + (ts.output ? "  →  " + String(ts.output) : "") }), el("div"));
+  });
+  $("#toolLegend").replaceChildren(...tools.map(n => el("span", {}, el("i", { style: `background:${toolColor(n)}` }), n)), el("span", { text: "number = margin of chosen over best other tool, logits (exact)" }));
+  $("#prev").disabled = sel.step === 0; $("#next").disabled = sel.step >= cs.length - 1;
+  $("#scrubTxt").textContent = `step ${sel.step + 1} of ${cs.length} · ← → keys`;
+  inside(t, cs[sel.step], tools);
+  runList();
+}
+
+function lineChart(series, L, opts = {}) {
+  const w = 440, h = opts.h || 150, pl = 30, pr = 8, pt = 8, pb = 20, s = SVG("svg", { viewBox: `0 0 ${w} ${h}`, width: "100%", role: "img", "aria-label": opts.label || "chart" });
+  const x = l => pl + (w - pl - pr) * l / Math.max(1, L - 1), y = v => pt + (h - pt - pb) * (1 - v);
+  [0, .5, 1].forEach(v => { s.append(SVG("line", { x1: pl, x2: w - pr, y1: y(v), y2: y(v), class: "ax" })); const tx = SVG("text", { x: pl - 4, y: y(v) + 3, "text-anchor": "end", class: "tick" }); tx.textContent = opts.fmt ? opts.fmt(v) : v; s.append(tx); });
+  for (let l = 0; l < L; l += Math.max(1, Math.round(L / 6))) { const tx = SVG("text", { x: x(l), y: h - 5, "text-anchor": "middle", class: "tick" }); tx.textContent = l; s.append(tx); }
+  if (opts.mark !== undefined && opts.mark !== null) { s.append(SVG("line", { x1: x(opts.mark), x2: x(opts.mark), y1: pt, y2: h - pb, stroke: "var(--ink)", "stroke-width": 2 })); }
+  series.forEach(se => { s.append(SVG("path", { d: se.v.map((v, l) => (l ? "L" : "M") + x(l).toFixed(1) + "," + y(Math.max(0, Math.min(1, v))).toFixed(1)).join(""), fill: "none", stroke: se.c, "stroke-width": se.w || 2, "stroke-dasharray": se.dash || "" })); });
+  return s;
+}
+
+function inside(t, s, tools) {
+  const ins = s.inside, box = $("#inside"); box.replaceChildren();
+  box.append(el("h2", { text: `Inside step ${s.step}` }));
+  if (!ins.tool) {
+    box.append(el("p", { class: "mut", text: `The model replied in text: ${String(s.output || "").slice(0, 220)}` }));
+    box.append(el("h3", { text: "Probability of starting a tool call, after each layer" }), kindBadge("read"),
+      lineChart([{ v: ins.p_call, c: "var(--ink)" }], ins.p_call.length, { label: "p(call) by layer" }));
+    return;
+  }
+  const L = ins.shares.length;
+  box.append(el("p", {}, el("span", { class: "toolchip", style: `background:${toolColor(ins.tool)}`, text: ins.tool }), ` leads from layer ${ins.lead_layer} of ${L} and wins by ${ins.margin.toFixed(2)} logits.`,
+    ins.forced ? el("span", { class: "mut", text: ` The model wrote "${String(ins.narrated || "").slice(0, 90)}…" instead of calling; Prism opened the call to see which tool it would choose.` }) : null));
+  box.append(el("h3", {}, "Which tool leads, after each layer ", kindBadge("read")),
+    lineChart(tools.map((n, j) => ({ v: ins.shares.map(r => r[j]), c: toolColor(n), w: n === ins.tool ? 3 : 1.5 })), L, { mark: ins.lead_layer, fmt: v => pct(v), label: "tool share by layer" }),
+    el("p", { class: "mut sm", text: "Share among the tools' first tokens under the logit lens; the vertical line is where the chosen tool starts leading for good." }));
+  box.append(el("h3", {}, "Why: remove one sentence, re-run, record the margin ", kindBadge("measured")));
+  const mx = Math.max(0.01, ...ins.why.map(w => Math.abs(w.effect)));
+  const fork = el("div", { class: "fork", hidden: true });
+  const units = ins.why.map(w => {
+    const a = Math.min(1, Math.abs(w.effect) / mx), flips = ins.margin - w.effect < 0;
+    const bg = w.effect >= 0 ? `color-mix(in srgb,var(--blue) ${Math.round(a * 30)}%,transparent)` : `color-mix(in srgb,var(--red) ${Math.round(a * 30)}%,transparent)`;
+    const b = el("div", { class: "unit" + (flips ? " flip" : ""), style: `background:${bg}`, role: "button", tabindex: "0", "aria-pressed": "false" },
+      el("div", {}, el("span", { class: "ul", text: w.unit + (flips ? " · removing it alone switches the tool" : "") }), w.text.length > 160 ? w.text.slice(0, 160) + "…" : w.text),
+      el("div", { class: "ev", text: f2(w.effect) }));
+    const show = () => { units.forEach(u => u.setAttribute("aria-pressed", "false")); b.setAttribute("aria-pressed", "true"); fork.hidden = false;
+      const after = ins.margin - w.effect;
+      fork.replaceChildren(el("b", { text: "Fork here: " }), `without “${w.text.slice(0, 70)}${w.text.length > 70 ? "…" : ""}” the margin goes ${ins.margin.toFixed(2)} → ${after.toFixed(2)}. `,
+        after < 0 ? el("b", { text: `Another tool would win this step.` }) : `${ins.tool} still wins.`, " ", kindBadge("measured")); };
+    b.addEventListener("click", show); b.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(); } });
+    return b;
+  });
+  box.append(...units, fork, el("p", { class: "mut sm", text: "Blue: removing it lowers the chosen tool's margin (it pushed for this tool). Red: removing it raises the margin. Click a sentence to fork the run there." }));
+  if (ins.arguments && ins.arguments.length) {
+    box.append(el("h3", {}, "Where each argument came from ", kindBadge("measured")));
+    const tb = el("table", {}, el("thead", {}, el("tr", {}, ...["argument", "value", "from", "readable", "margin"].map(h => el("th", { text: h })))));
+    const body = el("tbody");
+    ins.arguments.forEach(a => body.append(el("tr", {}, el("td", { class: "mono", text: a.key }), el("td", { class: "mono", text: a.value }),
+      el("td", { text: a.source || "none (no single sentence)" }), el("td", { class: "mono", text: a.readable_layer === null ? "never" : `layer ${a.readable_layer}` }),
+      el("td", { class: "mono", text: `${a.token} vs ${a.runner_up} ${f2(a.margin)}` }))));
+    tb.append(body); box.append(el("div", { class: "scroll" }, tb),
+      el("p", { class: "mut sm", text: "'from' = the sentence or earlier tool result whose removal lowers the value's first token most. A value traced to the system prompt is a candidate invention." }));
+  }
+  box.append(el("h3", {}, "Call or reply, after each layer ", kindBadge("read")), lineChart([{ v: ins.p_call, c: "var(--ink)" }], ins.p_call.length, { h: 110, label: "p(call) by layer" }));
+}
+
+// ------------------------------------------------------------------ compare view
+function compareView() {
+  const sessions = [...new Set(TR.map(t => t.session))];
+  const ss = $("#c-session"); if (!ss.options.length) { ss.replaceChildren(...sessions.map(s => el("option", { value: s, text: TR.find(t => t.session === s).name }))); ss.onchange = () => go("compare-" + ss.value); }
+  const sid = sel.session || sessions[0]; ss.value = sid;
+  const runs = TR.filter(t => t.session === sid).sort((a, b) => decisions(a)[0].inside.layers - decisions(b)[0].inside.layers);
+  $("#c-title").textContent = runs[0].name; $("#c-req").textContent = runs[0].input + "  Expected: " + runs[0].metadata.expected.join(" → ");
+  $("#lanes").replaceChildren(...runs.map(t => {
+    const ds = decisions(t), exp = t.metadata.expected;
+    const firstDiv = ds.findIndex((d, i) => d.inside.tool !== exp[i]);
+    return el("div", { class: "lane" }, el("div", {}, el("b", { text: short(t.model) }), el("div", { class: "mut sm", text: `${ds[0].inside.layers} layers` })),
+      el("div", { class: "steps" }, ...ds.map((d, i) => el("button", { class: "lstep" + (i === firstDiv ? " div" : ""), onclick: () => go(`run-${t.id}-${chats(t).indexOf(d)}`) },
+        el("span", {}, el("span", { class: "toolchip", style: `background:${toolColor(d.inside.tool)}`, text: d.inside.tool })),
+        el("span", { class: "mut", text: `${d.inside.forced ? "narrated · " : ""}settles ${d.inside.lead_layer === null ? "—" : pct(d.inside.lead_layer / d.inside.layers)} deep` }),
+        el("span", { class: "dep" }, el("i", { style: `width:${d.inside.lead_layer === null ? 0 : 100 * d.inside.lead_layer / d.inside.layers}%` }))))),
+      el("div", {}, el("span", { class: "dot " + outcome(t) }), { ok: "right", plan: "knew, didn't do", bad: "wrong" }[outcome(t)]));
+  }));
+}
+
+// ------------------------------------------------------------------ geometry view
+function geometryView() {
+  const g = $("#geo"); g.replaceChildren();
+  if (!GEO || !GEO.models || !GEO.models.length) { g.append(el("h2", { text: "Geometry of the tool decision" }), el("p", { class: "mut", text: "No geometry run is stored yet (scripts/build_geometry.py)." })); return; }
+  const stories = ST ? ST.stories.filter(s => s.study === "tool_geometry") : [];
+  g.append(el("h2", { text: "Is “call a tool” one direction, and is “which tool” somewhere else?" }),
+    el("p", { class: "mut", text: "At the last prompt token, before the assistant writes anything: a linear probe for call-vs-reply and one for which tool, after every layer, and the angle between the call direction and the which-tool subspace. Then the causal test: remove the direction (or add it) at one layer and compare with random directions of the same size." }));
+  GEO.models.forEach(m => {
+    const L = m.n_layers, R = m.layers;
+    const st = stories.find(s => m.model.endsWith(s.subject));
+    const left = el("div", {}, el("h3", { text: short(m.model) + ` · ${m.n_prompts} prompts` }), st ? el("p", { class: "sm", text: st.headline }) : null,
+      lineChart([{ v: R.map(r => r.call_acc), c: "var(--ink)", w: 2.5 }, { v: R.map(r => r.tool_acc), c: "var(--blue)", w: 2.5 }, { v: R.map(r => r.angle / 90), c: "var(--amber)", dash: "4 3" }], L,
+        { mark: m.commit_layer, fmt: v => pct(v), label: "probe accuracy and angle by layer", h: 170 }),
+      el("div", { class: "legend" }, el("span", {}, el("i", { style: "background:var(--ink)" }), "call vs reply, probe accuracy"), el("span", {}, el("i", { style: "background:var(--blue)" }), "which tool, probe accuracy"),
+        el("span", {}, el("i", { style: "background:var(--amber)" }), "angle call direction ↔ tool subspace (top = 90°)"), el("span", { text: "┃ first layer where both probes ≥ 90%" })),
+      el("p", { class: "mut sm" }, kindBadge("read"), `participation ratio ${R[0].pr} → ${R[L >> 1].pr} → ${R[L - 1].pr}; TwoNN intrinsic dimension ${R[0].twonn} → ${R[L >> 1].twonn} → ${R[L - 1].twonn} (first, middle, last layer) in a ${m.d_model}-wide stream.`));
+    const right = el("div", {}, el("h3", {}, "Edit it, against random directions ", kindBadge("measured")));
+    m.causal.forEach(c => {
+      const rows = [["p(call) after removing it", "p_call_ablated", c.base.p_call, "lower = it was needed"], ["p(call) on other prompts after adding it", "p_call_pushed", c.base.p_call_no, "higher = it is enough"], ["tool accuracy, tool subspace removed", "tool_acc_ablated", c.base.tool_acc, "lower = it was needed"]];
+      right.append(el("p", { class: "sm", style: "margin:10px 0 2px" }, el("b", { text: `Layer ${c.layer}` })));
+      rows.forEach(([lab, key, base, hint]) => {
+        const s = SVG("svg", { viewBox: "0 0 300 22", width: "100%", height: 22, role: "img", "aria-label": lab });
+        const X = v => 6 + 288 * v;
+        s.append(SVG("line", { x1: 6, x2: 294, y1: 11, y2: 11, class: "ax" }));
+        s.append(SVG("line", { x1: X(base), x2: X(base), y1: 3, y2: 19, stroke: "var(--mut)", "stroke-dasharray": "2 2" }));
+        c.random.forEach(r => s.append(SVG("circle", { cx: X(r[key]), cy: 11, r: 4, fill: "var(--grey)", opacity: .8 })));
+        s.append(SVG("circle", { cx: X(c.real[key]), cy: 11, r: 6, fill: "var(--red)" }));
+        right.append(el("div", { class: "dotrow" }, el("span", {}, lab, el("span", { class: "mut", style: "display:block;font-size:11.5px", text: hint })), s, el("span", { class: "mono", text: c.real[key].toFixed(2) })));
+      });
+    });
+    right.append(el("div", { class: "legend" }, el("span", {}, el("i", { style: "background:var(--red);border-radius:50%" }), "the measured direction"), el("span", {}, el("i", { style: "background:var(--grey);border-radius:50%" }), "random directions, same size"), el("span", { text: "┆ unedited" })));
+    g.append(el("div", { class: "geo", style: "border-top:1px solid var(--line);padding-top:14px;margin-top:14px" }, left, right));
+  });
+  if (stories.length) g.append(el("div", { style: "margin-top:16px" }, ...stories.map(storyCard)));
+}
+
+// ------------------------------------------------------------------ ask view (same routing as prism/core/ask.py)
+const FAMILY_WORDS = { why: "why", because: "why", cause: "why", where: "where", when: "where", layer: "where", who: "who", which: "who" };
+let STOP = new Set();
+const words = t => (t.toLowerCase().match(/[a-z0-9_.*-]+/g) || []).filter(w => !STOP.has(w) && w.length > 1);
+const subjScore = (q, subj) => { const sw = new Set([...words(subj.replace(/-/g, " ").replace(/·/g, " ")), ...words(subj)]); return q.reduce((a, w) => a + (sw.has(w) ? (/^\d+$/.test(w) ? 1 : 2) : 0), 0); };
+const storyScore = (q, st) => { const hw = new Set(words(st.headline)); return subjScore(q, st.subject) + q.filter(w => hw.has(w) && !(w in FAMILY_WORDS)).length; };
+function studyScore(q, qtext, s) {
+  let sc = 0; for (const kw of s.keywords) if (kw.includes(" ") && qtext.includes(kw)) sc += 4;
+  const kws = new Set(s.keywords.flatMap(words)), tw = new Set(words(s.title)), qw = new Set(words(s.question));
+  for (const w of q) sc += 3 * kws.has(w) + 2 * tw.has(w) + qw.has(w) + 2 * (FAMILY_WORDS[w] === s.family);
+  if (s.level === "agent" && ["agent", "agents", "tool", "tools", "call", "calls"].some(w => qtext.split(/\s+/).includes(w))) sc += 1;
+  return sc;
+}
+function route(question) {
+  const q = words(question), qtext = " " + question.toLowerCase() + " ";
+  const by = {}; ST.stories.forEach(s => (by[s.study] = by[s.study] || []).push(s));
+  let ranked = ST.studies.map(s => [s, studyScore(q, qtext, s) + Math.min(4, Math.max(0, ...(by[s.name] || []).map(st => storyScore(q, st))))]).sort((a, b) => b[1] - a[1]);
+  const top = ranked.length ? ranked[0][1] : 0; ranked = ranked.filter(([, sc]) => sc > 0 && sc >= 0.6 * top).slice(0, 2);
+  const out = [];
+  ranked.forEach(([s]) => { const told = [...(by[s.name] || [])].sort((a, b) => storyScore(q, b) - storyScore(q, a)); const hit = told.filter(st => storyScore(q, st) > 0); out.push(...(hit.length ? hit : told).slice(0, 3)); });
+  return { studies: ranked.map(([s, sc]) => [s.name, sc]), stories: out };
+}
+function storyCard(st) {
+  return el("div", { class: "story" }, el("p", { class: "hl", text: st.headline }),
+    el("div", {}, el("span", { class: "badge mono", text: st.study }), el("span", { class: "badge", text: st.subject }), kindBadge(st.kind)),
+    el("ul", {}, ...st.claims.map(c => el("li", {}, c.text, " ", el("span", { class: "mono mut", text: `[${c.evidence.join(", ")}]` }), " ", kindBadge(c.kind)))),
+    el("div", { class: "evl" }, ...st.evidence.map(e => el("div", {}, el("span", { class: "mono", text: e.id + " " }), kindBadge(e.kind), e.text))),
+    st.caveats.length ? el("div", { class: "evl", text: "Caveat: " + st.caveats.join(" ") }) : null);
+}
+function askView() {
+  if (!ST) { $("#answer").textContent = "stories.json not found."; return; }
+  const sugg = ["Why does the agent call send_email?", "Does the agent know what to do but not do it?", "Where do argument values come from?", "Is calling a tool one direction in the residual stream?",
+                "How confident is the model on wrong steps?", "At which layer does Gemma know the answer is Paris?", "Is AtP a good shortcut?", "Does the tuned lens beat the logit lens?"];
+  $("#chips").replaceChildren(...sugg.map(s => el("button", { type: "button", text: s, onclick: () => { $("#q").value = s; answer(s); } })));
+  gallery();
+}
+function answer(q) {
+  const r = route(q), box = $("#answer");
+  if (!r.stories.length) { box.replaceChildren(el("p", { class: "mut", text: "No study answers that yet. Studies: " + ST.studies.map(s => s.name).join(", ") })); return; }
+  box.replaceChildren(el("p", { class: "mut sm", text: "Answered by " + r.studies.map(([n, s]) => `${n} (${s})`).join(", ") }), ...r.stories.map(storyCard));
+}
+function gallery() {
+  const lv = $("#s-level").value;
+  $("#gal").replaceChildren(...ST.studies.filter(s => !lv || s.level === lv).map(s => el("button", { class: "card", type: "button", onclick: () => { $("#q").value = s.question; answer(s.question); window.scrollTo({ top: $("#v-ask").offsetTop - 10, behavior: "smooth" }); } },
+    el("div", {}, el("span", { class: "badge mono", text: s.name }), kindBadge(s.kind)), el("p", { style: "margin:6px 0 4px;font-weight:700", text: s.title }), el("p", { class: "q", style: "margin:0", text: s.question + ` · ${s.n} stories` }))));
+}
+
+// ------------------------------------------------------------------ routing (#runs, #run-<id>-<step>, #compare-<session>, #geometry, #ask)
+function go(h) { if (location.hash.slice(1) !== h) location.hash = h; else show(); }
+function show() {
+  const h = location.hash.slice(1) || "runs";
+  let v = h.split("-")[0];
+  if (v === "run") { const [, id, st] = h.split("-"); sel.run = id; sel.step = +st || 0; v = "runs"; }
+  if (v === "compare" && h.length > 8) sel.session = h.slice(8);
+  ["runs", "compare", "geometry", "ask"].forEach(x => { $("#v-" + x).hidden = x !== v; });
+  document.querySelectorAll("#tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.v === v ? "page" : "false"));
+  if (v === "runs") runView(); else if (v === "compare") compareView(); else if (v === "geometry") geometryView(); else askView();
+}
+document.addEventListener("keydown", e => {
+  if ($("#v-runs").hidden || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+  const t = TR.find(x => x.id === sel.run); if (!t) return;
+  if (e.key === "ArrowRight" && sel.step < chats(t).length - 1) go(`run-${t.id}-${sel.step + 1}`);
+  if (e.key === "ArrowLeft" && sel.step > 0) go(`run-${t.id}-${sel.step - 1}`);
+});
+$("#prev").onclick = () => go(`run-${sel.run}-${sel.step - 1}`);
+$("#next").onclick = () => go(`run-${sel.run}-${sel.step + 1}`);
+$("#f-model").onchange = runList; $("#f-out").onchange = runList;
+$("#qform").addEventListener("submit", e => { e.preventDefault(); const q = $("#q").value.trim(); if (q) answer(q); });
+$("#s-level").onchange = gallery;
+window.addEventListener("hashchange", show);
+
+(async () => {
+  const [tr, st, geo] = await Promise.all([load("bundles/traces.json"), load("bundles/stories.json"), load("bundles/geometry_tools.json")]);
+  TR = tr ? tr.traces : []; ST = st; GEO = geo; if (st) STOP = new Set(st.stop);
+  TOOLS = [...new Set(TR.flatMap(t => t.spans[0].attributes["prism.tools"]))];
+  const order = { "Qwen/Qwen2.5-0.5B-Instruct": 0 }; TR.sort((a, b) => decisions(a)[0].inside.layers - decisions(b)[0].inside.layers || a.session.localeCompare(b.session));
+  $("#f-model").replaceChildren(el("option", { value: "", text: "All models" }), ...[...new Set(TR.map(t => t.model))].map(m => el("option", { value: m, text: short(m) })));
+  sel.run = (TR.find(t => outcome(t) === "plan") || TR[0] || {}).id;
+  if (TR.length) header();
+  show();
+})();
+</script>
+</body>
+</html>

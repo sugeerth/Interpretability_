@@ -115,6 +115,16 @@ def t_frontier(model: str, prompt: str, target: str | None = None, contrast: str
                                    for t in r["head_paths"]["tests"]]} if r.get("head_paths", {}).get("tests") else {}), **_save(r, out))
 
 
+def t_ask(question: str, out: str | None = None) -> dict:
+    from .core.ask import ask
+    a = ask(question)
+    return dict(question=question, studies=a.studies,
+                stories=[dict(study=s["study"], subject=s["subject"], headline=s["headline"], kind=s["kind"],
+                              claims=[dict(text=c["text"], kind=c["kind"], evidence=c["evidence"]) for c in s["claims"]],
+                              evidence=[dict(id=e["id"], kind=e["kind"], text=e["text"]) for e in s["evidence"]], caveats=s["caveats"]) for s in a.stories],
+                **_save(a.to_dict(), out))
+
+
 S = lambda **props: {"type": "object", "properties": props, "required": [k for k, v in props.items() if not v.pop("optional", False)], "additionalProperties": False}
 MODEL = {"type": "string", "description": "Hugging Face model id, e.g. Qwen/Qwen3.5-0.8B"}
 OUT = {"type": "string", "description": "Optional path: write the full JSON result here instead of returning only the summary", "optional": True}
@@ -134,6 +144,8 @@ TOOLS = {
                        S(model=dict(MODEL), prompt={"type": "string"}, target={"type": "string", "optional": True}, contrast={"type": "string", "optional": True},
                          budget={"type": "integer", "optional": True}, chat={"type": "boolean", "optional": True},
                          donor={"type": "string", "optional": True, "description": "Optional: the same prompt with one word changed (same token count). The agent first traces where that word's information travels to the answer, then swaps the heads that carry it for the donor's."}, out=dict(OUT))),
+    "prism_ask": (t_ask, "Answer an interpretability question about models or agents from Prism's stored studies (no model is loaded): where answers form, which parts carry them, why an agent chose a tool, where its arguments came from, the geometry of tool decisions, how good the shortcuts are. Every number comes labelled exact, measured, read or estimate.",
+                  S(question={"type": "string"}, out=dict(OUT))),
     "prism_scan": (t_scan, "Everything on one model in one call: self-check, health probe, sweep, and tool calls if it is a chat model. Slow (about ten minutes on a 1B model on CPU).", S(model=dict(MODEL), prompt={"type": "string", "optional": True}, out=dict(OUT))),
 }
 

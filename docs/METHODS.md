@@ -87,6 +87,11 @@ The App tab column names the tab where each method appears.
 | Multi-step runs | `agentmap` | recorded | Agent map |
 | Analyst and investigator agents | `agent.analyst`, `agent.loop` | each claim tested by switch-off | Investigator |
 | Council of judges | `judge` | citations checked | Council |
+| Runs as traces (OpenTelemetry GenAI spans) with per-step readings from inside the model | `core.trace` | recorded; readings as labelled per field | agents.html |
+| Agent studies: decision depth, why, plan vs action, argument provenance, hesitancy, loops, rule A/B | `studies.agent` | measured (removal of each sentence or earlier result) or read, as labelled per study | agents.html, Ask |
+| **Tool-decision geometry**: call direction, which-tool subspace, angle between them, probes, participation ratio, effective rank, TwoNN, turning angle | `geometry` | read; then measured by removing or adding the direction against random directions of the same size | agents.html (Geometry) |
+
+Every method above is also a `prism.core.Study` that tells its result as a story (`docs/ARCHITECTURE.md`); `prism ask` routes a question to them.
 
 ## What the three newest methods showed
 
