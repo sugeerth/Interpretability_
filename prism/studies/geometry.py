@@ -31,11 +31,15 @@ class ToolGeometry(Study):
         m, src = r["m"], r["id"]
         rows, beh = m["layers"], m["behaviour"]
         L = m["n_layers"]
-        best = max(rows, key=lambda x: x["fisher"])
+        best = max((x for x in rows if x["fisher"] is not None), key=lambda x: x["fisher"])
+        first = next(x for x in rows if x["pr"] is not None)
         mid = rows[L // 2]
+        readable = next((x["layer"] for x in rows if x["call_acc"] >= 0.9), None)
+        beats = [c["layer"] for c in m["causal"] if c["real"]["p_call_ablated"] < min(c["base"]["p_call"], *(x["p_call_ablated"] for x in c["random"]))]
         s = self.new_story(m["model"].split("/")[-1],
-                           f"'Call a tool' is linearly readable from layer {next((x['layer'] for x in rows if x['call_acc'] >= 0.9), 'none')}; "
-                           f"the call direction sits {mid['angle']:.0f}° from the which-tool subspace",
+                           f"'Call a tool' is linearly readable from layer {readable}, "
+                           + (f"and removing it at layer {beats[0]} lowers calling more than any random direction" if beats
+                              else "but removing it at one layer does not lower calling more than random directions"),
                            figure=dict(layers=rows))
         e0 = s.add(f"behaviour: p(call) {beh['p_call_on_call_prompts']} on {sum(1 for p in m['prompts'] if p['call'])} tool requests vs {beh['p_call_on_no_call']} on "
                    f"{sum(1 for p in m['prompts'] if not p['call'])} others; forced-call tool accuracy {beh['tool_accuracy']:.0%}", "exact", beh["tool_accuracy"], src)
@@ -43,27 +47,32 @@ class ToolGeometry(Study):
                    f"first layer with both ≥90%: {m['commit_layer']}", "read", m["commit_layer"], src)
         e2 = s.add(f"angle between the call direction and the {mid['tool_rank']}-d which-tool subspace at layer {mid['layer']}: {mid['angle']}°; "
                    f"cleanest separation (Fisher {best['fisher']}) at layer {best['layer']}", "read", mid["angle"], src)
-        e3 = s.add(f"participation ratio {rows[0]['pr']} → {mid['pr']} → {rows[-1]['pr']}, TwoNN dimension {rows[0]['twonn']} → {mid['twonn']} → {rows[-1]['twonn']} "
-                   f"(first, middle, last layer)", "read", mid["twonn"], src)
-        s.claim("The decision to call and the choice of tool are separate, near-orthogonal readouts.", e1, e2)
-        s.claim("The prompts' cloud is low-dimensional relative to the model width.", e3)
+        e3 = s.add(f"participation ratio {first['pr']} → {mid['pr']} → {rows[-1]['pr']}, TwoNN dimension {first['twonn']} → {mid['twonn']} → {rows[-1]['twonn']} "
+                   f"(layers {first['layer']}, {mid['layer']}, {rows[-1]['layer']})", "read", mid["twonn"], src)
+        s.claim("The decision to call and the choice of tool are separate, near-orthogonal readouts." if mid["angle"] >= 75 else
+                f"Call and which-tool are both readable but not independent: the call direction is {mid['angle']:.0f}° from the tool subspace (90° = independent).", e1, e2)
+        s.claim(f"Across the {m['n_prompts']} prompts the states spread over about {mid['pr']:.0f} directions (participation ratio; at most {m['n_prompts'] - 1} are possible with this many prompts), in a {m['d_model']}-wide stream.", e3)
         for c in m["causal"]:
             rr, rnd = c["real"], c["random"]
             worst = min(x["p_call_ablated"] for x in rnd)
             top_push = max(x["p_call_pushed"] for x in rnd)
             low_acc = min(x["tool_acc_ablated"] for x in rnd)
-            e = s.add(f"layer {c['layer']}: removing the call direction → p(call) on tool requests {rr['p_call_ablated']} (random directions: lowest {worst}); "
-                      f"adding it to other prompts → p(call) {rr['p_call_pushed']} (random, same norm: highest {top_push}); "
-                      f"removing the which-tool subspace → tool accuracy {rr['tool_acc_ablated']:.0%} (random subspaces: lowest {low_acc:.0%})",
+            b = c["base"]
+            e = s.add(f"layer {c['layer']}: removing the call direction → p(call) on {c['n_call']} tool requests {b['p_call']} → {rr['p_call_ablated']} (random directions: lowest {worst}); "
+                      f"adding it to {c['n_other']} other prompts → {b['p_call_no']} → {rr['p_call_pushed']} (random, same size: highest {top_push}); "
+                      f"removing the which-tool subspace → tool accuracy {b['tool_acc']:.0%} → {rr['tool_acc_ablated']:.0%} on {c['n_tool']} (random subspaces: lowest {low_acc:.0%})",
                       "measured", rr["p_call_ablated"], src)
             verdict = []
-            if rr["p_call_ablated"] < worst:
-                verdict.append("removing it lowers calling more than any random direction")
-            if rr["p_call_pushed"] > top_push:
-                verdict.append("adding it raises calling more than any random direction")
+            if rr["p_call_ablated"] < min(b["p_call"], worst):
+                verdict.append(f"removing it lowers calling ({b['p_call']} → {rr['p_call_ablated']}) more than any random direction")
+            if rr["p_call_pushed"] > max(b["p_call_no"], top_push):
+                verdict.append(f"adding it raises calling ({b['p_call_no']} → {rr['p_call_pushed']}) more than any random direction")
+            k = round((b["tool_acc"] - rr["tool_acc_ablated"]) * c["n_tool"])
             if rr["tool_acc_ablated"] < low_acc:
-                verdict.append("removing the tool subspace hurts tool choice more than random")
-            s.claim(f"Layer {c['layer']}: " + ("; ".join(verdict) if verdict else "the edits do no more than random ones"), e0, e)
+                verdict.append(f"removing the tool subspace changes {k} of {c['n_tool']} tool choices, random subspaces none" if low_acc >= b["tool_acc"]
+                               else f"removing the tool subspace changes {k} of {c['n_tool']} tool choices, more than random")
+            s.claim(f"Layer {c['layer']}: " + ("; ".join(verdict) if verdict else "no edit does more than random ones")
+                    + ("" if any("calling" in v for v in verdict) else "; the call direction is readable here but removing it does not lower calling"), e0, e)
         s.caveats.append(f"{m['n_prompts']} prompts; directions estimated and tested on the same prompts (the random controls share that bias).")
         s.caveats.append("The paper this follows was read from search snippets only; the method here is re-derived, not copied.")
         return s

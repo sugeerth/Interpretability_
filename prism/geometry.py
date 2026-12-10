@@ -131,6 +131,11 @@ def probe_accuracy(X: torch.Tensor, y: torch.Tensor, folds: int = 5, shrink: flo
     return right / len(y)
 
 
+def _f(x, nd):
+    """Round, and turn non-finite values (a layer where every prompt has the same state) into None."""
+    return round(x, nd) if math.isfinite(x) else None
+
+
 def layer_geometry(H: torch.Tensor, call: torch.Tensor, tool: torch.Tensor) -> dict:
     """All per-layer metrics. H [layers, n, d]: last-position residuals; call [n] 0/1; tool [n] class id or -1."""
     L = H.shape[0]
@@ -142,12 +147,13 @@ def layer_geometry(H: torch.Tensor, call: torch.Tensor, tool: torch.Tensor) -> d
         dirs.append(d)
         Xt, yt = X[is_call], tool[is_call]
         Q = subspace(Xt, yt)
-        rows.append(dict(layer=l, call_norm=round(float(d.norm()), 3), fisher=round(fisher(X, call, d), 3),
+        flat = float(d.norm()) == 0 or Q.shape[1] == 0
+        rows.append(dict(layer=l, call_norm=_f(float(d.norm()), 3), fisher=None if flat else _f(fisher(X, call, d), 3),
                          call_acc=round(probe_accuracy(X, call), 3), tool_acc=round(probe_accuracy(Xt, yt), 3),
-                         angle=round(angle_to_subspace(d, Q), 2), tool_rank=int(Q.shape[1]),
-                         pr=round(participation_ratio(X), 2), erank=round(effective_rank(X), 2), twonn=round(twonn(X), 2)))
+                         angle=None if flat else _f(angle_to_subspace(d, Q), 2), tool_rank=int(Q.shape[1]),
+                         pr=_f(participation_ratio(X), 2), erank=_f(effective_rank(X), 2), twonn=_f(twonn(X), 2)))
     for l in range(L - 1):
-        rows[l]["stability"] = round(float(torch.nn.functional.cosine_similarity(dirs[l], dirs[l + 1], dim=0)), 3)
+        rows[l]["stability"] = None if rows[l]["angle"] is None else _f(float(torch.nn.functional.cosine_similarity(dirs[l], dirs[l + 1], dim=0)), 3)
     rows[-1]["stability"] = None
     turn = [turning_angle(H[:, i]) for i in range(H.shape[1])]
     commit = next((r["layer"] for r in rows if r["call_acc"] >= 0.9 and r["tool_acc"] >= 0.9), None)

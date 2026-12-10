@@ -21,5 +21,5 @@ for name in MODELS:
     r["seconds"] = round(time.time() - t0)
     old["models"] = [x for x in old["models"] if x["model"] != name] + [r]
     old.update(kind="geometry", method="prism/geometry.py:tool_geometry", position="last prompt token, before the assistant writes anything")
-    OUT.write_text(json.dumps(old, indent=1))
+    OUT.write_text(json.dumps(old, indent=1, allow_nan=False))
     print("wrote", name, r["seconds"], "s", flush=True)

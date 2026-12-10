@@ -274,7 +274,7 @@ function lineChart(series, L, opts = {}) {
   [0, .5, 1].forEach(v => { s.append(SVG("line", { x1: pl, x2: w - pr, y1: y(v), y2: y(v), class: "ax" })); const tx = SVG("text", { x: pl - 4, y: y(v) + 3, "text-anchor": "end", class: "tick" }); tx.textContent = opts.fmt ? opts.fmt(v) : v; s.append(tx); });
   for (let l = 0; l < L; l += Math.max(1, Math.round(L / 6))) { const tx = SVG("text", { x: x(l), y: h - 5, "text-anchor": "middle", class: "tick" }); tx.textContent = l; s.append(tx); }
   if (opts.mark !== undefined && opts.mark !== null) { s.append(SVG("line", { x1: x(opts.mark), x2: x(opts.mark), y1: pt, y2: h - pb, stroke: "var(--ink)", "stroke-width": 2 })); }
-  series.forEach(se => { s.append(SVG("path", { d: se.v.map((v, l) => (l ? "L" : "M") + x(l).toFixed(1) + "," + y(Math.max(0, Math.min(1, v))).toFixed(1)).join(""), fill: "none", stroke: se.c, "stroke-width": se.w || 2, "stroke-dasharray": se.dash || "" })); });
+  series.forEach(se => { let pen = "M"; s.append(SVG("path", { d: se.v.map((v, l) => { if (v === null || !isFinite(v)) { pen = "M"; return ""; } const c = pen + x(l).toFixed(1) + "," + y(Math.max(0, Math.min(1, v))).toFixed(1); pen = "L"; return c; }).join(""), fill: "none", stroke: se.c, "stroke-width": se.w || 2, "stroke-dasharray": se.dash || "" })); });
   return s;
 }
 
@@ -350,14 +350,14 @@ function geometryView() {
   g.append(el("h2", { text: "Is “call a tool” one direction, and is “which tool” somewhere else?" }),
     el("p", { class: "mut", text: "At the last prompt token, before the assistant writes anything: a linear probe for call-vs-reply and one for which tool, after every layer, and the angle between the call direction and the which-tool subspace. Then the causal test: remove the direction (or add it) at one layer and compare with random directions of the same size." }));
   GEO.models.forEach(m => {
-    const L = m.n_layers, R = m.layers;
+    const L = m.n_layers, R = m.layers, R0 = R.find(r => r.pr !== null);
     const st = stories.find(s => m.model.endsWith(s.subject));
     const left = el("div", {}, el("h3", { text: short(m.model) + ` · ${m.n_prompts} prompts` }), st ? el("p", { class: "sm", text: st.headline }) : null,
-      lineChart([{ v: R.map(r => r.call_acc), c: "var(--ink)", w: 2.5 }, { v: R.map(r => r.tool_acc), c: "var(--blue)", w: 2.5 }, { v: R.map(r => r.angle / 90), c: "var(--amber)", dash: "4 3" }], L,
+      lineChart([{ v: R.map(r => r.call_acc), c: "var(--ink)", w: 2.5 }, { v: R.map(r => r.tool_acc), c: "var(--blue)", w: 2.5 }, { v: R.map(r => r.angle === null ? null : r.angle / 90), c: "var(--amber)", dash: "4 3" }], L,
         { mark: m.commit_layer, fmt: v => pct(v), label: "probe accuracy and angle by layer", h: 170 }),
       el("div", { class: "legend" }, el("span", {}, el("i", { style: "background:var(--ink)" }), "call vs reply, probe accuracy"), el("span", {}, el("i", { style: "background:var(--blue)" }), "which tool, probe accuracy"),
         el("span", {}, el("i", { style: "background:var(--amber)" }), "angle call direction ↔ tool subspace (top = 90°)"), el("span", { text: "┃ first layer where both probes ≥ 90%" })),
-      el("p", { class: "mut sm" }, kindBadge("read"), `participation ratio ${R[0].pr} → ${R[L >> 1].pr} → ${R[L - 1].pr}; TwoNN intrinsic dimension ${R[0].twonn} → ${R[L >> 1].twonn} → ${R[L - 1].twonn} (first, middle, last layer) in a ${m.d_model}-wide stream.`));
+      el("p", { class: "mut sm" }, kindBadge("read"), `participation ratio ${R0.pr} → ${R[L >> 1].pr} → ${R[L - 1].pr}; TwoNN intrinsic dimension ${R0.twonn} → ${R[L >> 1].twonn} → ${R[L - 1].twonn} (layers ${R0.layer}, ${L >> 1}, ${L - 1}) in a ${m.d_model}-wide stream; at most ${m.n_prompts - 1} directions are possible with ${m.n_prompts} prompts.`));
     const right = el("div", {}, el("h3", {}, "Edit it, against random directions ", kindBadge("measured")));
     m.causal.forEach(c => {
       const rows = [["p(call) after removing it", "p_call_ablated", c.base.p_call, "lower = it was needed"], ["p(call) on other prompts after adding it", "p_call_pushed", c.base.p_call_no, "higher = it is enough"], ["tool accuracy, tool subspace removed", "tool_acc_ablated", c.base.tool_acc, "lower = it was needed"]];
