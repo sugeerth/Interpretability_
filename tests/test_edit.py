@@ -50,3 +50,21 @@ def test_saved_checkpoint_reproduces_the_activation_edit(model, tmp_path):
     assert float((want - got).abs().max()) < 1e-4
     with pytest.raises(ValueError):
         E.save_edited(model, ["act:neuron:1.1=3"], str(tmp_path))
+
+
+def test_stored_edit_runs_hold_together():
+    """web/bundles/edits.json (scripts/build_edits.py): the same edit by activation and by weight gave the same run."""
+    import json
+    from pathlib import Path
+    d = json.loads((Path(__file__).resolve().parents[1] / "web/bundles/edits.json").read_text())
+    assert {r["sweep"] for r in d["runs"]} == {"capital", "ioi", "greater", "ioi-pythia", "m-smollm2-135m"}
+    for r in d["runs"]:
+        act, w = r["edits"][0], r["edits"][1]
+        assert act["edits"][0].startswith("act:head") and w["edits"][0].startswith("w:head_out")
+        assert act["after"] == w["after"] and r["equivalence"]["neuron"] < 1e-3 and r["equivalence"]["head"] < 1e-3
+        assert all(e["before"] == r["edits"][0]["before"] for e in r["edits"])
+        for e in r["edits"]:
+            [E.parse(s) for s in e["edits"]]
+    cap = next(r for r in d["runs"] if r["sweep"] == "capital")
+    rome = next(e for e in cap["edits"] if "Rome" in e["title"])
+    assert rome["after"]["top"][0]["token"] == " Rome" and rome["after"]["metric"] < 0 < rome["before"]["metric"]
