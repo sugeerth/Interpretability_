@@ -9,7 +9,7 @@ for Prism, and what (if anything) was done about it. Entries are added by the sc
 
 **Agent runs as traces.** The 24 stored agent-map runs are OpenTelemetry GenAI traces (`invoke_agent` / `chat` / `execute_tool`; `prism traces --otel`) with Prism's readings on every model call. From the stored runs:
 - In 5 of 24 runs the model chose the right tools but described a step in text instead of calling it; 12 of 48 tool decisions were opened by Prism after the model only narrated them (exact counts).
-- Tool choices settle at a median 82% depth (read).
+- Tool choices settle at a median 85% depth: half of them lead for good only after 85% of the layers (read; corrected Dec 12 from 82%, which counted reading i as layer i instead of i+1).
 - The sentence whose removal moves a choice most is a request sentence in 12 of 12 choices for Qwen2.5-7B, 9 of 12 for 1.5B and 14B, 6 of 12 for 0.5B (measured).
 - On 1.5B the chosen-tool margin is a median 5.9 logits on right steps and 1.2 on wrong ones; on 0.5B it does not separate them (2.4 vs 2.8); 7B and 14B made no wrong tool choices (exact).
 

@@ -143,3 +143,50 @@ def test_browser_ask_routes_like_python(tmp_path):
         p = ix.route(q)
         assert st == [n for n, _ in p.studies], q
         assert so == [s["subject"] + "|" + s["headline"] for s in p.stories], q
+
+
+def test_dashboard_tile_counts_follow_from_the_stored_traces():
+    """The six filter tiles on web/agents.html, recomputed here from the bundle the page reads."""
+    from statistics import median
+
+    traces = json.loads((ROOT / "web/bundles/traces.json").read_text())["traces"]
+    n = dict(all=0, wrong=0, narrated=0, flip=0, late=0, carried=0, invented=0)
+    right, wrong = [], []
+    for t in traces:
+        tools = t["spans"][0]["attributes"]["prism.tools"]
+        ds = [s for s in t["spans"] if s["kind"] == "chat" and s.get("inside") and s["inside"].get("tool")]
+        for i, s in enumerate(ds):
+            ins, L = s["inside"], len(s["inside"]["shares"])
+            ci = tools.index(ins["tool"])
+            leaders = [r.index(max(r)) for r in ins["shares"]]
+            others = [x for x in leaders if x != ci]
+            rival = max((others.count(x) for x in set(others)), default=0)
+            ok = t["metadata"]["expected"][i] == ins["tool"]
+            args = ins["arguments"]
+            n["all"] += 1
+            n["wrong"] += not ok
+            n["narrated"] += bool(ins["forced"])
+            n["flip"] += any(ins["margin"] - w["effect"] < 0 for w in ins["why"])
+            n["late"] += rival / L >= 0.5
+            n["carried"] += any((a.get("source") or "").startswith("result") and a["value"] not in t["input"] for a in args)
+            n["invented"] += any((a.get("source") or "").startswith("system") for a in args)
+            (right if ok else wrong).append(ins["margin"])
+    assert n == dict(all=48, wrong=7, narrated=12, flip=23, late=26, carried=12, invented=8)
+    assert (len(right), round(median(right), 1), len(wrong), round(median(wrong), 1)) == (41, 10.4, 7, 1.7)
+
+
+def test_models_dashboard_summary_follows_from_the_stored_stories():
+    """The statline on the Models view of web/agents.html, recomputed from stories.json."""
+    from statistics import median
+
+    st = json.loads((ROOT / "web/bundles/stories.json").read_text())["stories"]
+    by = lambda n: [s for s in st if s["study"] == n]  # noqa: E731
+    ev = lambda s, i: next((e["value"] for e in s["evidence"] if e["id"] == i), None)  # noqa: E731
+    depth = median(v for s in by("logit_lens") if (v := ev(s, "E2")) is not None)
+    sign = [tuple(map(int, re.search(r"sign right for (\d+) of (\d+)", s["headline"]).groups())) for s in by("attribution_check")]
+    tl = [re.search(r"at (\d+) of (\d+) layers", s["headline"]).groups() for s in by("tuned_lens")]
+    atp = [tuple(map(int, re.search(r"after (\d+) checks, AtP\* after (\d+)", s["headline"]).groups())) for s in by("atp_star")]
+    assert round(100 * depth) == 88
+    assert (sum(a for a, _ in sign), sum(b for _, b in sign)) == (96, 106)
+    assert (sum(a == b for a, b in tl), len(tl)) == (9, 11)
+    assert (median(a for a, _ in atp), median(b for _, b in atp)) == (27.5, 23.5)

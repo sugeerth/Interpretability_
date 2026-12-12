@@ -81,7 +81,7 @@ class AgentRun(Study):
             ins = d.inside
             top = max(ins["why"], key=lambda w: w["effect"], default=None)
             flips = [w["unit"] for w in ins["why"] if ins["margin"] - w["effect"] < 0]
-            e = s.add(f"step {d.step} {ins['tool']}: leads from layer {ins['lead_layer']} of {ins['layers']}, margin {ins['margin']:+.2f}"
+            e = s.add(f"step {d.step} {ins['tool']}: leads from after layer {ins['lead_layer'] + 1} of {ins['layers']}, margin {ins['margin']:+.2f}"
                       + (f"; removing {top['unit']} ({top['text'][:60]!r}) moves it {top['effect']:+.2f}" if top else "")
                       + (f"; removing {', '.join(flips)} alone would switch the tool" if flips else "")
                       + ("; Prism opened this call (the model narrated it)" if ins.get("forced") else ""),
@@ -103,7 +103,7 @@ class DecisionDepth(Study):
 
     def story(self, r):
         rows = [(t, d) for t in r["traces"] for d in t.decisions if d.inside.get("lead_layer") is not None]
-        depth = [d.inside["lead_layer"] / d.inside["layers"] for _, d in rows]
+        depth = [(d.inside["lead_layer"] + 1) / d.inside["layers"] for _, d in rows]     # reading i is taken after layer i+1
         s = self.new_story(_short(r["model"]), f"Tool choices settle at a median {median(depth):.0%} depth ({len(depth)} calls)",
                            figure=dict(depth=[round(x, 3) for x in depth]))
         e1 = s.add(f"per call, the layer from which the chosen tool leads among the tools' first tokens to the output; median {median(depth):.0%}, range {min(depth):.0%}–{max(depth):.0%}",
@@ -185,7 +185,7 @@ class ArgumentProvenance(Study):
                 for a in d.inside.get("arguments", []):
                     src[str(a.get("source", "none")).split(" ")[0]] += 1
                     if a.get("readable_layer") is not None:
-                        layers.append(a["readable_layer"] / d.inside["layers"])
+                        layers.append((a["readable_layer"] + 1) / d.inside["layers"])
         n = sum(src.values())
         s = self.new_story(_short(r["model"]), f"{n} argument values: " + ", ".join(f"{v} from {k}" for k, v in sorted(src.items(), key=lambda kv: -kv[1])))
         e1 = s.add("per argument value, the sentence or earlier result whose removal moves its first token most: " + dict(src).__repr__(), "measured", n, r["source"])

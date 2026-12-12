@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:viewport-fit-sides" content="cover">
-<title>Prism Agent Observatory</title>
+<title>Prism Observatory</title>
 <meta name="description" content="Agent runs as traces, with what happened inside the model at every step: the layer each tool choice settled at, the sentence that caused it, and where each argument came from.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
@@ -32,8 +32,6 @@ p{margin:0 0 10px;max-width:72ch}
 a{color:var(--blue)}
 .top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:end}
 @media (max-width:900px){.top{grid-template-columns:1fr}}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-@media (max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .kpi{border-top:2px solid var(--ink);padding-top:8px}
 .kpi b{display:block;font-size:clamp(22px,2.4vw,30px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
 .kpi span{font-size:12.5px;color:var(--mut);line-height:1.3;display:block}
@@ -113,26 +111,143 @@ svg .ax{stroke:var(--line)} svg .tick{fill:var(--mut);font-size:10.5px}
 @media (max-width:900px){.geo{grid-template-columns:1fr}}
 .dotrow{display:grid;grid-template-columns:150px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:13px;padding:4px 0}
 footer{border-top:1px solid var(--line)}
+/* ---- dashboard */
+.slim h1{font-size:clamp(26px,3vw,34px);margin:0}
+.slimrow{display:flex;gap:18px;align-items:end;justify-content:space-between;flex-wrap:wrap}
+.tiles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+#m-tiles{grid-template-columns:repeat(9,minmax(0,1fr))}
+@media (max-width:1100px){.tiles,#m-tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:560px){.tiles,#m-tiles{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.tile{padding:7px 8px}.tile .tn{font-size:20px;gap:3px}.tile .tn small{font-size:11px}.tile .tl{font-size:11.5px}.tile .fi{width:15px;height:15px;font-size:9.5px}.tile:first-child{grid-column:1/-1}}
+.tile{display:flex;flex-direction:column;gap:3px;align-items:flex-start;text-align:left;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-top:3px solid var(--c,var(--ink));border-radius:10px;padding:9px 11px;cursor:pointer}
+.tile:hover{background:var(--cell)}
+.tile[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tile[aria-pressed=true] .tl{color:var(--bg)}
+.tile .tn{font:800 26px/1.05 Manrope,sans-serif;letter-spacing:-.02em;display:flex;align-items:baseline;gap:5px}
+.tile .tn small{font-size:13px;font-weight:600;opacity:.6}
+.tile .tl{font-size:12.5px;line-height:1.25;color:var(--mut)}
+.fi{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:5px;color:#fff;font:800 11px/1 Manrope,sans-serif;font-style:normal;flex:none}
+.tile .tn .fi{align-self:center}
+.statline{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13.5px;margin:12px 0 16px;color:var(--mut)}
+.statline b{color:var(--ink)}
+.dash{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:start}
+.dash>.insp{position:sticky;top:10px}
+@media (max-width:1080px){.dash{grid-template-columns:1fr}.dash>.insp{position:static;order:-1}}
+.phead{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 8px}
+.phead h2{margin:0;font-size:19px}
+.phead select{width:auto}
+.tblwrap{max-height:660px;overflow:auto;border-top:1px solid var(--line)}
+table.dt{font-size:13px}
+table.dt th{position:sticky;top:0;background:var(--bg);z-index:1;white-space:nowrap;border-bottom:1px solid var(--ink)}
+table.dt td{vertical-align:middle;padding:5px 6px}
+table.dt tbody tr{cursor:pointer}
+table.dt tbody tr:hover{background:var(--cell)}
+table.dt tbody tr.on{background:color-mix(in srgb,var(--yel) 45%,var(--bg))}
+table.dt td.strip{width:150px;min-width:110px}
+table.dt td.strip svg{display:block;border-radius:3px}
+table.dt td.num{text-align:right;white-space:nowrap}
+table.dt td.low{color:var(--red);font-weight:700}
+table.dt td.flags{white-space:nowrap}
+table.dt td.flags .fi{margin-right:3px}
+.sortb{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline dotted}
+.insp h3{margin:14px 0 6px}
+.stagehead{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.caption{font-size:15.5px;line-height:1.4;font-weight:600;min-height:2.8em;margin:6px 0 8px}
+.caption b{font-weight:800}
+.ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 0}
+.ctrl input[type=range]{flex:1;min-width:140px;accent-color:var(--ink)}
+.playbtn{font:800 13.5px Manrope,sans-serif;background:var(--ink);color:var(--bg);border:0;border-radius:999px;padding:7px 14px;cursor:pointer}
+#h-bars{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px;margin:6px 0 0}
+@media (max-width:520px){#h-bars{grid-template-columns:1fr}}
+.rbar{display:grid;grid-template-columns:minmax(0,118px) minmax(0,1fr) 38px;gap:6px;align-items:center;font:600 12px "JetBrains Mono",monospace;margin:0 0 5px}
+.rbar>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rbar .track{height:12px;background:var(--cell);border-radius:3px;overflow:hidden}
+.rbar .track i{display:block;height:100%;border-radius:3px;transition:width .12s linear}
+.ctx{display:flex;flex-direction:column;gap:5px}
+.sent{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:8px;align-items:center;text-align:left;font:500 13.5px/1.35 Manrope,sans-serif;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;cursor:pointer;background:var(--bg)}
+.sent .who{display:block;font:700 10.5px "JetBrains Mono",monospace;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.sent .fx{font:700 12.5px "JetBrains Mono",monospace;text-align:right}
+.sent[aria-pressed=true]{outline:2.5px solid var(--ink)}
+.sent[aria-pressed=true] .tx{text-decoration:line-through;text-decoration-thickness:2px}
+.sent.decides{border-color:var(--ink);border-width:2px}
+.verdictbox{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:var(--cell);font-size:14px}
+.mbar{position:relative;height:20px;margin:6px 0 2px}
+.mbar .z{position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.mbar .b{position:absolute;top:3px;height:14px;border-radius:3px}
+.runsteps{display:inline-flex;gap:6px;flex-wrap:wrap}
+.runsteps button{font:600 12px "JetBrains Mono",monospace;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:7px;padding:4px 8px;cursor:pointer}
+.runsteps button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+@media (max-width:1080px){.trio{grid-template-columns:1fr 1fr}.trio>:last-child{grid-column:1/-1}}
+@media (max-width:700px){.trio{grid-template-columns:1fr}}
+.trio svg circle{cursor:pointer}
+.frow{display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;text-align:left;width:100%;font-family:inherit;color:var(--ink);background:none;border:0;border-top:1px solid var(--line);padding:9px 2px;cursor:pointer}
+.frow:hover{background:var(--cell)}
+.frow[aria-current=true]{background:color-mix(in srgb,var(--yel) 45%,var(--bg))}
+.frow .n{font:800 19px/1.1 Manrope,sans-serif;letter-spacing:-.02em}
+.frow b{display:block;font-size:13.5px;line-height:1.3}
+.frow .d{display:block;font-size:12.5px;color:var(--mut);line-height:1.35;margin-top:2px}
+dfn{font-style:normal;border-bottom:1.5px dotted var(--mut);cursor:help}
+.plain{background:var(--cell);border-radius:10px;padding:10px 12px;font-size:14.5px;line-height:1.5;margin:0 0 12px}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<header class="band"><div class="wrap">
-  <div class="top">
-    <div>
-      <p class="mono mut" style="margin:0 0 6px"><a href="./">Prism</a> · agent observatory</p>
-      <h1 id="headline">Agents, traced from the inside</h1>
-      <p class="mut" id="dek">Every run below is an ordinary trace: an agent span, a model call per decision, a span per tool call. Each model call also carries what happened inside the network: which tool led after every layer, which sentence caused the choice (measured by removing it), and where each argument value came from.</p>
-    </div>
-    <div class="kpis" id="kpis"></div>
+<header class="band slim" style="padding-bottom:0"><div class="wrap">
+  <div class="slimrow">
+    <div><p class="mono mut" style="margin:0 0 4px"><a href="./">Prism</a> · observatory</p><h1>Models and agents, from the inside</h1></div>
+    <nav class="tabs" id="tabs" aria-label="Views" style="margin:0">
+      <a href="#dash" data-v="dash">Agents</a><a href="#models" data-v="models">Models</a><a href="#runs" data-v="runs">Runs</a><a href="#compare" data-v="compare">Compare</a><a href="#geometry" data-v="geometry">Geometry</a><a href="#ask" data-v="ask">Ask</a>
+    </nav>
   </div>
-  <nav class="tabs" id="tabs" aria-label="Views">
-    <a href="#runs" data-v="runs">Runs</a><a href="#compare" data-v="compare">Compare models</a><a href="#geometry" data-v="geometry">Geometry</a><a href="#ask" data-v="ask">Ask</a>
-  </nav>
 </div></header>
 
 <main>
-<section class="band" id="v-runs" style="padding-top:0"><div class="wrap console">
+<section class="band" id="v-dash" style="padding-top:18px"><div class="wrap">
+  <div class="tiles" id="tiles" role="group" aria-label="Filter the decisions"></div>
+  <div class="statline" id="statline"></div>
+  <div class="dash">
+    <div class="panel">
+      <div class="phead"><h2 id="t-title">Tool decisions</h2><select id="d-model" aria-label="Model"></select></div>
+      <div class="tblwrap"><table class="dt" id="dt"></table></div>
+      <div class="legend" id="flaglegend"></div>
+    </div>
+    <div class="panel insp" id="insp">
+      <div class="stagehead"><span class="mono sm mut" id="h-who"></span><span id="h-kind"></span></div>
+      <p class="sm" id="h-plain" style="margin:4px 0 0"></p>
+      <p class="caption" id="h-cap" aria-live="polite"></p>
+      <div id="h-chart"></div><div id="h-bars"></div>
+      <div class="ctrl"><button class="playbtn" id="h-play" type="button">▶ Replay</button><input type="range" id="h-layer" min="1" max="28" value="28" aria-label="Layer"><span class="mono sm" id="h-ln"></span></div>
+      <h3>Delete a sentence, run the model again <span class="badge k-measured">measured</span></h3>
+      <div class="ctx" id="h-ctx"></div>
+      <div class="verdictbox" id="h-fork"></div>
+      <p class="sm mut" style="margin:10px 0 0">This run: <span class="runsteps" id="h-steps"></span></p>
+    </div>
+  </div>
+  <div class="trio">
+    <div class="panel"><h3>Where the choice settles <span class="badge k-read">read</span></h3><p class="sm mut" style="margin:0">Share of layers before the chosen tool leads for good. One dot per decision; bar = median.</p><div id="ch-depth"></div></div>
+    <div class="panel"><h3>Lead at the output <span class="badge k-exact">exact</span></h3><p class="sm mut" style="margin:0">Chosen tool over the next one, logits. <span style="color:var(--green);font-weight:700">right</span> vs <span style="color:var(--red);font-weight:700">wrong</span> tool; bars = medians.</p><div id="ch-lead"></div></div>
+    <div class="panel"><h3>Top findings</h3><div id="finds"></div></div>
+  </div>
+</div></section>
+
+<section class="band" id="v-models" hidden style="padding-top:18px"><div class="wrap">
+  <div class="tiles" id="m-tiles" role="group" aria-label="Filter by study"></div>
+  <div class="statline" id="m-stat"></div>
+  <div class="dash">
+    <div class="panel">
+      <div class="phead"><h2 id="m-title">Model stories</h2><select id="m-model" aria-label="Model"></select></div>
+      <div class="tblwrap"><table class="dt" id="mt"></table></div>
+      <p class="sm mut" style="margin:8px 0 0">Every row is one study run on one model and prompt, told by a <span class="mono">prism.core.Study</span> subclass from <span class="mono">web/bundles/</span>. Live tools for your own prompt: <a href="./">the Prism app</a>.</p>
+    </div>
+    <div class="panel insp" id="m-insp"></div>
+  </div>
+  <div class="trio" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+    <div class="panel"><h3>Where the answer becomes readable <span class="badge k-read">read</span></h3><p class="sm mut" style="margin:0">Logit lens: share of layers before the answer is the top token. One dot per prompt; bar = median.</p><div id="m-ch1"></div></div>
+    <div class="panel"><h3>Does the gradient shortcut get the sign right? <span class="badge k-measured">measured</span></h3><p class="sm mut" style="margin:0">Of the parts gradient attribution ranks highest (10 on the older runs, 4 on the newer), the share whose sign matches switching them off.</p><div id="m-ch2"></div></div>
+  </div>
+</div></section>
+
+<section class="band" id="v-runs" hidden><div class="wrap console">
   <aside class="panel">
     <div class="facets">
       <label class="sm"><span class="mut">Model</span><select id="f-model"></select></label>
@@ -153,7 +268,7 @@ footer{border-top:1px solid var(--line)}
   <div class="panel inside" id="inside"></div>
 </div></section>
 
-<section class="band" id="v-compare" hidden style="padding-top:0"><div class="wrap">
+<section class="band" id="v-compare" hidden><div class="wrap">
   <div style="display:flex;gap:14px;align-items:end;flex-wrap:wrap;margin-bottom:12px">
     <label class="sm" style="max-width:340px;flex:1"><span class="mut">Scenario</span><select id="c-session"></select></label>
     <p class="mut sm" style="margin:0;flex:2">Same task, every model, step by step. A red border marks the first step where a model's tool differs from the expected one. The bar under each step is how deep in the network the choice settled.</p>
@@ -161,11 +276,11 @@ footer{border-top:1px solid var(--line)}
   <div class="panel"><h2 id="c-title"></h2><p class="mut sm" id="c-req"></p><div class="lanes" id="lanes"></div></div>
 </div></section>
 
-<section class="band" id="v-geometry" hidden style="padding-top:0"><div class="wrap">
+<section class="band" id="v-geometry" hidden><div class="wrap">
   <div class="panel" id="geo"></div>
 </div></section>
 
-<section class="band" id="v-ask" hidden style="padding-top:0"><div class="wrap ask">
+<section class="band" id="v-ask" hidden><div class="wrap ask">
   <div class="panel">
     <h2>Ask</h2>
     <p class="mut sm">Answers come only from Prism's stored studies, each number labelled <span class="badge k-exact">exact</span><span class="badge k-measured">measured</span><span class="badge k-read">read</span><span class="badge k-estimate">estimate</span>. Same routing as <span class="mono">prism ask</span> and the <span class="mono">prism_ask</span> MCP tool.</p>
@@ -204,17 +319,6 @@ const toolSpan = (t, s) => t.spans.find(x => x.kind === "execute_tool" && x.pare
 
 async function load(p) { try { const r = await fetch(p); return r.ok ? r.json() : null; } catch (e) { return null; } }
 
-// ------------------------------------------------------------------ header
-function header() {
-  const d = TR.flatMap(decisions), forced = d.filter(s => s.inside.forced).length;
-  const planOnly = TR.filter(t => outcome(t) === "plan").length;
-  const depth = med(d.filter(s => s.inside.lead_layer !== null).map(s => s.inside.lead_layer / s.inside.layers));
-  $("#headline").textContent = `In ${planOnly} of ${TR.length} runs the model knew the right tool but described it instead of calling it`;
-  const k = [[TR.length, "agent runs across " + new Set(TR.map(t => t.model)).size + " models", ""], [d.length, "tool decisions, each opened up layer by layer", ""],
-             [forced, "steps the model only narrated; Prism opened the call", "key"], [pct(depth), "median depth at which the tool choice settles (read)", ""]];
-  $("#kpis").replaceChildren(...k.map(([b, s, c]) => el("div", { class: "kpi " + c }, el("b", { text: b }), el("span", { text: s }))));
-}
-
 // ------------------------------------------------------------------ runs view
 function runList() {
   const fm = $("#f-model").value, fo = $("#f-out").value;
@@ -232,7 +336,7 @@ function stripSVG(ins, w, h) {
     s.append(r);
   });
   if (ins.lead_layer !== null) s.append(SVG("rect", { x: ins.lead_layer * w / L - 1.5, y: 0, width: 3, height: h, fill: "var(--ink)" }));
-  s.querySelectorAll("rect")[0] && s.setAttribute("aria-label", `${ins.tool} settles at layer ${ins.lead_layer} of ${L}`);
+  s.querySelectorAll("rect")[0] && s.setAttribute("aria-label", `${ins.tool} leads for good after layer ${ins.lead_layer + 1} of ${L}`);
   return s;
 }
 
@@ -288,7 +392,9 @@ function inside(t, s, tools) {
     return;
   }
   const L = ins.shares.length;
-  box.append(el("p", {}, el("span", { class: "toolchip", style: `background:${toolColor(ins.tool)}`, text: ins.tool }), ` leads from layer ${ins.lead_layer} of ${L} and wins by ${ins.margin.toFixed(2)} logits.`,
+  box.append(el("p", { class: "plain", text: narrate(t, s) }),
+    el("p", {}, el("button", { class: "b", type: "button", onclick: () => { go(`dash-${t.id}-${chats(t).indexOf(s)}`); window.scrollTo(0, 0); setTimeout(play, 300); } }, "▶ Replay this decision layer by layer")));
+  box.append(el("p", {}, el("span", { class: "toolchip", style: `background:${toolColor(ins.tool)}`, text: ins.tool }), ` leads for good after layer ${ins.lead_layer + 1} of ${L} and wins by ${ins.margin.toFixed(2)} logits.`,
     ins.forced ? el("span", { class: "mut", text: ` The model wrote "${String(ins.narrated || "").slice(0, 90)}…" instead of calling; Prism opened the call to see which tool it would choose.` }) : null));
   box.append(el("h3", {}, "Which tool leads, after each layer ", kindBadge("read")),
     lineChart(tools.map((n, j) => ({ v: ins.shares.map(r => r[j]), c: toolColor(n), w: n === ins.tool ? 3 : 1.5 })), L, { mark: ins.lead_layer, fmt: v => pct(v), label: "tool share by layer" }),
@@ -336,8 +442,8 @@ function compareView() {
     return el("div", { class: "lane" }, el("div", {}, el("b", { text: short(t.model) }), el("div", { class: "mut sm", text: `${ds[0].inside.layers} layers` })),
       el("div", { class: "steps" }, ...ds.map((d, i) => el("button", { class: "lstep" + (i === firstDiv ? " div" : ""), onclick: () => go(`run-${t.id}-${chats(t).indexOf(d)}`) },
         el("span", {}, el("span", { class: "toolchip", style: `background:${toolColor(d.inside.tool)}`, text: d.inside.tool })),
-        el("span", { class: "mut", text: `${d.inside.forced ? "narrated · " : ""}settles ${d.inside.lead_layer === null ? "—" : pct(d.inside.lead_layer / d.inside.layers)} deep` }),
-        el("span", { class: "dep" }, el("i", { style: `width:${d.inside.lead_layer === null ? 0 : 100 * d.inside.lead_layer / d.inside.layers}%` }))))),
+        el("span", { class: "mut", text: `${d.inside.forced ? "narrated · " : ""}settles ${d.inside.lead_layer === null ? "—" : pct((d.inside.lead_layer + 1) / d.inside.layers)} deep` }),
+        el("span", { class: "dep" }, el("i", { style: `width:${d.inside.lead_layer === null ? 0 : 100 * (d.inside.lead_layer + 1) / d.inside.layers}%` }))))),
       el("div", {}, el("span", { class: "dot " + outcome(t) }), { ok: "right", plan: "knew, didn't do", bad: "wrong" }[outcome(t)]));
   }));
 }
@@ -426,16 +532,407 @@ function gallery() {
     el("div", {}, el("span", { class: "badge mono", text: s.name }), kindBadge(s.kind)), el("p", { style: "margin:6px 0 4px;font-weight:700", text: s.title }), el("p", { class: "q", style: "margin:0", text: s.question + ` · ${s.n} stories` }))));
 }
 
-// ------------------------------------------------------------------ routing (#runs, #run-<id>-<step>, #compare-<session>, #geometry, #ask)
+// ------------------------------------------------------------------ story view: one decision, replayed layer by layer
+const toolsOf = t => t.spans[0].attributes["prism.tools"];
+const argmax = r => r.indexOf(Math.max(...r));
+function info(t, s) {
+  const tools = toolsOf(t), ins = s.inside, L = ins.shares.length, ci = tools.indexOf(ins.tool);
+  const leaders = ins.shares.map(argmax), cnt = {};
+  leaders.forEach(x => { if (x !== ci) cnt[x] = (cnt[x] || 0) + 1; });
+  const rv = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
+  const exp = t.metadata.expected[decisions(t).indexOf(s)];
+  return { tools, ins, L, ci, leaders, other: leaders.filter(x => x !== ci).length, rival: rv === undefined ? null : tools[+rv], rivalLayers: rv === undefined ? 0 : cnt[rv],
+           flips: ins.why.filter(w => ins.margin - w.effect < 0).sort((a, b) => b.effect - a.effect), top: [...ins.why].sort((a, b) => b.effect - a.effect)[0], expected: exp, right: exp === ins.tool };
+}
+let FIND = [], ALL = [], hero = { t: null, s: null, layer: 0, fork: null, timer: null }, dash = { filter: "", model: "", sort: "", dir: -1 };
+const mlab = m => short(m).replace(/^Qwen2\.5-/, "").replace(/-Instruct$/, "");
+// key, icon, colour, label, meaning, evidence kind
+const FLAGS = [
+  ["wrong", "✗", "var(--red)", "Wrong tool", "picked a tool the task did not need at this step", "exact"],
+  ["narrated", "…", "var(--amber)", "Narrated, not called", "described the call in text; Prism opened the call to read the tool", "exact"],
+  ["flip", "✂", "var(--ink)", "One sentence decides", "deleting a single sentence hands the win to another tool", "measured"],
+  ["late", "↻", "var(--blue)", "Late switch", "another tool led after at least half of the layers", "read"],
+  ["carried", "→", "var(--green)", "Value from a result", "an argument value that is not in the request, traced to an earlier tool result", "measured"],
+  ["invented", "?", "var(--t3)", "Value from system prompt", "an argument value traced to the system prompt: check it", "measured"]];
+
+function buildAll() {
+  ALL = TR.flatMap(t => decisions(t).map(s => {
+    const d = info(t, s), ins = s.inside;
+    const carried = ins.arguments.filter(a => (a.source || "").startsWith("result") && !t.input.includes(a.value));
+    const f = { wrong: !d.right, narrated: !!ins.forced, flip: d.flips.length > 0, late: !!(d.rival && d.rivalLayers / d.L >= .5),
+                carried: carried.length > 0, invented: ins.arguments.some(a => (a.source || "").startsWith("system")) };
+    return { t, s, d, f, depth: ins.lead_layer === null ? null : (ins.lead_layer + 1) / d.L, margin: ins.margin, carriedN: carried.length };
+  }));
+}
+
+function buildFindings() {
+  const all = ALL, F = [];
+  const late = [...all].sort((a, b) => b.d.rivalLayers / b.d.L - a.d.rivalLayers / a.d.L || b.d.flips.length - a.d.flips.length)[0];
+  F.push({ x: late, n: `${late.d.rivalLayers}/${late.d.L}`, t: "Another tool led almost all the way",
+    d: `${mlab(late.t.model)}: ${late.d.rival} ahead after ${late.d.rivalLayers} of ${late.d.L} layers; ${late.s.inside.tool} takes over after layer ${late.s.inside.lead_layer + 1}.` });
+  const nflip = all.filter(x => x.f.flip).length;
+  const fl = all.filter(x => x.f.flip && x.t.session !== late.t.session).sort((a, b) => (b.d.flips[0].effect - b.s.inside.margin) - (a.d.flips[0].effect - a.s.inside.margin))[0] || late;
+  F.push({ x: fl, n: `${nflip}/${all.length}`, t: "One deleted sentence changes the tool",
+    d: `For ${nflip} of ${all.length} choices, deleting a single sentence and re-running hands the win to another tool.` });
+  const forced = all.filter(x => x.f.narrated), big = [...forced].sort((a, b) => b.d.L - a.d.L)[0];
+  F.push({ x: big, n: `${forced.length}/${all.length}`, t: "Said it would call, then didn't",
+    d: `Tool steps only described in words, at every model size up to ${mlab(big.t.model)}.` });
+  const carried = all.flatMap(x => x.s.inside.arguments.filter(a => (a.source || "").startsWith("result") && !x.t.input.includes(a.value)).map(a => ({ ...x, a })));
+  const c = [...carried].filter(x => x.a.value.length < 30).sort((a, b) => b.d.L - a.d.L)[0] || carried[0];
+  F.push({ x: c, n: `${carried.length}`, t: `Carried “${c.a.value}” from a tool result`,
+    d: `${carried.length} argument values appear nowhere in the request; each traces to an earlier tool result.` });
+  const byM = {};
+  all.forEach(x => { const m = mlab(x.t.model); (byM[m] = byM[m] || { r: [], w: [] })[x.d.right ? "r" : "w"].push(x); });
+  const sep = Object.entries(byM).filter(([, v]) => v.w.length && v.r.length).map(([m, v]) => ({ m, r: med(v.r.map(x => x.margin)), w: med(v.w.map(x => x.margin)), v }))
+    .sort((a, b) => (b.r - b.w) - (a.r - a.w));
+  const top = sep[0], rest = sep.slice(1), w = [...top.v.w].sort((a, b) => a.margin - b.margin)[0];
+  F.push({ x: w, n: `${top.w.toFixed(1)} vs ${top.r.toFixed(1)}`, t: "Wrong tools win by a hair",
+    d: `${top.m}: median lead ${top.w.toFixed(1)} logits on wrong choices, ${top.r.toFixed(1)} on right ones.` + rest.map(o => ` ${o.m} does not separate (${o.w.toFixed(1)} vs ${o.r.toFixed(1)}).`).join("") + " 7B and 14B made no wrong choices." });
+  FIND = F;
+}
+
+function narrate(t, s) {
+  const d = info(t, s), ins = s.inside, L = d.L;
+  let p = "";
+  if (d.rival && d.rivalLayers) p += `${d.rival} is ahead after ${d.rivalLayers} of ${L} layers. `;
+  p += `${ins.tool} leads for good after layer ${ins.lead_layer + 1} and wins by ${ins.margin.toFixed(1)} logits. `;
+  if (ins.forced) p += `The model wrote about the call instead of making it. `;
+  if (!d.right && d.expected) p += `The task needed ${d.expected}. `;
+  if (d.flips.length) p += `Deleting “${d.flips[0].text}” alone flips the tool.`;
+  return p;
+}
+
+function layerCaption(d, l) {
+  const ins = d.ins, r = ins.shares[l], lead = argmax(r), L = d.L, last = l === L - 1;
+  const fmt = j => `${d.tools[j]} ${pct(r[j])}`;
+  const second = r.map((v, j) => [v, j]).filter(([, j]) => j !== lead).sort((a, b) => b[0] - a[0])[0][1];
+  if (last) return [`Output (after layer ${L}): `, el("b", { text: ins.tool }), ` wins by ${ins.margin.toFixed(1)} logits.`];
+  if (l === ins.lead_layer) return [`After layer ${l + 1}: `, el("b", { text: ins.tool }), ` takes the lead (${pct(r[d.ci])}) and keeps it.`];
+  if (l < (ins.lead_layer ?? L)) return [`After layer ${l + 1} of ${L}: `, el("b", { text: d.tools[lead] }), ` ahead (${pct(r[lead])}); ${lead === d.ci ? fmt(second) : fmt(d.ci)}.` + (lead !== d.ci ? " Not the tool it will call." : "")];
+  return [`After layer ${l + 1} of ${L}: `, el("b", { text: d.tools[lead] }), ` leads with ${pct(r[lead])}.`];
+}
+
+function raceChart(d, l) {
+  const w = 520, h = 190, pl = 34, pr = 10, pt = 10, pb = 24, L = d.L;
+  const s = SVG("svg", { viewBox: `0 0 ${w} ${h}`, width: "100%", role: "img", "aria-label": "each tool's share after every layer" });
+  const x = i => pl + (w - pl - pr) * i / Math.max(1, L - 1), y = v => pt + (h - pt - pb) * (1 - v);
+  [0, .5, 1].forEach(v => { s.append(SVG("line", { x1: pl, x2: w - pr, y1: y(v), y2: y(v), class: "ax" })); const tx = SVG("text", { x: pl - 5, y: y(v) + 3, "text-anchor": "end", class: "tick" }); tx.textContent = pct(v); s.append(tx); });
+  for (let i = 0; i < L; i += Math.max(1, Math.round(L / 7))) { const tx = SVG("text", { x: x(i), y: h - 6, "text-anchor": "middle", class: "tick" }); tx.textContent = i + 1; s.append(tx); }
+  const lab = SVG("text", { x: w - pr, y: h - 6, "text-anchor": "end", class: "tick" }); lab.textContent = "layer →"; s.append(lab);
+  d.leaders.forEach((j, i) => s.append(SVG("rect", { x: x(i) - (w - pl - pr) / (2 * (L - 1)), y: h - pb - 6, width: (w - pl - pr) / (L - 1) + .5, height: 6, fill: toolColor(d.tools[j]), opacity: i <= l ? 1 : .2 })));
+  d.tools.forEach((n, j) => {
+    const pts = d.ins.shares.map((r, i) => `${x(i).toFixed(1)},${y(r[j]).toFixed(1)}`);
+    s.append(SVG("polyline", { points: pts.join(" "), fill: "none", stroke: toolColor(n), "stroke-width": j === d.ci ? 3 : 2, opacity: .16 }));
+    s.append(SVG("polyline", { points: pts.slice(0, l + 1).join(" "), fill: "none", stroke: toolColor(n), "stroke-width": j === d.ci ? 3.5 : 2, "stroke-linejoin": "round" }));
+    s.append(SVG("circle", { cx: x(l), cy: y(d.ins.shares[l][j]), r: j === d.ci ? 5 : 3.5, fill: toolColor(n) }));
+  });
+  if (d.ins.lead_layer !== null) {
+    const lx = x(d.ins.lead_layer);
+    s.append(SVG("line", { x1: lx, x2: lx, y1: pt, y2: h - pb, stroke: "var(--ink)", "stroke-dasharray": "3 3", opacity: l >= d.ins.lead_layer ? 1 : .3 }));
+    const tx = SVG("text", { x: lx - 4, y: pt + 10, "text-anchor": "end", style: "font-weight:700" }); tx.textContent = "leads for good →"; if (l >= d.ins.lead_layer) s.append(tx);
+  }
+  s.append(SVG("line", { x1: x(l), x2: x(l), y1: pt, y2: h - pb, stroke: "var(--ink)", "stroke-width": 1, opacity: .5 }));
+  return s;
+}
+
+function raceBars(d, l) {
+  const r = d.ins.shares[l];
+  return d.tools.map((n, j) => [n, j, r[j]]).sort((a, b) => b[2] - a[2]).map(([n, j, v]) =>
+    el("div", { class: "rbar", style: j === d.ci ? "" : "opacity:.75" }, el("span", { text: n, title: n }), el("span", { class: "track" }, el("i", { style: `width:${(100 * v).toFixed(1)}%;background:${toolColor(n)}` })), el("span", { text: pct(v) })));
+}
+
+function drawLayer() {
+  const d = info(hero.t, hero.s), l = hero.layer;
+  $("#h-chart").replaceChildren(raceChart(d, l));
+  $("#h-bars").replaceChildren(...raceBars(d, l));
+  $("#h-cap").replaceChildren(...layerCaption(d, l));
+  $("#h-layer").value = l + 1; $("#h-ln").textContent = `layer ${l + 1} / ${d.L}`;
+}
+function play() {
+  if (!hero.t) return;
+  clearInterval(hero.timer);
+  const L = hero.s.inside.shares.length;
+  if (hero.layer >= L - 1) hero.layer = 0;
+  $("#h-play").textContent = "❚❚ Pause";
+  hero.timer = setInterval(() => {
+    if (hero.layer >= L - 1) { clearInterval(hero.timer); hero.timer = null; $("#h-play").textContent = "▶ Replay"; return; }
+    hero.layer++; drawLayer();
+  }, Math.max(60, 3200 / L));
+  drawLayer();
+}
+function pause() { clearInterval(hero.timer); hero.timer = null; $("#h-play").textContent = "▶ Replay"; }
+
+function forkBox() {
+  const ins = hero.s.inside, box = $("#h-fork"), m = ins.margin, w = hero.fork;
+  const after = w ? m - w.effect : null, S = Math.max(Math.abs(m), Math.abs(after ?? 0), 1);
+  const bar = (v, c) => { const half = 50 * Math.min(1, Math.abs(v) / S); return el("div", { class: "mbar" }, el("span", { class: "z" }), el("span", { class: "b", style: `background:${c};${v >= 0 ? `left:50%;width:${half}%` : `left:${50 - half}%;width:${half}%`}` })); };
+  const row = (lab, v, c) => el("div", { style: "display:grid;grid-template-columns:96px minmax(0,1fr) 58px;gap:8px;align-items:center" }, el("span", { class: "sm", text: lab }), bar(v, c), el("span", { class: "mono sm", text: f2(v) }));
+  const kids = [el("div", { class: "sm mut", style: "display:flex;justify-content:space-between" }, el("span", { text: "← another tool wins" }), el("span", { text: `${ins.tool} wins →` })), row("as written", m, "var(--ink)")];
+  if (!w) {
+    const d = info(hero.t, hero.s);
+    kids.unshift(el("p", { style: "margin:0 0 4px" }, d.flips.length ? `Click a sentence to delete it. The outlined one${d.flips.length > 1 ? "s" : ""} would change the tool.` : "Click a sentence to delete it. No single sentence changes this choice."));
+  } else {
+    kids.push(row("without it", after, after < 0 ? "var(--red)" : "var(--green)"));
+    kids.unshift(el("p", { style: "margin:0 0 4px" }, el("b", { text: after < 0 ? `Without it, ${ins.tool} loses.` : `Without it, ${ins.tool} still wins.` }), ` Lead ${m.toFixed(1)} → ${after.toFixed(1)} logits.`));
+  }
+  box.replaceChildren(...kids);
+}
+
+function setHero(t, s) {
+  pause(); hero.t = t; hero.s = s; hero.fork = null;
+  const d = info(t, s);
+  $("#h-who").replaceChildren(el("b", { style: "color:var(--ink)", text: `${mlab(t.model)} · ${t.name} · step ${s.step}` }), ` · ${d.L} layers · `, el("span", { class: "toolchip", style: `background:${toolColor(s.inside.tool)}`, text: s.inside.tool }), d.right ? " ✓ " : ` ✗ needed ${d.expected} `, el("span", { class: "sm", style: "font-family:Manrope,sans-serif", text: "race " }), kindBadge("read"));
+  $("#h-kind").replaceChildren();
+  $("#h-plain").textContent = narrate(t, s);
+  $("#h-layer").max = d.L; hero.layer = d.L - 1;
+  const mx = Math.max(.01, ...s.inside.why.map(w => Math.abs(w.effect)));
+  $("#h-ctx").replaceChildren(...s.inside.why.map(w => {
+    const a = Math.min(1, Math.abs(w.effect) / mx), flips = s.inside.margin - w.effect < 0;
+    const bg = `color-mix(in srgb,var(--${w.effect >= 0 ? "blue" : "red"}) ${Math.round(a * 34)}%,var(--bg))`;
+    const b = el("button", { type: "button", class: "sent" + (flips ? " decides" : ""), style: `background:${bg}`, "aria-pressed": "false" },
+      el("span", {}, el("span", { class: "who", text: (w.kind === "user" ? "request" : w.kind === "result" ? "tool result" : "system") + (flips ? " · decides the tool" : "") }), el("span", { class: "tx", text: w.text.length > 140 ? w.text.slice(0, 140) + "…" : w.text })),
+      el("span", { class: "fx", text: f2(w.effect) }));
+    b.onclick = () => { const on = hero.fork === w; hero.fork = on ? null : w; $("#h-ctx").querySelectorAll(".sent").forEach(x => x.setAttribute("aria-pressed", "false")); if (!on) b.setAttribute("aria-pressed", "true"); forkBox(); };
+    return b;
+  }));
+  const cs = chats(t);
+  $("#h-steps").replaceChildren(...cs.map(c => {
+    const ok = c.inside.tool ? info(t, c).right : null;
+    return el("button", { type: "button", "aria-current": c === s ? "true" : "false", disabled: !c.inside.tool, onclick: () => pick({ t, s: c }),
+      text: `${c.step}. ${c.inside.tool || "reply"}${c.inside.forced ? " (narrated)" : ""}${ok === null ? "" : ok ? " ✓" : " ✗"}` });
+  }), el("a", { href: `#run-${t.id}-${cs.indexOf(s)}`, class: "sm", style: "align-self:center;margin-left:4px", text: "spans →" }));
+  forkBox(); drawLayer();
+}
+
+function pick(x) {
+  setHero(x.t, x.s);
+  history.replaceState(null, "", `#dash-${x.t.id}-${chats(x.t).indexOf(x.s)}`);
+  renderDash();
+  if (innerWidth < 1080) $("#insp").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+const shownRows = () => {
+  let r = ALL.filter(x => (!dash.filter || x.f[dash.filter]) && (!dash.model || x.t.model === dash.model));
+  if (dash.sort) r = [...r].sort((a, b) => dash.dir * ((a[dash.sort] ?? -1) - (b[dash.sort] ?? -1)));
+  return r;
+};
+
+function tiles() {
+  const n = k => ALL.filter(x => x.f[k]).length;
+  const all = el("button", { class: "tile", type: "button", "aria-pressed": dash.filter ? "false" : "true", onclick: () => { dash.filter = ""; renderDash(); } },
+    el("span", { class: "tn", text: String(ALL.length) }), el("span", { class: "tl", text: `tool decisions · ${TR.length} runs · ${new Set(TR.map(t => t.model)).size} models` }));
+  $("#tiles").replaceChildren(all, ...FLAGS.filter(F => n(F[0])).map(([k, ic, c, lab, desc, kind]) =>
+    el("button", { class: "tile", type: "button", style: `--c:${c}`, title: desc, "aria-pressed": dash.filter === k ? "true" : "false", onclick: () => { dash.filter = dash.filter === k ? "" : k; renderDash(); } },
+      el("span", { class: "tn" }, el("i", { class: "fi", style: `background:${c}`, text: ic }), String(n(k)), el("small", { text: `/ ${ALL.length}` })),
+      el("span", { class: "tl", text: lab }), kindBadge(kind))));
+  $("#flaglegend").replaceChildren(...FLAGS.map(([k, ic, c, lab, desc]) => el("span", { title: desc }, el("i", { class: "fi", style: `background:${c};width:15px;height:15px;margin-right:5px`, text: ic }), lab)));
+}
+
+function statline() {
+  const dep = med(ALL.filter(x => x.depth !== null).map(x => x.depth)), r = ALL.filter(x => x.d.right), w = ALL.filter(x => !x.d.right);
+  $("#statline").replaceChildren(
+    el("span", {}, "Median settle depth ", el("b", { text: pct(dep) }), " of layers ", kindBadge("read")),
+    el("span", {}, "Median lead ", el("b", { text: med(r.map(x => x.margin)).toFixed(1) }), ` when right (n=${r.length}), `, el("b", { text: w.length ? med(w.map(x => x.margin)).toFixed(1) : "—" }), ` when wrong (n=${w.length}) logits `, kindBadge("exact")),
+    el("span", {}, "Runs right end to end ", el("b", { text: `${TR.filter(t => outcome(t) === "ok").length}/${TR.length}` }), "; right plan but a step only narrated ", el("b", { text: String(TR.filter(t => outcome(t) === "plan").length) }), " ", kindBadge("exact")));
+}
+
+function table() {
+  const r = shownRows();
+  const sortTh = (lab, key, tip) => el("th", { title: tip, style: "text-align:right" }, el("button", { class: "sortb", type: "button", onclick: () => { dash.dir = dash.sort === key ? -dash.dir : -1; dash.sort = key; table(); } }, lab + (dash.sort === key ? (dash.dir < 0 ? " ↓" : " ↑") : "")));
+  const head = el("thead", {}, el("tr", {}, el("th", { text: "Model" }), el("th", { text: "Task · step" }), el("th", { text: "Chose" }),
+    el("th", { title: "Which tool leads after each layer, input left, output right. The black tick is where the chosen tool leads for good." }, "Layer race ", kindBadge("read")),
+    sortTh("Settles", "depth", "share of layers before the chosen tool leads for good (read)"), sortTh("Lead", "margin", "chosen tool's logit over the next tool at the output (exact)"), el("th", { text: "Flags" })));
+  const body = el("tbody", {}, ...r.map(x => {
+    const ins = x.s.inside, on = hero.s === x.s;
+    const tr = el("tr", { class: on ? "on" : "", tabindex: "0", "aria-selected": on ? "true" : "false", onclick: () => pick(x) },
+      el("td", { class: "mono", text: mlab(x.t.model) }),
+      el("td", {}, x.t.name, el("span", { class: "mut", text: ` · ${x.s.step}` })),
+      el("td", {}, el("span", { class: "toolchip", style: `background:${toolColor(ins.tool)}`, text: ins.tool })),
+      el("td", { class: "strip" }, stripSVG(Object.assign(ins, { _tools: toolsOf(x.t) }), 150, 16)),
+      el("td", { class: "mono num", text: x.depth === null ? "—" : pct(x.depth) }),
+      el("td", { class: "mono num" + (x.margin < 2 ? " low" : ""), text: x.margin.toFixed(1) }),
+      el("td", { class: "flags" }, ...FLAGS.filter(F => x.f[F[0]]).map(([, ic, c, lab]) => el("i", { class: "fi", style: `background:${c}`, title: lab, text: ic }))));
+    tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(x); } };
+    return tr;
+  }));
+  $("#dt").replaceChildren(head, body);
+  const F = FLAGS.find(F => F[0] === dash.filter);
+  $("#t-title").textContent = `${r.length} tool decision${r.length === 1 ? "" : "s"}` + (F ? ` · ${F[3].toLowerCase()}` : "");
+}
+
+function modelStrip(val, o) {
+  const models = [...new Set(ALL.map(x => x.t.model))], shown = new Set(shownRows());
+  const w = 420, rh = 40, pl = 40, pr = 12, pt = 4, h = pt + models.length * rh + 20;
+  const s = SVG("svg", { viewBox: `0 0 ${w} ${h}`, width: "100%", role: "img", "aria-label": o.label });
+  const X = v => pl + (w - pl - pr) * Math.max(0, Math.min(1, (v - o.lo) / (o.hi - o.lo)));
+  o.ticks.forEach(v => { s.append(SVG("line", { x1: X(v), x2: X(v), y1: pt, y2: h - 18, class: "ax" })); const tx = SVG("text", { x: X(v), y: h - 5, "text-anchor": "middle", class: "tick" }); tx.textContent = o.fmt(v); s.append(tx); });
+  models.forEach((m, i) => {
+    const cy = pt + i * rh + rh / 2, tl = SVG("text", { x: 0, y: cy + 4, style: "font-weight:700" }); tl.textContent = mlab(m); s.append(tl);
+    const xs = ALL.filter(x => x.t.model === m && val(x) !== null);
+    o.groups.forEach(([g, c]) => { const v = med(xs.filter(g).map(val)); if (v !== null) s.append(SVG("rect", { x: X(v) - 1.5, y: cy - 15, width: 3, height: 30, fill: c })); });
+    xs.forEach((x, k) => {
+      const on = hero.s === x.s, c = SVG("circle", { cx: X(val(x)), cy: cy + ((k % 5) - 2) * 4, r: on ? 6.5 : 4.5, fill: o.color(x), opacity: shown.has(x) ? .85 : .12, stroke: on ? "var(--ink)" : "none", "stroke-width": 2.5 });
+      const ti = SVG("title"); ti.textContent = `${mlab(m)} · ${x.t.name} · step ${x.s.step}: ${x.s.inside.tool}, ${o.fmt(val(x))}`; c.append(ti);
+      c.addEventListener("click", () => pick(x)); s.append(c);
+    });
+  });
+  return s;
+}
+
+function charts() {
+  $("#ch-depth").replaceChildren(modelStrip(x => x.depth, { lo: 0, hi: 1, ticks: [0, .25, .5, .75, 1], fmt: pct, label: "settle depth by model", groups: [[() => true, "var(--ink)"]], color: x => toolColor(x.s.inside.tool) }));
+  const hi = Math.ceil(Math.max(...ALL.map(x => x.margin)) / 5) * 5;
+  $("#ch-lead").replaceChildren(modelStrip(x => x.margin, { lo: 0, hi, ticks: Array.from({ length: hi / 5 + 1 }, (_, i) => i * 5).filter((v, i, a) => a.length < 8 || i % 2 === 0), fmt: v => (+v).toFixed(v % 1 ? 1 : 0), label: "lead by model, right vs wrong",
+    groups: [[x => x.d.right, "var(--green)"], [x => !x.d.right, "var(--red)"]], color: x => x.d.right ? "var(--green)" : "var(--red)" }));
+}
+
+function finds() {
+  $("#finds").replaceChildren(...FIND.map(f => el("button", { class: "frow", type: "button", "aria-current": hero.s === f.x.s ? "true" : "false", onclick: () => { pick(f.x); setTimeout(play, 250); } },
+    el("span", { class: "n", text: f.n }), el("span", {}, el("b", { text: f.t }), el("span", { class: "d", text: f.d })))));
+}
+
+function renderDash() { tiles(); statline(); table(); charts(); finds(); }
+
+function dashView(id, i) {
+  if (!ALL.length) return;
+  const t = id && TR.find(x => x.id === id), s = t && chats(t)[i];
+  if (s && s.inside.tool) { if (hero.s !== s) setHero(t, s); }
+  else if (!hero.t) setHero(FIND[0].x.t, FIND[0].x.s);
+  else drawLayer();
+  renderDash();
+}
+
+// ------------------------------------------------------------------ models dashboard: the model-level studies
+let MS = [], MSTUD = [], mdash = { study: "", model: "", sel: 0 };
+const mSubj = st => st.subject.split(" · ")[0];
+const mTask = st => st.subject.includes(" · ") ? st.subject.split(" · ")[1] : ((st.evidence.find(e => e.source) || {}).source || "");
+const signOf = st => { const m = st.headline.match(/sign right for (\d+) of (\d+)/); return m ? [+m[1], +m[2]] : null; };
+const ev = (st, id) => (st.evidence.find(e => e.id === id) || {}).value;
+const shownM = () => MS.filter(st => (!mdash.study || st.study === mdash.study) && (!mdash.model || mSubj(st) === mdash.model));
+
+function mTiles() {
+  $("#m-tiles").replaceChildren(
+    el("button", { class: "tile", type: "button", "aria-pressed": mdash.study ? "false" : "true", onclick: () => { mdash.study = ""; renderModels(); } },
+      el("span", { class: "tn", text: String(MS.length) }), el("span", { class: "tl", text: `model stories · ${MSTUD.length} studies · ${new Set(MS.filter(s => s.study !== "newest_models").map(mSubj)).size} models` })),
+    ...MSTUD.map(sd => el("button", { class: "tile", type: "button", title: sd.question, "aria-pressed": mdash.study === sd.name ? "true" : "false", onclick: () => { mdash.study = mdash.study === sd.name ? "" : sd.name; renderModels(); } },
+      el("span", { class: "tn", text: String(MS.filter(s => s.study === sd.name).length) }), el("span", { class: "tl", text: sd.title }), kindBadge(sd.kind))));
+}
+
+function mStat() {
+  const by = n => MS.filter(s => s.study === n);
+  const depth = med(by("logit_lens").map(s => ev(s, "E2")).filter(v => v !== null && v !== undefined));
+  const sg = by("attribution_check").map(signOf).filter(Boolean), sign = [sg.reduce((a, x) => a + x[0], 0), sg.reduce((a, x) => a + x[1], 0)];
+  const tl = by("tuned_lens").map(s => s.headline.match(/at (\d+) of (\d+) layers/)).filter(Boolean), tlAll = tl.filter(m => m[1] === m[2]).length;
+  const atp = by("atp_star").map(s => s.headline.match(/after (\d+) checks, AtP\* after (\d+)/)).filter(Boolean);
+  $("#m-stat").replaceChildren(
+    el("span", {}, "Answer readable from a median ", el("b", { text: pct(depth) }), " depth ", kindBadge("read")),
+    el("span", {}, "Gradient sign right on ", el("b", { text: `${sign[0]} of ${sign[1]}` }), " top-ranked parts, switched off one by one ", kindBadge("measured")),
+    el("span", {}, "Tuned lens closer to the output at every layer in ", el("b", { text: `${tlAll}/${tl.length}` }), " models ", kindBadge("read")),
+    el("span", {}, "Exact checks to find every large head: AtP ", el("b", { text: String(med(atp.map(m => +m[1]))) }), ", AtP* ", el("b", { text: String(med(atp.map(m => +m[2]))) }), " (median) ", kindBadge("measured")));
+}
+
+function mTable() {
+  const r = shownM();
+  const head = el("thead", {}, el("tr", {}, ...["Study", "Model", "Prompt", "Finding", "Kind"].map(h => el("th", { text: h }))));
+  const body = el("tbody", {}, ...r.map(st => {
+    const i = MS.indexOf(st), on = i === mdash.sel;
+    const tr = el("tr", { class: on ? "on" : "", tabindex: "0", "aria-selected": on ? "true" : "false", onclick: () => mPick(i) },
+      el("td", { class: "mono", text: st.study }), el("td", { class: "mono", text: mSubj(st) }), el("td", { class: "mut", text: mTask(st) }),
+      el("td", { text: st.headline }), el("td", {}, kindBadge(st.kind)));
+    tr.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); mPick(i); } };
+    return tr;
+  }));
+  $("#mt").replaceChildren(head, body);
+  $("#m-title").textContent = `${r.length} model ${r.length === 1 ? "story" : "stories"}` + (mdash.study ? ` · ${mdash.study}` : "");
+}
+
+const logRank = (ranks) => { const mx = Math.log10(Math.max(2, ...ranks.filter(r => r !== null)) + 1); return { v: ranks.map(r => r === null ? null : 1 - Math.log10(r + 1) / mx), fmt: v => String(Math.round(10 ** ((1 - v) * mx) - 1) + 1) }; };
+function mFigure(st) {
+  const f = st.figure || {};
+  if (f.rank) { const a = logRank(f.rank); return [el("h3", {}, "Rank of the answer after each layer (top = rank 1) ", kindBadge("read")), lineChart([{ v: a.v, c: "var(--ink)", w: 2.5 }], f.rank.length, { fmt: a.fmt, mark: ev(st, "E1"), label: "answer rank by layer" })]; }
+  if (f.lens_rank) { const a = logRank([...f.lens_rank, ...f.scope_rank]), n = f.lens_rank.length; return [el("h3", {}, "Rank of the answer: logit lens vs patchscope ", kindBadge("read")),
+    lineChart([{ v: a.v.slice(0, n), c: "var(--ink)", w: 2.5 }, { v: a.v.slice(n), c: "var(--blue)", w: 2.5 }], n, { fmt: a.fmt, label: "lens and patchscope rank by layer" }),
+    el("div", { class: "legend" }, el("span", {}, el("i", { style: "background:var(--ink)" }), "logit lens"), el("span", {}, el("i", { style: "background:var(--blue)" }), "patchscope"))]; }
+  if (f.kl_logit) { const mx = Math.max(...f.kl_logit, ...f.kl_tuned); return [el("h3", {}, "Distance from the final output (KL) ", kindBadge("measured")),
+    lineChart([{ v: f.kl_logit.map(v => v / mx), c: "var(--ink)", w: 2.5 }, { v: f.kl_tuned.map(v => v / mx), c: "var(--blue)", w: 2.5 }], f.kl_logit.length, { fmt: v => (v * mx).toFixed(0), label: "KL by layer" }),
+    el("div", { class: "legend" }, el("span", {}, el("i", { style: "background:var(--ink)" }), "logit lens"), el("span", {}, el("i", { style: "background:var(--blue)" }), "tuned lens"), el("span", { text: "lower = closer" }))]; }
+  if (f.attn) {
+    const L = f.attn.length, w = 440, h = 150, pl = 8, pr = 8, mid = h / 2, mx = Math.max(.01, ...f.attn.map(Math.abs), ...f.mlp.map(Math.abs)), bw = (w - pl - pr) / L;
+    const s = SVG("svg", { viewBox: `0 0 ${w} ${h + 16}`, width: "100%", role: "img", "aria-label": "logit added per layer" });
+    s.append(SVG("line", { x1: pl, x2: w - pr, y1: mid, y2: mid, stroke: "var(--ink)" }));
+    f.attn.forEach((v, i) => { const m = f.mlp[i], ya = (mid - 6) * Math.abs(v) / mx, ym = (mid - 6) * Math.abs(m) / mx;
+      s.append(SVG("rect", { x: pl + i * bw + 1, y: v >= 0 ? mid - ya : mid, width: bw / 2 - 1, height: ya, fill: "var(--blue)" }));
+      s.append(SVG("rect", { x: pl + i * bw + bw / 2, y: m >= 0 ? mid - ym : mid, width: bw / 2 - 1, height: ym, fill: "var(--amber)" })); });
+    for (let i = 0; i < L; i += Math.max(1, Math.round(L / 6))) { const tx = SVG("text", { x: pl + i * bw + bw / 2, y: h + 12, "text-anchor": "middle", class: "tick" }); tx.textContent = i; s.append(tx); }
+    return [el("h3", {}, "Logit each layer adds to the answer ", kindBadge("exact")), s,
+      el("div", { class: "legend" }, el("span", {}, el("i", { style: "background:var(--blue)" }), "attention"), el("span", {}, el("i", { style: "background:var(--amber)" }), "MLP"), el("span", { text: "up = toward the answer" }))];
+  }
+  if (f.grid) {
+    const L = f.grid.length, T = f.tokens.length, w = 440, pl = 70, rh = 16, h = T * rh + 18, cw = (w - pl) / L;
+    const s = SVG("svg", { viewBox: `0 0 ${w} ${h}`, width: "100%", role: "img", "aria-label": "patching effect by layer and token" });
+    f.tokens.forEach((tk, j) => { const tx = SVG("text", { x: pl - 5, y: j * rh + 12, "text-anchor": "end", class: "tick", style: "font-family:JetBrains Mono,monospace" }); tx.textContent = JSON.stringify(tk).slice(1, -1).slice(0, 10); s.append(tx);
+      f.grid.forEach((row, l) => { const v = Math.max(0, Math.min(1, row[j] ?? 0)); s.append(SVG("rect", { x: pl + l * cw, y: j * rh, width: cw - .5, height: rh - 1, fill: `color-mix(in srgb,var(--blue) ${Math.round(v * 100)}%,var(--cell))` })); }); });
+    for (let l = 0; l < L; l += Math.max(1, Math.round(L / 6))) { const tx = SVG("text", { x: pl + l * cw + cw / 2, y: h - 3, "text-anchor": "middle", class: "tick" }); tx.textContent = l; s.append(tx); }
+    return [el("h3", {}, "Patch one position at one layer: share of the answer restored ", kindBadge("measured")), s, el("p", { class: "sm mut", text: "Rows: input tokens. Columns: layers. Dark = patching there restores the answer." })];
+  }
+  return [];
+}
+
+function mInsp() {
+  const st = MS[mdash.sel]; if (!st) return;
+  $("#m-insp").replaceChildren(el("p", { class: "mono sm mut", style: "margin:0 0 4px" }, el("b", { style: "color:var(--ink)", text: `${mSubj(st)} · ${st.study}` }), mTask(st) ? ` · ${mTask(st)}` : ""),
+    el("p", { class: "sm mut", style: "margin:0 0 6px", text: st.question }), ...mFigure(st), storyCard(st));
+}
+
+function mChart(box, study, val, o) {
+  const xs = MS.filter(s => s.study === study && val(s) !== null && val(s) !== undefined), models = [...new Set(xs.map(mSubj))], shown = new Set(shownM());
+  const w = 440, rh = 24, pl = 150, pr = 12, h = models.length * rh + 22;
+  const s = SVG("svg", { viewBox: `0 0 ${w} ${h}`, width: "100%", role: "img", "aria-label": o.label });
+  const X = v => pl + (w - pl - pr) * Math.max(0, Math.min(1, (v - o.lo) / (o.hi - o.lo)));
+  o.ticks.forEach(v => { s.append(SVG("line", { x1: X(v), x2: X(v), y1: 0, y2: h - 18, class: "ax" })); const tx = SVG("text", { x: X(v), y: h - 5, "text-anchor": "middle", class: "tick" }); tx.textContent = o.fmt(v); s.append(tx); });
+  models.forEach((m, i) => {
+    const cy = i * rh + rh / 2, tl = SVG("text", { x: 0, y: cy + 4, style: "font-family:JetBrains Mono,monospace;font-size:10.5px" }); tl.textContent = m; s.append(tl);
+    const ys = xs.filter(x => mSubj(x) === m), md = med(ys.map(val));
+    s.append(SVG("rect", { x: X(md) - 1.5, y: cy - 9, width: 3, height: 18, fill: "var(--ink)" }));
+    ys.forEach((x, k) => { const on = MS.indexOf(x) === mdash.sel, c = SVG("circle", { cx: X(val(x)), cy: cy + ((k % 3) - 1) * 4, r: on ? 6 : 4.5, fill: "var(--blue)", opacity: shown.has(x) ? .8 : .15, stroke: on ? "var(--ink)" : "none", "stroke-width": 2.5 });
+      const ti = SVG("title"); ti.textContent = x.headline; c.append(ti); c.addEventListener("click", () => mPick(MS.indexOf(x))); s.append(c); });
+  });
+  box.replaceChildren(s);
+}
+
+function mPick(i) { mdash.sel = i; history.replaceState(null, "", `#models-${i}`); renderModels(); if (innerWidth < 1080) $("#m-insp").scrollIntoView({ behavior: "smooth", block: "start" }); }
+function renderModels() {
+  mTiles(); mStat(); mTable(); mInsp();
+  mChart($("#m-ch1"), "logit_lens", s => ev(s, "E2"), { lo: 0, hi: 1, ticks: [0, .25, .5, .75, 1], fmt: pct, label: "readable depth by model" });
+  mChart($("#m-ch2"), "attribution_check", s => { const x = signOf(s); return x ? x[0] / x[1] : null; }, { lo: 0, hi: 1, ticks: [0, .25, .5, .75, 1], fmt: pct, label: "sign agreement by model" });
+}
+function modelsView(i) {
+  if (!ST) return;
+  if (!MS.length) {
+    MSTUD = ST.studies.filter(s => s.level === "model"); const names = new Set(MSTUD.map(s => s.name));
+    MS = ST.stories.filter(s => names.has(s.study));
+    $("#m-model").replaceChildren(el("option", { value: "", text: "All models" }), ...[...new Set(MS.filter(s => s.study !== "newest_models").map(mSubj))].sort().map(m => el("option", { value: m, text: m })));
+    $("#m-model").onchange = e => { mdash.model = e.target.value; renderModels(); };
+  }
+  if (i !== undefined && MS[i]) mdash.sel = i;
+  renderModels();
+}
+
+// ------------------------------------------------------------------ routing (#dash[-<id>-<i>], #runs, #run-<id>-<step>, #compare-<session>, #geometry, #ask)
 function go(h) { if (location.hash.slice(1) !== h) location.hash = h; else show(); }
 function show() {
-  const h = location.hash.slice(1) || "runs";
-  let v = h.split("-")[0];
+  const h = location.hash.slice(1) || "dash";
+  let v = h.split("-")[0], did, di;
+  if (v === "story") v = "dash";
+  if (v === "dash") { const p = h.split("-"); did = p[1]; di = +p[2] || 0; }
+  if (v === "models" && h.includes("-")) di = +h.split("-")[1];
   if (v === "run") { const [, id, st] = h.split("-"); sel.run = id; sel.step = +st || 0; v = "runs"; }
   if (v === "compare" && h.length > 8) sel.session = h.slice(8);
-  ["runs", "compare", "geometry", "ask"].forEach(x => { $("#v-" + x).hidden = x !== v; });
+  if (!["dash", "models", "runs", "compare", "geometry", "ask"].includes(v)) v = "dash";
+  ["dash", "models", "runs", "compare", "geometry", "ask"].forEach(x => { $("#v-" + x).hidden = x !== v; });
+  if (v !== "dash") pause();
   document.querySelectorAll("#tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.v === v ? "page" : "false"));
-  if (v === "runs") runView(); else if (v === "compare") compareView(); else if (v === "geometry") geometryView(); else askView();
+  if (v === "dash") dashView(did, di); else if (v === "models") modelsView(di); else if (v === "runs") runView(); else if (v === "compare") compareView(); else if (v === "geometry") geometryView(); else askView();
 }
 document.addEventListener("keydown", e => {
   if ($("#v-runs").hidden || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
@@ -446,6 +943,8 @@ document.addEventListener("keydown", e => {
 $("#prev").onclick = () => go(`run-${sel.run}-${sel.step - 1}`);
 $("#next").onclick = () => go(`run-${sel.run}-${sel.step + 1}`);
 $("#f-model").onchange = runList; $("#f-out").onchange = runList;
+$("#h-play").onclick = () => hero.timer ? pause() : play();
+$("#h-layer").oninput = e => { pause(); hero.layer = +e.target.value - 1; drawLayer(); };
 $("#qform").addEventListener("submit", e => { e.preventDefault(); const q = $("#q").value.trim(); if (q) answer(q); });
 $("#s-level").onchange = gallery;
 window.addEventListener("hashchange", show);
@@ -457,7 +956,7 @@ window.addEventListener("hashchange", show);
   const order = { "Qwen/Qwen2.5-0.5B-Instruct": 0 }; TR.sort((a, b) => decisions(a)[0].inside.layers - decisions(b)[0].inside.layers || a.session.localeCompare(b.session));
   $("#f-model").replaceChildren(el("option", { value: "", text: "All models" }), ...[...new Set(TR.map(t => t.model))].map(m => el("option", { value: m, text: short(m) })));
   sel.run = (TR.find(t => outcome(t) === "plan") || TR[0] || {}).id;
-  if (TR.length) header();
+  if (TR.length) { buildAll(); buildFindings(); $("#d-model").replaceChildren(el("option", { value: "", text: "All models" }), ...[...new Set(TR.map(t => t.model))].map(m => el("option", { value: m, text: short(m) }))); $("#d-model").onchange = e => { dash.model = e.target.value; renderDash(); }; }
   show();
 })();
 </script>

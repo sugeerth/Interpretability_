@@ -9,7 +9,8 @@ The inside is what only an open model allows, attached to each ``chat`` span und
 
     p_call        probability of starting a tool call rather than replying, after every layer       (read)
     shares        each tool's share among the tools' first tokens, after every layer               (read)
-    lead_layer    the layer from which the chosen tool leads for good                              (read)
+    lead_layer    index i of the first reading from which the chosen tool leads for good; reading i is
+                  taken after layer i+1, so the last index is the model's real output                (read)
     margin        chosen tool minus best other, in logits, at the output                            (exact)
     why           each sentence / earlier result removed in turn: change in the margin             (measured)
     arguments     for each argument value, the same, plus the layer it becomes readable             (measured)
