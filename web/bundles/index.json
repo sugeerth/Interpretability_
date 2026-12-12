@@ -1,0 +1,334 @@
+[
+ {
+  "id": "gemma-capital",
+  "title": "Gemma 3 1B \u00b7 Eiffel Tower \u2192 Paris",
+  "kind": "sweep",
+  "model": "unsloth/gemma-3-1b-pt",
+  "analyst": true
+ },
+ {
+  "id": "gemma-ioi",
+  "title": "Gemma 3 1B \u00b7 indirect object: who gets the drink?",
+  "kind": "sweep",
+  "model": "unsloth/gemma-3-1b-pt",
+  "analyst": true
+ },
+ {
+  "id": "gemma-antonym",
+  "title": "Gemma 3 1B \u00b7 opposites: hot \u2192 cold",
+  "kind": "sweep",
+  "model": "unsloth/gemma-3-1b-pt",
+  "analyst": true
+ },
+ {
+  "id": "ioi",
+  "title": "Indirect object: who gets the drink?",
+  "kind": "sweep",
+  "model": "gpt2",
+  "analyst": true
+ },
+ {
+  "id": "capital",
+  "title": "Factual recall: Eiffel Tower \u2192 Paris",
+  "kind": "sweep",
+  "model": "gpt2",
+  "analyst": true
+ },
+ {
+  "id": "greater",
+  "title": "Greater-than: the war lasted from 1732 to 17 (token-set metric)",
+  "kind": "sweep",
+  "model": "gpt2",
+  "analyst": true
+ },
+ {
+  "id": "ioi-pythia",
+  "title": "Same task on Pythia-70m (second model)",
+  "kind": "sweep",
+  "model": "EleutherAI/pythia-70m-deduped",
+  "analyst": true
+ },
+ {
+  "id": "ioi-qwen",
+  "title": "Same task on Qwen2.5-0.5B (no SAE needed)",
+  "kind": "sweep",
+  "model": "Qwen/Qwen2.5-0.5B",
+  "analyst": true
+ },
+ {
+  "id": "qwen3-ioi",
+  "title": "Qwen3 0.6B \u00b7 indirect object",
+  "kind": "sweep",
+  "model": "Qwen/Qwen3-0.6B-Base",
+  "analyst": true
+ },
+ {
+  "id": "llama32-ioi",
+  "title": "Llama 3.2 1B \u00b7 indirect object",
+  "kind": "sweep",
+  "model": "unsloth/Llama-3.2-1B",
+  "analyst": true
+ },
+ {
+  "id": "granite-moe-capital",
+  "title": "Granite 3.0 MoE (1B, 32 experts) \u00b7 Eiffel Tower \u2192 Paris",
+  "kind": "sweep",
+  "model": "ibm-granite/granite-3.0-1b-a400m-base",
+  "analyst": true
+ },
+ {
+  "id": "granite-moe-ioi",
+  "title": "Granite 3.0 MoE (1B, 32 experts) \u00b7 indirect object",
+  "kind": "sweep",
+  "model": "ibm-granite/granite-3.0-1b-a400m-base",
+  "council": true,
+  "analyst": true
+ },
+ {
+  "id": "m-qwen35-08b-base",
+  "title": "Qwen3.5-0.8B-Base \u00b7 indirect object",
+  "kind": "sweep",
+  "model": "Qwen/Qwen3.5-0.8B-Base",
+  "analyst": true
+ },
+ {
+  "id": "m-smollm2-135m",
+  "title": "SmolLM2-135M \u00b7 indirect object",
+  "kind": "sweep",
+  "model": "HuggingFaceTB/SmolLM2-135M",
+  "analyst": true
+ },
+ {
+  "id": "m-gemma-3-270m",
+  "title": "gemma-3-270m \u00b7 indirect object",
+  "kind": "sweep",
+  "model": "unsloth/gemma-3-270m",
+  "analyst": true
+ },
+ {
+  "id": "m-lfm3-17b-base",
+  "title": "LFM3 1.7B (Oct 2026, hybrid) \u00b7 indirect object",
+  "kind": "sweep",
+  "model": "LiquidAI/LFM3-1.7B-Base",
+  "analyst": true
+ },
+ {
+  "id": "atlas",
+  "title": "Head roles",
+  "kind": "atlas"
+ },
+ {
+  "id": "corpus",
+  "title": "Corpus sweep: indirect object, 24 prompts",
+  "kind": "corpus"
+ },
+ {
+  "id": "corpus-greater",
+  "title": "Corpus sweep: greater-than, 24 prompts",
+  "kind": "corpus"
+ },
+ {
+  "id": "concept",
+  "title": "Concept direction: sentiment",
+  "kind": "concept"
+ },
+ {
+  "id": "training",
+  "title": "Training phases: teaching GPT-2 a false fact",
+  "kind": "training"
+ },
+ {
+  "id": "models",
+  "title": "Model support",
+  "kind": "models"
+ },
+ {
+  "id": "toolmap",
+  "title": "Tool calls as equations, across models",
+  "kind": "toolmap"
+ },
+ {
+  "id": "health",
+  "title": "Health probe",
+  "kind": "health"
+ },
+ {
+  "id": "layouts",
+  "title": "Large models: layout checks",
+  "kind": "layouts"
+ },
+ {
+  "id": "bench",
+  "title": "Benchmarks",
+  "kind": "bench"
+ },
+ {
+  "id": "reader",
+  "title": "Activation reader",
+  "kind": "reader"
+ },
+ {
+  "id": "fleet",
+  "title": "Fleet: all probed models",
+  "kind": "fleet"
+ },
+ {
+  "id": "tuning",
+  "title": "LoRA and RL on a mixture-of-experts agent",
+  "kind": "tuning"
+ },
+ {
+  "id": "study",
+  "title": "Study: what the answer-writing heads do",
+  "kind": "study"
+ },
+ {
+  "id": "moe_deep",
+  "title": "Mixture of experts: routing, attribution and fine-tuning",
+  "kind": "moe_deep"
+ },
+ {
+  "id": "newest_census",
+  "title": "Newest models: configuration census",
+  "kind": "newest_census"
+ },
+ {
+  "id": "newest_looped",
+  "title": "Newest: LFM3-1.7B-Looped, what the second pass does",
+  "kind": "newest_looped"
+ },
+ {
+  "id": "newest_olmicro",
+  "title": "Newest: Olmicro memory spans from the weights",
+  "kind": "newest_olmicro"
+ },
+ {
+  "id": "newest_gpu_attribution",
+  "title": "Newest: Qwen3.5-2B two-step questions, features switched off",
+  "kind": "newest_gpu_attribution"
+ },
+ {
+  "id": "newest_gpu_qwenscope",
+  "title": "Newest: Qwen3.5-9B base vs post-trained through Qwen-Scope",
+  "kind": "newest_gpu_qwenscope"
+ },
+ {
+  "id": "newest_big_routers",
+  "title": "Newest: routers of the biggest mixtures of experts, from the weights",
+  "kind": "newest_big_routers"
+ },
+ {
+  "id": "newest_gpu_graphs",
+  "title": "Newest: Qwen3.5-2B attribution graphs (statetrace)",
+  "kind": "newest_gpu_graphs"
+ },
+ {
+  "id": "newest_gpu_big27",
+  "title": "Newest: Qwen3.5-27B two-step questions, 4-bit on two GPUs",
+  "kind": "newest_gpu_big27"
+ },
+ {
+  "id": "newest_gpu_drtulu",
+  "title": "Newest: DR-Tulu2-4B against Qwen3.5-4B",
+  "kind": "newest_gpu_drtulu"
+ },
+ {
+  "id": "agent_ab",
+  "kind": "agent_ab",
+  "title": "Right call vs wrong call: where two agent runs part",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct"
+ },
+ {
+  "id": "newest_gpu_multimodal",
+  "kind": "newest_gpu_multimodal",
+  "title": "Newest: Qwen3.5 0.8B/2B/4B with pictures, when the image reaches the words"
+ },
+ {
+  "id": "rag_trace",
+  "kind": "rag_trace",
+  "title": "Retrieval trace: which passage the model used",
+  "model": "Qwen/Qwen2.5-1.5B-Instruct"
+ },
+ {
+  "id": "agent-trace",
+  "title": "Agent trace: tool calls and permissions",
+  "kind": "agent_trace"
+ },
+ {
+  "id": "depth_atlas",
+  "kind": "depth_atlas",
+  "title": "Depth atlas: when the last word takes over, across models"
+ },
+ {
+  "id": "agent_map",
+  "kind": "agent_map",
+  "title": "Agent map: multi-step tool calling, layer by layer"
+ },
+ {
+  "id": "scale_bench",
+  "kind": "scale_bench",
+  "title": "Prism at scale: one map, many workers"
+ },
+ {
+  "id": "agent_map_big",
+  "kind": "agent_map_big",
+  "title": "Agent map on bigger models (GPU)"
+ },
+ {
+  "id": "journey",
+  "kind": "journey",
+  "title": "Journey: from raw weights to a prediction, an agent and RL",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct"
+ },
+ {
+  "id": "heads_ica",
+  "kind": "heads_ica",
+  "title": "Head finder and ICA lens (after HeadVis and ICA Lens)"
+ },
+ {
+  "id": "raw_big",
+  "kind": "raw_big",
+  "title": "Raw weights of 7B to 72B models over HTTP range requests"
+ },
+ {
+  "id": "newest_dec04",
+  "kind": "newest_dec04",
+  "title": "Newest: Qwen4-35B-A3B n-gram memory and hyper-connections; UBTree drafter"
+ },
+ {
+  "id": "own_work",
+  "kind": "own_work",
+  "title": "Your other transformer work, placed on the journey's route"
+ },
+ {
+  "id": "newest_flung",
+  "kind": "newest_flung",
+  "title": "Newest: flung-8b language flow model, denoising-time gates read from weights"
+ },
+ {
+  "id": "newer_methods",
+  "title": "Newer methods graded: AtP* and patchscopes",
+  "kind": "newer"
+ },
+ {
+  "id": "tuned_lens",
+  "title": "Tuned lens against the logit lens, graded by patching",
+  "kind": "tuned_lens"
+ },
+ {
+  "id": "newest_nanbeige",
+  "title": "Nanbeige4.3-3B: a looped model run 1, 2 and 3 times",
+  "kind": "newest_nanbeige"
+ },
+ {
+  "id": "newest_nex_n3",
+  "title": "Nex-N3-266B: attention sinks by compression",
+  "kind": "newest_nex_n3"
+ },
+ {
+  "id": "geometry_tools",
+  "title": "Geometry of the tool decision \u00b7 Qwen2.5-0.5B-Instruct, Qwen3-0.6B",
+  "kind": "geometry",
+  "model": "Qwen/Qwen2.5-0.5B-Instruct"
+ }
+]

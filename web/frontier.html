@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Prism Frontier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a lab notebook for a 120B model taken apart on a laptop-class machine; every number from a stored run
+   IDEA a bench test: the model is the device under test, Prism the instrument, the blackboard the lab log
+   PICTURE the depth strip: every layer's attention and feed-forward share of the answer, with each switch-off drawn on it
+   COLOUR white ground, ink #101418, blue for what was credited, ink for what was measured, red for refuted, a yellow key slab
+   TYPE Manrope 800 display, Manrope text, JetBrains Mono for parts and numbers
+   LAYOUT laptop: title row with key figures, the strip full width, then tests beside the board; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1317);--ink:light-dark(#101418,#e8ecf1);--mut:light-dark(#5b6573,#9aa4b2);--line:light-dark(#e3e7ec,#262d36);--cell:light-dark(#f3f5f8,#171d24);--blue:light-dark(#1f4fd1,#6d93ff);--blue2:light-dark(#b9c9f5,#2e3f6e);--red:light-dark(#d6452f,#ff7a63);--yel:#ffd84a;--yelink:#101418;--green:light-dark(#178a5b,#4cc995);--grey:light-dark(#9aa4b2,#5b6573)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:800}
+h2{font-size:clamp(23px,2.5vw,30px);line-height:1.1;letter-spacing:-.015em;margin:0 0 10px;font-weight:800}
+h3{font-size:17px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:70ch}
+.mut{color:var(--mut)}
+.mono,code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13.5px}
+a{color:var(--blue)}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:end}
+@media (max-width:860px){.top{grid-template-columns:1fr}}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi{border-top:2px solid var(--ink);padding-top:8px}
+.kpi b{display:block;font-size:clamp(22px,2.6vw,30px);font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.kpi span{font-size:13px;color:var(--mut)}
+.kpi.key b{background:var(--yel);color:var(--yelink);display:inline-block;padding:0 6px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 6px}
+.tabs button{font:600 14px Manrope,sans-serif;border:1px solid var(--line);background:var(--cell);color:var(--ink);border-radius:999px;padding:7px 14px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.panel{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.scroll{overflow-x:auto}
+svg text{font-family:Manrope,sans-serif;fill:var(--ink)}
+svg .m{font-family:"JetBrains Mono",monospace}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin:8px 0 0}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px}
+@media (max-width:900px){.two{grid-template-columns:1fr}}
+.test{display:grid;grid-template-columns:minmax(110px,190px) minmax(0,1fr) 96px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.test .n{font-family:"JetBrains Mono",monospace;font-size:13px;overflow-wrap:anywhere}
+.v{font-size:12.5px;font-weight:700;border-radius:999px;padding:2px 8px;text-align:center;white-space:nowrap}
+.v.confirmed{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.v.weaker{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}
+.v.refuted{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
+.v.control{background:var(--cell);color:var(--mut)}
+.board{position:relative;padding-left:18px;border-left:2px solid var(--line)}
+.node{position:relative;margin:0 0 10px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:14px}
+.node:before{content:"";position:absolute;left:-25px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--bg);border:2px solid var(--grey)}
+.node.fact:before{background:var(--ink);border-color:var(--ink)}
+.node.intent{border-style:dashed}
+.node .who{font-size:12px;color:var(--mut);font-family:"JetBrains Mono",monospace}
+.node.goal{background:var(--yel);color:var(--yelink);border-color:var(--yel)}
+.node.goal .who{color:#3b3f45}
+details summary{cursor:pointer;font-weight:600}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;counter-reset:s}
+@media (max-width:860px){.steps{grid-template-columns:1fr 1fr}}
+.step{background:var(--cell);border-radius:10px;padding:12px;font-size:14px}
+.step b{display:block;font-size:15px;margin-bottom:4px}
+.step em{font-style:normal;font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--blue)}
+footer{font-size:13px;color:var(--mut)}
+.note{font-size:14px;color:var(--mut)}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <p class="mono mut" style="margin:0 0 6px">Prism · frontier investigator</p>
+      <h1 id="title">A 120-billion-parameter model, run on four CPUs and taken apart</h1>
+      <p id="lede" class="mut"></p>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+  <div class="tabs" id="tabs" role="group" aria-label="Investigation"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2 id="striph">Where the answer is written, layer by layer</h2>
+  <p class="mut" id="stripp"></p>
+  <div class="panel scroll"><svg id="strip" role="img" aria-label="Credited share of each layer's attention and feed-forward, with switch-off results"></svg></div>
+  <div class="legend"><span><i style="background:var(--blue2)"></i>credited share (exact split, not a cause)</span><span><i style="background:var(--ink);border-radius:50%"></i>measured change when switched off</span><span><i style="background:var(--red);border-radius:50%"></i>refuted</span><span><i style="background:var(--yel)"></i>layers from which the answer leads (logit lens)</span></div>
+</div></section>
+
+<section class="band" style="padding-top:0" id="tracesec" hidden><div class="wrap">
+  <h2 id="traceh">Where the city travels</h2>
+  <p class="mut" id="tracep"></p>
+  <div class="panel scroll"><svg id="trace" role="img" aria-label="Causal tracing: share of the answer flipped by patching each position at each layer"></svg></div>
+  <div class="legend" id="tracelegend"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap two">
+  <div>
+    <h2 id="testsh">Every credit, tested by switching the part off</h2>
+    <p class="mut">Each row: the change in the logit gap the exact split credits to the part (blue ring), the change if only the final norm reacts (grey), and the change measured when the model re-runs without it (ink). Switch-offs act at the answer position.</p>
+    <div id="tests"></div>
+    <p class="note" id="testsnote"></p>
+  </div>
+  <div>
+    <h2>The lab log</h2>
+    <p class="mut" id="boardp"></p>
+    <div class="board" id="board"></div>
+  </div>
+</div></section>
+
+<section class="band" style="background:var(--cell)"><div class="wrap">
+  <h2>How a model larger than the machine runs here</h2>
+  <div class="steps" id="steps"></div>
+  <p class="note" style="margin-top:12px">The model is built from its configuration with the library's own classes on an empty device (<code>trust_remote_code=False</code>: no code from the repository runs). Tests check that streamed runs give the same logits as the library's in-memory forward on Qwen3-MoE (both checkpoint layouts), gpt-oss and dense Qwen3 models, that the split adds up, and that each switch-off equals the removal computed by hand (<code>tests/test_stream.py</code>, <code>tests/test_frontier_agent.py</code>).</p>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2>What this does and does not show</h2>
+    <p><b>Measured by intervention:</b> each switch-off's change in the logit gap. <b>Measured identity:</b> the split adds up to the gap. <b>Measured readout:</b> the logit lens. <b>Credited:</b> each part's share under the split, holding the final norm's scale fixed. A credit is a hypothesis until its switch-off.</p>
+    <p>Switch-offs act at the last position only, so they cannot see work done at earlier tokens (where the subject is read). An expert is switched off by setting its routing weight to zero; the other experts keep their weights, with no re-routing. The run uses bfloat16, as the model is served, so the split holds to rounding (a few thousandths of a logit), not exactly.</p>
+  </div>
+  <div>
+    <h2>Run it</h2>
+    <pre class="panel mono scroll" style="margin:0;white-space:pre">prism frontier openai/gpt-oss-120b "The capital of France is" \
+    --target " Paris" --contrast " Lyon" -o run.json
+
+# on a Cairn blackboard, Claude Code workers proposing the tests
+cairn serve &amp;
+prism cairn-config -o dispatch.yaml &amp;&amp; cairn dispatch --config dispatch.yaml &amp;
+prism frontier openai/gpt-oss-120b "..." --cairn http://127.0.0.1:8000 --reasoner cairn</pre>
+    <p class="note" style="margin-top:10px">Also an MCP tool, <code>prism_frontier</code>. Cairn: <a href="https://github.com/oritera/Cairn">github.com/oritera/Cairn</a> (AGPL-3.0, installed separately).</p>
+  </div>
+</div></section>
+<footer class="band" style="padding-top:0"><div class="wrap" id="foot"></div></footer>
+
+<script>
+{
+const D = window.PRISM_DATA || {};
+const RUNS = ["frontier_gptoss120b_trace", "frontier_gptoss20b_trace", "frontier_qwen3_30b_trace", "frontier_gptoss120b_paris", "frontier_gptoss120b_cairn", "frontier_gptoss20b_cairn"];
+const names = [];
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const q = s => JSON.stringify(s);
+const f2 = x => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2);
+const vclass = v => v === "weaker than predicted" ? "weaker" : v;
+let runs = [], cur = 0;
+
+async function load() {
+  for (const n of RUNS) {
+    let r = D[n];
+    if (!r) { try { const x = await fetch(`bundles/${n}.json`); if (x.ok) r = await x.json(); } catch (e) {} }
+    if (r) { runs.push(r); names.push(n); }
+  }
+  if (!runs.length) { $("#lede").textContent = "No stored run found."; return; }
+  const tabs = $("#tabs");
+  runs.forEach((r, i) => {
+    const b = document.createElement("button");
+    b.textContent = `${r.model.split("/").pop()} · ${r.baseline.target.trim()} vs ${r.baseline.contrast.trim()}` + (r.traces && r.traces.length ? " · traced" : "") + (r.harness ? " · Claude on Cairn" : "");
+    b.onclick = () => { cur = i; draw(); };
+    tabs.appendChild(b);
+  });
+  if (runs.length < 2) tabs.hidden = true;
+  draw();
+  new ResizeObserver(() => { drawStrip(runs[cur]); drawTrace(runs[cur]); }).observe($("#strip").parentElement);
+}
+
+function counts(r) {
+  const c = {confirmed: 0, "weaker than predicted": 0, refuted: 0, control: 0};
+  r.tests.forEach(t => { c[t.verdict] = (c[t.verdict] || 0) + 1; if (t.near_zero_credit) c.control++; });
+  return c;
+}
+
+function draw() {
+  const r = runs[cur], b = r.baseline, c = counts(r);
+  [...$("#tabs").children].forEach((x, i) => x.setAttribute("aria-pressed", i === cur));
+  const params = (r.card.match(/([\d.]+)B parameters/) || [])[1];
+  const total = (r.card.match(/\((\d+) GB\)/) || [])[1];
+  $("#title").textContent = `${r.model.split("/").pop()}, run on four CPUs: ${c.confirmed} of ${r.tests.length} credits hold up when switched off`;
+  $("#lede").textContent = `Prompt ${q(b.prompt)}. The model's next token is ${q(b.top[0].token)} (p ${b.top[0].p.toFixed(2)}); the question is what puts ${q(b.target)} ahead of ${q(b.contrast)}, a logit gap of ${b.gap.toFixed(2)}. ${r.summary}`;
+  $("#kpis").innerHTML = [
+    [params ? params + "B" : "—", "parameters (read from checkpoint headers)"],
+    [r.fetched_gb.toFixed(1) + " GB", `fetched of ${total || "?"} GB, in ${Math.round(r.seconds / 60)} min`],
+    [b.split_error.toExponential(1), "split error, logits (measured identity)"],
+    [c.confirmed + " / " + r.tests.length, "credits confirmed by switch-off", "key"],
+    [c["weaker than predicted"] + c.refuted, "weaker than credited, or refuted"],
+    [b.readable_from == null ? "—" : "layer " + b.readable_from, "answer leads from (logit lens)"]
+  ].map(([v, l, k]) => `<div class="kpi ${k || ""}"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join("");
+  $("#stripp").textContent = `Bars: each layer's credited share of the ${b.gap.toFixed(2)} gap (attention above, feed-forward below the line). Dots: the change measured when that part alone was switched off, drawn as the share it removed. ${b.readable_from != null ? `The answer outranks every other token from layer ${b.readable_from} on.` : ""}`;
+  drawStrip(r); drawTrace(r); drawTests(r); drawBoard(r); drawSteps(r);
+  $("#foot").innerHTML = `Stored run: <code>web/bundles/${esc(names[cur])}.json</code> · recorded ${esc(r.recorded || "")} · ${esc(r.card)}`;
+}
+
+function drawStrip(r) {
+  const svg = $("#strip"), W = Math.max(640, svg.parentElement.clientWidth - 34), b = r.baseline;
+  const L = b.lens.length, padL = 92, padR = 12, H = 350, mid = 118, lensTop = 252, lensH = 56;
+  const x = l => padL + (l + 0.5) * (W - padL - padR) / L, bw = Math.max(3, (W - padL - padR) / L - 3);
+  const parts = b.credits, get = k => parts[k] || 0;
+  let mx = 0.01;
+  for (let l = 0; l < L; l++) mx = Math.max(mx, Math.abs(get("attn " + l)), Math.abs(get("mlp " + l)));
+  r.tests.filter(t => t.parts.length === 1 && !t.parts[0].startsWith("expert")).forEach(t => mx = Math.max(mx, Math.abs(t.measured)));
+  const y = v => v * 96 / mx;
+  let s = `<rect x="${x(b.readable_from ?? L) - (W - padL - padR) / L / 2}" y="6" width="${b.readable_from == null ? 0 : (L - b.readable_from) * (W - padL - padR) / L}" height="${H - 12}" fill="var(--yel)" opacity=".28"/>`;
+  s += `<line x1="${padL}" x2="${W - padR}" y1="${mid}" y2="${mid}" stroke="var(--ink)" stroke-width="1"/>`;
+  s += `<text x="0" y="${mid - 60}" font-size="13" font-weight="700">attention</text><text x="0" y="${mid + 68}" font-size="13" font-weight="700">feed-forward</text>`;
+  for (let l = 0; l < L; l++) {
+    const a = get("attn " + l), m = get("mlp " + l);
+    const ha = Math.abs(y(a)), hm = Math.abs(y(m));
+    s += `<rect x="${x(l) - bw / 2}" y="${a >= 0 ? mid - ha : mid}" width="${bw}" height="${ha}" fill="var(--blue2)"><title>attn ${l}: credited ${f2(a)}</title></rect>`;
+    s += `<rect x="${x(l) - bw / 2}" y="${m >= 0 ? mid : mid - hm}" width="${bw}" height="${hm}" fill="var(--blue2)"><title>mlp ${l}: credited ${f2(m)}</title></rect>`;
+    if (l % 5 === 0 || l === L - 1) s += `<text class="m" x="${x(l)}" y="${H - 4}" font-size="11" text-anchor="middle" fill="var(--mut)">${l}</text>`;
+  }
+  // attention bars point up for a positive credit, feed-forward bars point down for a positive credit
+  for (const t of r.tests) {
+    if (t.parts.length !== 1 || t.parts[0].startsWith("expert")) continue;
+    const [kind, l] = t.parts[0].split(" "), up = kind === "attn", v = -t.measured;
+    const cy = up ? mid - y(v) : mid + y(v), col = t.verdict === "refuted" ? "var(--red)" : "var(--ink)";
+    s += `<circle cx="${x(+l)}" cy="${cy}" r="6" fill="${col}" stroke="var(--bg)" stroke-width="2"><title>${t.parts[0]} switched off: measured ${f2(t.measured)}, credited ${f2(t.predicted)} — ${t.verdict}</title></circle>`;
+    const right = x(+l) > W - 90;
+    s += `<text class="m" x="${x(+l) + (right ? -9 : 9)}" y="${cy + 4}" font-size="11.5" font-weight="600" text-anchor="${right ? "end" : "start"}">${t.parts[0]}</text>`;
+  }
+  // logit lens: the gap read off after each layer
+  const lens = b.lens.map(d => d.gap), lm = Math.max(...lens.map(Math.abs), 1e-6);
+  const ly = v => lensTop + lensH / 2 - v / lm * lensH / 2;
+  s += `<text x="0" y="${lensTop + 6}" font-size="13" font-weight="700">logit lens</text><text x="0" y="${lensTop + 22}" font-size="12" fill="var(--mut)">gap after layer</text>`;
+  s += `<line x1="${padL}" x2="${W - padR}" y1="${ly(0)}" y2="${ly(0)}" stroke="var(--line)"/>`;
+  s += `<path d="${lens.map((v, l) => (l ? "L" : "M") + x(l).toFixed(1) + " " + ly(v).toFixed(1)).join(" ")}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  s += `<text class="m" x="${W - padR}" y="${ly(lens[L - 1]) - 6}" font-size="11.5" text-anchor="end">${lens[L - 1].toFixed(2)}</text>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width", W); svg.setAttribute("height", H);
+  svg.innerHTML = s;
+}
+
+function drawTrace(r) {
+  const t = (r.traces || []).find(t => t.grid);
+  $("#tracesec").hidden = !t;
+  if (!t) return;
+  const svg = $("#trace"), W = Math.max(640, svg.parentElement.clientWidth - 34), padL = 150, padR = 12, rowH = 34, top = 24;
+  const n = t.layers.length, cw = (W - padL - padR) / n, H = top + t.grid.length * rowH + 30;
+  const col = v => { const x = Math.max(0, Math.min(1, v)); return `color-mix(in srgb, var(--blue) ${Math.round(x * 100)}%, var(--cell))`; };
+  let s = "";
+  t.layers.forEach((L, j) => { if (j % 2 === 0 || j === n - 1) s += `<text class="m" x="${padL + (j + .5) * cw}" y="${top - 8}" font-size="11" text-anchor="middle" fill="var(--mut)">${L}</text>`; });
+  t.grid.forEach((g, i) => {
+    const y = top + i * rowH;
+    s += `<text x="${padL - 10}" y="${y + rowH / 2 + 5}" font-size="13.5" text-anchor="end"><tspan font-weight="700">${esc(JSON.stringify(g.token))}</tspan>${g.donor_token !== g.token ? `<tspan fill="var(--mut)"> ← ${esc(JSON.stringify(g.donor_token))}</tspan>` : ""}</text>`;
+    g.restored.forEach((v, j) => {
+      s += `<rect x="${padL + j * cw + 1}" y="${y + 2}" width="${cw - 2}" height="${rowH - 4}" rx="3" fill="${col(v)}"><title>${esc(g.token)} entering layer ${t.layers[j]}: ${(v * 100).toFixed(0)}% of the way to ${esc(t.donor_answer)}</title></rect>`;
+      if (cw > 30) s += `<text class="m" x="${padL + (j + .5) * cw}" y="${y + rowH / 2 + 4}" font-size="10.5" text-anchor="middle" fill="${v > .55 ? "var(--bg)" : "var(--mut)"}">${Math.round(v * 100)}</text>`;
+    });
+  });
+  const mark = (L, label, row) => { const j = t.layers.indexOf(L); if (j < 0) return ""; const x = padL + (j + (row === 0 ? 1 : 0)) * cw; return `<line x1="${x}" x2="${x}" y1="${top + row * rowH - 2}" y2="${top + (row + 1) * rowH + 2}" stroke="var(--red)" stroke-width="2.5"/><text x="${x + 4}" y="${H - 8}" font-size="12" fill="var(--red)" font-weight="700">${esc(label)}</text>`; };
+  if (t.leaves_after != null) s += mark(t.leaves_after, "", 0);
+  if (t.arrives_by != null) s += mark(t.arrives_by, "", t.grid.length - 1);
+  s += `<text x="${padL}" y="${H - 8}" font-size="12" fill="var(--mut)">layer the patch enters →</text>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width", W); svg.setAttribute("height", H); svg.innerHTML = s;
+  $("#traceh").textContent = `Where ${JSON.stringify(t.grid[0].token)} travels on its way to ${JSON.stringify(t.answer)}`;
+  $("#tracep").textContent = `Each cell: the residual stream entering that layer at that position is replaced with the one from ${JSON.stringify(t.donor)}, and the last position's gap between ${JSON.stringify(t.answer)} and the donor's answer ${JSON.stringify(t.donor_answer)} is measured (${t.metric_clean.toFixed(2)} here, ${t.metric_donor.toFixed(2)} in the donor); 100 = flipped all the way. ` +
+    `${t.leaves_after != null ? `Patching the city stops working after layer ${t.leaves_after}` : "Patching the city works at every depth"}; ${t.arrives_by != null ? `patching the last position works from layer ${t.arrives_by} on` : "patching the last position never flips half"}. ${t.runs} patched runs, ${Math.round(t.seconds / 60)} min. Earlier positions are identical in both prompts and are not shown.`;
+  $("#tracelegend").innerHTML = `<span><i style="background:var(--cell)"></i>0% flipped</span><span><i style="background:var(--blue)"></i>100% flipped to ${esc(t.donor_answer)}</span><span><i style="background:var(--red)"></i>red rules: where the city stops carrying it, and where the last position starts</span>`;
+}
+
+function drawTests(r) {
+  const ts = r.tests;
+  const mx = Math.max(...ts.flatMap(t => [Math.abs(t.measured), Math.abs(t.predicted), Math.abs(t.live_norm_only ?? 0)]), 0.1);
+  const W = 260, pad = 8, X = v => pad + (v + mx) / (2 * mx) * (W - 2 * pad);
+  $("#tests").innerHTML = ts.map(t => {
+    const n = t.live_norm_only;
+    return `<div class="test"><div class="n">${esc(t.parts.join(" + "))}<div class="mut" style="font-family:Manrope;font-size:12px">${t.by && t.by.startsWith("prism") ? "" : "proposed by " + esc(t.by || "")}</div></div>
+      <svg viewBox="0 0 ${W} 34" width="100%" height="34" preserveAspectRatio="none" aria-label="credited ${f2(t.predicted)}, measured ${f2(t.measured)}">
+        <line x1="${X(0)}" x2="${X(0)}" y1="2" y2="32" stroke="var(--line)"/>
+        <line x1="${X(t.predicted)}" x2="${X(t.measured)}" y1="17" y2="17" stroke="var(--grey)" stroke-width="2"/>
+        ${n == null ? "" : `<rect x="${X(n) - 1.5}" y="9" width="3" height="16" fill="var(--grey)"><title>final norm only: ${f2(n)}</title></rect>`}
+        <circle cx="${X(t.predicted)}" cy="17" r="6" fill="var(--bg)" stroke="var(--blue)" stroke-width="2.5"><title>credited ${f2(t.predicted)}</title></circle>
+        <circle cx="${X(t.measured)}" cy="17" r="6" fill="${t.verdict === "refuted" ? "var(--red)" : "var(--ink)"}"><title>measured ${f2(t.measured)}</title></circle>
+      </svg>
+      <div><span class="v ${vclass(t.verdict)}">${esc(t.verdict === "weaker than predicted" ? "weaker" : t.verdict)}</span>${t.near_zero_credit ? '<div class="mut" style="font-size:11px;text-align:center">credit ≈ 0</div>' : ""}<div class="mono mut" style="font-size:11.5px;text-align:center;margin-top:2px">${f2(t.measured)} / ${f2(t.predicted)}</div></div></div>`;
+  }).join("");
+  const grp = ts.filter(t => t.parts.length > 1)[0];
+  const norm = ts.filter(t => t.live_norm_only != null && !t.near_zero_credit && t.parts.length === 1);
+  const nshare = norm.length ? norm.reduce((a, t) => a + (t.live_norm_only - t.predicted), 0) : 0, dshare = norm.reduce((a, t) => a + (t.measured - t.live_norm_only), 0);
+  $("#testsnote").textContent = `Axis: change in the logit gap, −${mx.toFixed(2)} to +${mx.toFixed(2)}; right column shows measured / credited.` +
+    (norm.length ? ` Summed over the single-part tests, the final norm's rescaling gives back ${f2(nshare)} and later layers ${f2(dshare)} of the credited ${f2(norm.reduce((a, t) => a + t.predicted, 0))}.` : "") +
+    (grp ? ` Switching off ${grp.parts.length} parts together moves the gap ${f2(grp.measured)} against ${f2(grp.predicted)} credited.` : "");
+}
+
+function drawBoard(r) {
+  const B = r.board, facts = Object.fromEntries(B.facts.map(f => [f.id, f]));
+  const who = i => i.creator === "prism-instrument" || i.creator === "prism" ? "Prism (measures)" : i.creator === "prism-rules" ? "Prism rule planner" : i.creator;
+  $("#boardp").textContent = r.harness
+    ? `A Cairn blackboard (${r.harness.source}): ${r.harness.reasoner} proposed the intents; ${r.harness.executor}. Facts are measurements; intents are hypotheses to test.`
+    : "Facts are measurements, intents are hypotheses drawn from facts (Cairn's primitives). Here Prism's rule planner proposed every intent.";
+  let h = `<div class="node fact"><div class="who">origin</div>${esc(facts.origin.text.slice(0, 220))}${facts.origin.text.length > 220 ? "…" : ""}</div>`;
+  for (const i of B.intents) {
+    if (i.to === "goal") continue;
+    const f = i.to && facts[i.to];
+    if (f && f.text.startsWith("Baseline")) { h += `<div class="node fact"><div class="who">${esc(i.to)} · measured by Prism</div>${esc(f.text.split("[read]")[0])}</div>`; continue; }
+    const short = i.text.length > 170 && !r.harness ? i.text.split(". ")[0] + "." : i.text;
+    h += `<div class="node intent"><div class="who">${esc(i.id)} · intent from ${esc((i.frm || []).join(", "))} · ${esc(who(i))}</div>${esc(short)}</div>`;
+    const t = r.tests.find(t => t.intent === i.text);
+    if (f && t) h += `<div class="node fact" style="margin-left:18px"><div class="who">${esc(i.to)} · measured by Prism</div><b class="mono">${esc(t.parts.join(" + "))}</b> off: gap ${t.gap_before.toFixed(2)} → ${t.gap_after.toFixed(2)} (${f2(t.measured)}; credited ${f2(t.predicted)}) <span class="v ${vclass(t.verdict)}">${esc(t.verdict)}</span><details><summary class="mut" style="font-size:12.5px;font-weight:500">full fact</summary>${esc(f.text)}</details></div>`;
+    else if (f) h += `<div class="node fact" style="margin-left:18px"><div class="who">${esc(i.to)} · measured by Prism</div>${esc(f.text)}</div>`;
+  }
+  const done = B.complete || (B.intents.find(i => i.to === "goal") && {text: B.intents.find(i => i.to === "goal").text});
+  if (done) h += `<div class="node goal"><div class="who">goal · completed by ${esc(r.harness ? "the Claude reasoner" : "Prism's rule planner")}</div>${esc(done.text)}</div>`;
+  else h += `<div class="node"><div class="who">goal · not declared met</div>The run stopped at its budget of ${r.tests.length} switch-offs before the reasoner declared the goal met; the project is still open on the board (status: ${esc(B.status || "active")}).</div>`;
+  $("#board").innerHTML = h;
+}
+
+function drawSteps(r) {
+  const b = r.baseline, nexp = Object.values(b.routing || {}).reduce((a, x) => a + x.length, 0);
+  const sec = r.tests.length ? r.tests.reduce((a, t) => a + t.seconds, 0) / r.tests.length : 0;
+  $("#steps").innerHTML = [
+    ["Read the layout", "Configuration and every shard's header: the parameter count without downloading a weight.", r.card.split(",").slice(1, 2).join("")],
+    ["Build it empty", "The library's own model classes on the meta device: code, no weights.", "0 GB held"],
+    ["Stream each layer", "Just before a layer runs, its attention, norms and router are range-read; of its experts only those the router picks for the prompt.", `${r.fetched_gb.toFixed(1)} GB fetched`],
+    ["Split the answer", "The last token runs on the cached prefix; the gap is split exactly over embedding, attention, feed-forward and routed experts.", `${nexp} expert writes at the answer`],
+    ["Switch parts off", "Each test re-runs the last token with the part removed, on weights already in memory.", `${sec.toFixed(0)} s per test`]
+  ].map(([t, d, n]) => `<div class="step"><b>${esc(t)}</b>${esc(d)}<br><em>${esc(n)}</em></div>`).join("");
+}
+
+load();
+}
+</script>
+</body>
+</html>

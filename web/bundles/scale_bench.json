@@ -1,0 +1,111 @@
+{
+ "kind": "scale_bench",
+ "date": "2026-12-03",
+ "cpu_threads": 4,
+ "bus": "Redis Streams (redis-server 7.0.15)",
+ "store": "Parquet (pyarrow)",
+ "rows": [
+  {
+   "model": "gpt2",
+   "layers": 12,
+   "tokens": 15,
+   "heads": 12,
+   "cells": 324,
+   "single_process_s": 18.7,
+   "runs": [
+    {
+     "workers": 1,
+     "threads_each": 4,
+     "units": 24,
+     "wall_s": 6.43,
+     "speedup": 2.91,
+     "max_abs_diff": 0.001,
+     "cells_per_worker": [
+      324
+     ],
+     "files": 24
+    },
+    {
+     "workers": 2,
+     "threads_each": 2,
+     "units": 24,
+     "wall_s": 6.3,
+     "speedup": 2.97,
+     "max_abs_diff": 0.001,
+     "cells_per_worker": [
+      195,
+      129
+     ],
+     "files": 24
+    },
+    {
+     "workers": 4,
+     "threads_each": 1,
+     "units": 24,
+     "wall_s": 6.74,
+     "speedup": 2.78,
+     "max_abs_diff": 0.0,
+     "cells_per_worker": [
+      129,
+      117,
+      63,
+      15
+     ],
+     "files": 24
+    }
+   ]
+  },
+  {
+   "model": "Qwen/Qwen2.5-0.5B",
+   "layers": 24,
+   "tokens": 14,
+   "heads": 14,
+   "cells": 672,
+   "single_process_s": 32.88,
+   "runs": [
+    {
+     "workers": 1,
+     "threads_each": 4,
+     "units": 48,
+     "wall_s": 36.78,
+     "speedup": 0.89,
+     "max_abs_diff": 0.0,
+     "cells_per_worker": [
+      672
+     ],
+     "files": 48
+    },
+    {
+     "workers": 2,
+     "threads_each": 2,
+     "units": 48,
+     "wall_s": 33.82,
+     "speedup": 0.97,
+     "max_abs_diff": 0.001,
+     "cells_per_worker": [
+      350,
+      322
+     ],
+     "files": 48
+    },
+    {
+     "workers": 4,
+     "threads_each": 1,
+     "units": 48,
+     "wall_s": 37.36,
+     "speedup": 0.88,
+     "max_abs_diff": 0.0,
+     "cells_per_worker": [
+      238,
+      182,
+      126,
+      126
+     ],
+     "files": 48
+    }
+   ]
+  }
+ ],
+ "batch": 64,
+ "note": "Workers compute 64 patched cells per forward pass; the single-process methods compute one. That batching is why one worker beats one process on GPT-2 (small passes, overhead-bound) and not on Qwen2.5-0.5B (compute-bound). More workers on the same 4 CPU threads add nothing: the cores are the cap. The gain from more workers needs more cores or GPUs."
+}

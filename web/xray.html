@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Tiny Agent X-ray</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineer's instrument, plain words, every number computed live from the weights in this page
+   IDEA a logic analyser clipped onto a running transformer: pick a character of the answer and probe every wire that made it
+   PICTURE the answer forming through depth: one column per character, one row per point in the residual stream,
+           each cell the character the stream would say there, shaded by how sure it already is of the final one
+   COLOUR white ground, ink, working blue for "pushes toward the answer", red for "pushes toward the runner-up", yellow for the probe
+   TYPE Manrope 800 display, Manrope text, JetBrains Mono for every character the model reads or writes
+   LAYOUT laptop: title and controls across the top, the formation grid full width, then email and heads side by side;
+          phone: stacked, the grid scrolls sideways inside its own box */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1317);--ink:light-dark(#101418,#e8ecf1);--mut:light-dark(#5b6573,#9aa4b2);--line:light-dark(#e3e7ec,#262d36);--cell:light-dark(#f3f5f8,#171d24);--blue:light-dark(#1f4fd1,#6d93ff);--red:light-dark(#d6452f,#ff7a63);--green:light-dark(#127a4a,#4fd08f);--yel:light-dark(#ffd84d,#ffd84d);--yelink:#14110a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,3.4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+section{border-top:1px solid var(--line)}
+h1{font-size:clamp(32px,4.4vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;font-weight:800}
+h2{font-size:clamp(22px,2.4vw,30px);line-height:1.1;letter-spacing:-.015em;margin:0 0 8px;font-weight:800}
+h3{font-size:16px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:70ch}
+a{color:var(--blue)}
+.mut{color:var(--mut)}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+.top{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:end}
+.ctl{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,textarea{font:15px Manrope,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:8px 10px;min-height:40px;width:100%}
+textarea{font:14px/1.5 "JetBrains Mono",monospace;resize:vertical;min-height:92px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:600 14px Manrope,sans-serif;border:0;background:none;color:var(--mut);padding:8px 12px;min-height:40px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.btn{font:700 14px Manrope,sans-serif;border:1px solid var(--line);background:var(--cell);color:var(--ink);border-radius:7px;padding:8px 13px;min-height:40px;cursor:pointer}
+.btn:hover,.seg button:hover{outline:2px solid color-mix(in srgb,var(--blue) 40%,transparent)}
+.btn:disabled{opacity:.5;cursor:wait}
+.verdict{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:baseline;font-size:15px;margin:14px 0 6px}
+.verdict .ans{font:700 20px "JetBrains Mono",monospace;white-space:pre}
+.ok{color:var(--green);font-weight:800}.bad{color:var(--red);font-weight:800}
+.scroll{overflow-x:auto}
+.grid{display:grid;gap:2px;font-family:"JetBrains Mono",monospace;width:max-content;min-width:100%}
+.grid .lab{font:600 12.5px Manrope,sans-serif;color:var(--mut);padding-right:8px;display:flex;align-items:center;justify-content:flex-end;white-space:nowrap}
+.grid .c{height:30px;min-width:28px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;border-radius:3px;cursor:pointer;white-space:pre}
+.grid .c.sel{outline:2px solid var(--ink);outline-offset:-1px}
+.grid .hd{font-size:15px;font-weight:700;text-align:center;padding:4px 0;cursor:pointer;border-radius:3px;white-space:pre}
+.grid .hd.sel{background:var(--yel);color:var(--yelink)}
+.grid .sep{grid-column:1/-1;height:4px}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:10px;align-items:center}
+.ramp{display:inline-block;width:110px;height:10px;border-radius:2px;background:linear-gradient(90deg,var(--cell),var(--blue));vertical-align:middle}
+.two{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start}
+.email{font:14px/1.9 "JetBrains Mono",monospace;white-space:pre-wrap;word-break:break-word;background:var(--cell);border-radius:6px;padding:12px 14px}
+.email span{border-radius:2px}
+.heads{display:grid;grid-template-columns:44px repeat(4,minmax(0,1fr));gap:6px;align-items:stretch}
+.heads .lab{font:600 12.5px Manrope,sans-serif;color:var(--mut);display:flex;align-items:center}
+.ht{border:1px solid var(--line);border-radius:6px;padding:6px 7px;cursor:pointer;background:var(--bg);display:flex;flex-direction:column;gap:3px;text-align:left;font:inherit;color:inherit}
+.ht.sel{outline:2px solid var(--ink)}
+.ht.off{background:repeating-linear-gradient(135deg,var(--cell) 0 6px,transparent 6px 12px);opacity:.75}
+.ht b{font-size:13px}
+.ht .mono{font-size:12.5px;white-space:pre;overflow:hidden;text-overflow:ellipsis}
+.ht .v{font-size:12.5px;font-variant-numeric:tabular-nums}
+.bars{display:flex;flex-direction:column;gap:4px}
+.br{display:grid;grid-template-columns:minmax(130px,170px) minmax(0,1fr) 64px 78px;gap:8px;align-items:center;font-size:14px}
+.br .t{position:relative;height:16px;background:var(--cell);border-radius:2px}
+.br .t i{position:absolute;top:0;bottom:0;border-radius:2px}
+.br .t::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px solid var(--mut)}
+.br.l .t::after{display:none}
+.br .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tog{font:700 12.5px Manrope,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:4px 8px;cursor:pointer;min-height:30px;white-space:nowrap}
+.tog.on{background:var(--red);border-color:var(--red);color:#fff}
+.nr{display:grid;grid-template-columns:76px minmax(0,1fr) minmax(0,1.4fr) 64px 78px;gap:8px;align-items:center;font-size:14px}
+.strip{height:20px;width:100%;display:block;border-radius:2px;background:var(--cell)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--red);color:#fff;border:0;border-radius:6px;padding:5px 9px;font:700 13px Manrope,sans-serif;cursor:pointer}
+.bench{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:6px}
+.bench div{border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13.5px}
+.bench .mono{font-size:13px;white-space:pre-wrap;word-break:break-all}
+.fig{position:relative;height:340px}
+.fig>svg,.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:"JetBrains Mono",monospace;font-size:13px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+canvas.hm{width:100%;height:auto;display:block;image-rendering:pixelated;border-radius:4px}
+.note{font-size:14px;color:var(--mut)}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 7px;border-radius:4px;background:var(--cell);white-space:nowrap}
+.tag.m{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:14px;margin:12px 0 18px}
+.kpis div b{display:block;font-size:28px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpis div span{font-size:13.5px;color:var(--mut)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(15em,1fr));gap:6px;margin-bottom:14px}
+.tile{border:1px solid var(--line);border-radius:6px;padding:7px 9px;background:var(--bg);text-align:left;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.tile.sel{outline:2px solid var(--ink)}
+.tile b{font:700 13.5px "JetBrains Mono",monospace}
+.tile span{font-size:13px;color:var(--mut)}
+.card{border:1px solid var(--line);border-radius:8px;padding:clamp(14px,2vw,22px)}
+.card .cg{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:18px;margin-top:12px}
+.ctx{font:13.5px/1.7 "JetBrains Mono",monospace;white-space:pre;overflow-x:auto}
+.ctx mark{background:var(--yel);color:var(--yelink);border-radius:2px}
+.chipc{display:inline-block;font:700 14px "JetBrains Mono",monospace;padding:2px 8px;border-radius:5px;margin:0 4px 4px 0}
+.log{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.log li{border-left:3px solid var(--line);padding:2px 0 2px 10px;font-size:14.5px}
+.log li.y{border-color:var(--green)}.log li.n{border-color:var(--red)}
+.log li b{display:block;font-size:13px;color:var(--mut);font-weight:700}
+.busy{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:7px;font-weight:700;font-size:14px}
+.circ{overflow-x:auto}
+.circ svg{display:block;min-width:820px;width:100%;height:auto}
+.circ .nd{cursor:pointer}
+.circ .nd rect{stroke:var(--line);stroke-width:1}
+.circ .nd.sel rect{stroke:var(--ink);stroke-width:2}
+.circ .nd.off rect{stroke-dasharray:4 3;stroke:var(--red);stroke-width:2}
+.circ text{stroke:none;font-size:12.5px}
+.circ text.b{font-weight:700;font-size:13px}
+.circ text.s{font-family:Manrope,sans-serif;fill:var(--mut);font-size:12px}
+.split{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.split div{border-top:3px solid var(--line);padding-top:6px;font-size:13.5px}
+.split b{display:block;font-size:14px}
+.hist{height:170px}
+@media(max-width:860px){.top,.two{grid-template-columns:minmax(0,1fr)}.split{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.br{grid-template-columns:minmax(96px,120px) minmax(0,1fr) 52px 70px;font-size:13px}.nr{grid-template-columns:64px minmax(0,1fr) 52px 70px}.nr .strip{grid-column:1/-1;order:9}.heads{grid-template-columns:30px repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Watch a transformer write its answer</h1>
+      <p class="mut">A 0.8M-parameter model, trained from scratch to route emails to subagents, runs in this page. Every number below is computed live from its weights, and every switch really turns that part off and runs it again. <a href="tiny.html">How it was trained</a></p>
+    </div>
+    <div class="ctl">
+      <select id="pick" aria-label="Example email"></select>
+      <textarea id="email" spellcheck="false" aria-label="Email text"></textarea>
+      <div class="row"><span class="seg" id="role"></span><span class="seg" id="model"></span></div>
+    </div>
+  </div>
+  <div class="verdict" id="verdict"></div>
+</div></header>
+
+<section class="band"><div class="wrap">
+  <h2>The answer, forming layer by layer</h2>
+  <p class="mut" id="formnote">Each column is one character of the answer; each row is a point in the residual stream, from the raw embedding down to the last layer. A cell shows the character the stream would produce if it stopped there; the shading is how sure it already is of the character it finally writes. Click a character to probe it.</p>
+  <div class="scroll"><div class="grid" id="form"></div></div>
+  <div class="key"><span><span class="ramp"></span> probability of the final character, 0 → 1</span><span>Read through the final norm and output head (a logit lens), not a separate probe</span></div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2 id="lookh">Where it looked</h2>
+    <p class="mut" id="looknote"></p>
+    <div class="email" id="heat"></div>
+  </div>
+  <div>
+    <h3>The 16 attention heads</h3>
+    <p class="note">Each tile: the characters this head reads most for the probed character, and how far its output pushes toward the answer (blue) or the runner-up (red). Click a tile to show its attention; switch it off with the button below.</p>
+    <div class="heads" id="heads"></div>
+    <div class="row" style="margin-top:10px"><button class="btn" id="hoff" type="button"></button><button class="btn" id="allheads" type="button">Show all heads together</button></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap two">
+  <div>
+    <h2 id="whoh">Who wrote this character</h2>
+    <p class="mut" id="whonote"></p>
+    <div class="bars" id="who"></div>
+  </div>
+  <div>
+    <h2>The neurons behind it</h2>
+    <p class="mut">The MLP neurons whose output moves the same gap most. The strip shows where in the email and answer each one fires (darker is stronger). Click a neuron’s name to see its explanation, its evidence and the analyst’s test below.</p>
+    <div class="bars" id="neurons"></div>
+  </div>
+</div></section>
+
+<section class="band" id="circuit"><div class="wrap">
+  <h2 id="circh">The circuit behind it</h2>
+  <p class="mut" id="circnote"></p>
+  <div class="circ" id="graph"></div>
+  <div class="key"><span><span style="display:inline-block;width:22px;height:3px;background:var(--blue);vertical-align:middle;margin-right:5px"></span>pushes toward the answer</span><span><span style="display:inline-block;width:22px;height:3px;background:var(--red);vertical-align:middle;margin-right:5px"></span>pushes toward the runner-up</span><span>line width: how much flows along that link</span><span>“lead #1”: while writing the 1st character of the lead answer; ᵃ / ᵉ: read in the answer / the email</span><span>click a feature for its explanation and tests</span></div>
+  <div class="split" id="csplit"></div>
+  <div class="row" style="margin-top:18px"><button class="btn" id="askc" type="button">Ask the analyst to explain this character</button><span class="note">Reads the circuit, predicts what switching its strongest features off will do, then does it</span></div>
+  <ol class="log" id="clog"></ol>
+</div></section>
+
+<section class="band" id="trace"><div class="wrap">
+  <h2 id="trh">Where in the text it comes from</h2>
+  <p class="mut" id="trnote"></p>
+  <div class="email" id="trheat" style="margin-bottom:14px"></div>
+  <div class="kpis" id="wdk"></div>
+  <h3>Every feature that mattered, where it fired</h3>
+  <p class="note">Rows: the four layers. Columns: every character of the email and the answer so far, in order. A dot is one feature at one character; its size is its effect on the gap through everything that came after it (blue toward the answer, red toward the runner-up). Click a dot for the feature.</p>
+  <div class="scroll"><canvas id="trmap" class="hm" style="height:150px;cursor:pointer"></canvas></div>
+  <div class="tiles" id="trtop" style="margin-top:12px"></div>
+  <div class="row" style="margin-top:6px"><button class="btn" id="askw" type="button">Ask the analyst why it wrote this</button><span class="note">Names the words and features it relied on, then switches those features off where they fired and deletes those words from the email</span></div>
+  <ol class="log" id="wlog"></ol>
+</div></section>
+
+<section class="band" id="fix" hidden><div class="wrap">
+  <h2>From finding to fix: retrained without the shortcut</h2>
+  <p class="mut" id="fixnote"></p>
+  <p class="note" id="fixex" style="margin:4px 0 14px"></p>
+  <div class="two">
+    <div><h3>Delete one word: how often the routing changes</h3><p class="note">Test emails containing the word, the word deleted from the lead prompt, the set of subagents called compared.</p><div class="fig" id="fixdel" style="height:260px"></div></div>
+    <div><h3>Whole episodes right</h3><p class="note">Original phrasing; trap phrasing (forwarding without “this”, “this” in calendar and finance requests; the mixed model trained on these); held-out phrasing no model ever saw.</p><div class="fig" id="fixacc" style="height:260px"></div></div>
+  </div>
+</div></section>
+
+<section class="band" id="atlas"><div class="wrap">
+  <div class="row" style="justify-content:space-between;align-items:baseline"><h2 id="atlash">Every neuron, explained and tested</h2><span class="seg" id="akind"></span></div>
+  <p class="mut" id="nintro">Each layer's MLP computes 512 numbers for every character it reads: these are its neurons. A neuron is understood when three things are known: what makes it fire, what it writes, and whether the answers need it. All three were measured for all 2,048 neurons on 300 fresh emails (<code>scripts/tiny/build_neuron_atlas.py</code>), and each one-line explanation is scored on emails it was not written from.</p>
+  <p class="mut" id="fintro" hidden></p>
+  <div class="kpis" id="akpi"></div>
+  <div id="fcmp" hidden><h3>How well the explanations fit held-out text: features against neurons</h3><p class="note">Share of units at each held-out r, same corpus, same four kinds of explanation, same scoring.</p><div class="fig hist" id="hist"></div></div>
+  <h3 id="maph">The map: every neuron, most important first</h3>
+  <p class="note" id="mapnote">One row per layer, 512 neurons each, sorted by estimated importance (left). Colour: the kind of character it fires on. Faded: its explanation fits held-out text poorly. A dark mark below: switching it off alone was measured to break at least one answer. Click any neuron.</p>
+  <canvas id="amap" class="hm" style="height:104px;cursor:pointer"></canvas>
+  <div class="key" id="akey"></div>
+  <div class="row" style="margin:16px 0 8px"><label for="afind" class="note">Find neurons that fire on</label><input id="afind" maxlength="1" class="mono" style="width:3.2em;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)" value=":"><span class="note">or that push the answer toward</span><input id="awrite" maxlength="1" class="mono" style="width:3.2em;font-size:16px;padding:6px 8px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink)" value=""></div>
+  <div class="tiles" id="alist"></div>
+  <div class="card" id="acard"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Knock things out</h2>
+  <p class="mut">Switched-off parts stay off for every email and role until you clear them. Testing each part alone runs the model once per part on this email and role.</p>
+  <div class="row" style="margin-bottom:10px"><div class="chips" id="chips"></div><button class="btn" id="clear" type="button">Clear all</button><button class="btn" id="bench1" type="button">Test each head alone</button><button class="btn" id="bench2" type="button">Test each MLP alone</button></div>
+  <div class="bench" id="bench"></div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>The stream, and the weights underneath</h2>
+  <div class="two">
+    <div>
+      <h3>How large the residual stream grows</h3>
+      <p class="note">Rows: embedding, then after each attention and each MLP. Columns: the email and the answer, character by character. Each row is shaded on its own scale: darker means a longer vector than elsewhere in that row. The last columns are the answer.</p>
+      <div class="scroll"><canvas class="hm" id="norms"></canvas></div>
+      <h3 style="margin-top:22px">Position embeddings: which positions look alike</h3>
+      <p class="note" id="posnote"></p>
+      <canvas class="hm" id="posim" style="max-width:340px"></canvas>
+    </div>
+    <div>
+      <h3>The characters it reads, as its embedding sees them</h3>
+      <p class="note" id="pcanote"></p>
+      <div class="fig" id="pca"></div>
+    </div>
+  </div>
+</div></section>
+
+<footer class="band"><div class="wrap note">
+  Model: 4 layers, 4 heads, width 128, character vocabulary of 96; int8 weights (816 kB) exported from the trained checkpoint. The in-page engine matches the PyTorch model on every stored check, and this page's instrumented copy gives identical answers and an exact split of every logit gap (<code>scripts/checks/check_xray_engine.js</code>). Source: <code>web/xray_engine.js</code>, <code>web/xray.html</code>.
+</div></footer>
+<div class="busy" id="busy" hidden>Running…</div>
+
+<script src="tiny_engine.js"></script>
+<script src="xray_engine.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const vis = c => c === "\n" ? "⏎" : c === " " ? "·" : c;
+const BASE = window.PRISM_BUNDLES || "bundles/";
+const KIND = { plain: "plain", correction: "correction", discount: "discount", redirect: "redirect", negation: "no need to meet" };
+const ROLES = ["lead", "calendar", "finance", "forward"];
+const DEPTH = ["embedding", "attn 0", "mlp 0", "attn 1", "mlp 1", "attn 2", "mlp 2", "attn 3", "mlp 3"];
+const S = { model: "rl", role: "lead", ex: 0, sel: 0, auto: true, head: null, neuron: null, kind: "neurons", pick: {}, ko: { heads: new Set(), mlps: new Set(), neurons: new Set(), features: new Set() } };
+let D, nets = {}, cur = null, base = null;
+const css = n => { const e = document.createElement("span"); e.style.color = `var(${n})`; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; };   // resolved, so canvas can use it
+const mix = (c, a) => `color-mix(in srgb, ${c} ${Math.round(100 * Math.max(0, Math.min(1, a)))}%, var(--cell))`;
+async function loadData() { if (window.PRISM_DATA && window.PRISM_DATA.tiny_agent) return window.PRISM_DATA.tiny_agent; const r = await fetch(BASE + "tiny_agent.json"); return r.json(); }
+const net = () => { const n = nets[S.model] || (nets[S.model] = TinyEngine.load(D.export, S.model)); if (FA && S.model === FA.summary.model && !n.tc) XrayEngine.loadTranscoders(n, FA); return n; };
+const busy = on => { $("#busy").hidden = !on; };
+const tick = () => new Promise(r => setTimeout(r, 0));
+const prompt = () => $("#email").value.trim() + "\n>" + S.role + ":";
+const exm = () => D.final.examples[S.ex];
+function truth() {
+  const e = exm(); if (!e || $("#email").value.trim() !== e.text) return null;
+  if (S.role === "lead") return " " + (e.subs.length ? e.subs.join(" ") : "archive");
+  return e.truth[S.role] ? " " + e.truth[S.role] : null;
+}
+const koCount = () => S.ko.heads.size + S.ko.mlps.size + S.ko.neurons.size + S.ko.features.size;
+
+async function run() {
+  busy(true); await tick();
+  const N = net(), p = prompt();
+  cur = XrayEngine.answer(N, p, S.ko, true);
+  base = koCount() ? XrayEngine.answer(N, p, {}, false) : cur;
+  cur.lens = cur.rec.map((R, i) => XrayEngine.lens(N, R, cur.chosen[i]));
+  S.sel = Math.min(S.sel, cur.rec.length - 1);
+  busy(false); render();
+  if (S.auto) { S.auto = false; const k = drawForm(net()); if (k !== S.sel) { S.sel = k; drawForm(net()); drawProbe(net()); } }
+}
+
+function render() {
+  const N = net(), t = truth(), shown = cur.text;
+  const verdict = t == null ? "" : shown === t.trimEnd() ? `<span class="ok">✓ right</span>` : `<span class="bad">✗ wrong</span> <span class="mut">the right answer is</span> <span class="mono">${esc(t)}</span>`;
+  $("#verdict").innerHTML = `<span class="mut">It writes</span><span class="ans">&gt;${esc(S.role)}:${esc(shown)}</span>${verdict}` +
+    (koCount() ? `<span class="mut">with ${koCount()} part${koCount() > 1 ? "s" : ""} off; intact it writes</span> <span class="mono">${esc(base.text)}</span>` : "");
+  drawForm(N); drawProbe(N); drawWeights(N);
+}
+
+function drawForm(N) {
+  const cols = cur.rec.length, g = $("#form");
+  g.style.gridTemplateColumns = `auto repeat(${cols}, minmax(28px, 1fr))`;
+  let h = `<div class="lab"></div>` + cur.chosen.map((c, i) => `<div class="hd${i === S.sel ? " sel" : ""}" data-i="${i}">${esc(vis(N.chars[c]))}</div>`).join("");
+  for (let d = 0; d < DEPTH.length; d++) {
+    h += `<div class="lab">${DEPTH[d]}</div>`;
+    for (let i = 0; i < cols; i++) {
+      const L = cur.lens[i][d], top = L.top[0][0], hit = top === N.chars[cur.chosen[i]];
+      h += `<div class="c${i === S.sel ? " sel" : ""}" data-i="${i}" title="${esc(DEPTH[d])}: ${esc(L.top.map(([c, q]) => `${vis(c)} ${(100 * q).toFixed(0)}%`).join("  "))}" style="background:${mix("var(--blue)", L.pc)};color:${L.pc > .55 ? "#fff" : hit ? "var(--ink)" : "var(--mut)"}">${esc(vis(top))}</div>`;
+    }
+  }
+  g.innerHTML = h;
+  g.querySelectorAll("[data-i]").forEach(el => el.onclick = () => { S.sel = +el.dataset.i; S.head = null; drawForm(N); drawProbe(N); });
+  const firstSure = cur.lens.map(col => { const k = col.findIndex(L => L.pc > .5); return k < 0 ? DEPTH.length : k; });
+  const by = d => firstSure.filter(k => k <= d).length, half = DEPTH.findIndex((_, d) => by(d) >= cols / 2);
+  const lastCol = firstSure.indexOf(Math.max(...firstSure));
+  $("#formnote").textContent = `Each column is one character of the answer; each row is a point in the residual stream, from the raw embedding to the last layer. A cell shows the character the stream would produce if it stopped there, shaded by how sure it already is of the character it finally writes. Here half the characters are settled (over 50%) by ${half < 0 ? "the end" : DEPTH[half]}; the last to settle is character ${lastCol + 1}, “${vis(N.chars[cur.chosen[lastCol]])}”, at ${firstSure[lastCol] >= DEPTH.length ? "no depth" : DEPTH[firstSure[lastCol]]}. Click a character to probe it.`;
+  return lastCol;
+}
+
+function drawProbe(N) {
+  const i = S.sel, R = cur.rec[i], chosen = cur.chosen[i];
+  const pr = XrayEngine.probs(R.logits), order = pr.map((q, j) => [q, j]).sort((a, b) => b[0] - a[0]);
+  const runner = order[0][1] === chosen ? order[1][1] : order[0][1];
+  const cA = vis(N.chars[chosen]), cB = vis(N.chars[runner]);
+  const C = XrayEngine.contrast(N, R, chosen, runner), H = N.cfg.n_head, Lr = N.cfg.n_layer;
+  // positions shown: the email (and earlier answer chars), without the padding
+  const ids = cur.ids.concat(cur.chosen.slice(0, i)), from = cur.pad, upto = N.pl + i; // attention covers positions 0..pl-1+i
+  const att = S.head == null ? R.attn.flat().reduce((acc, a) => { a.forEach((v, s) => acc[s] = (acc[s] || 0) + v / (H * Lr)); return acc; }, []) : R.attn[S.head[0]][S.head[1]];
+  let mx = 0; for (let s = from; s <= upto - 0; s++) mx = Math.max(mx, att[s] || 0);
+  let html = ""; for (let s = from; s < ids.length && s <= upto; s++) { const a = (att[s] || 0) / (mx || 1), ch = N.chars[ids[s]];
+    html += `<span title="${(100 * (att[s] || 0)).toFixed(1)}%" style="background:${a > .02 ? `color-mix(in srgb, var(--yel) ${Math.round(100 * a)}%, transparent)` : "transparent"}${a > .5 ? ";color:var(--yelink)" : ""}">${esc(ch === "\n" ? "⏎\n" : ch)}</span>`; }
+  $("#heat").innerHTML = html;
+  $("#lookh").textContent = `Where it looked to write “${cA}”`;
+  $("#looknote").textContent = (S.head == null ? "Attention averaged over all 16 heads" : `Attention of head ${S.head[0]}.${S.head[1]}`) + ` from the position that writes answer character ${i + 1} (“${cA}”), over the email and the answer so far. The padding before the email is left out.`;
+  // head tiles
+  const v = id => C.parts.find(p => p.id === id).v, vmax = Math.max(...C.parts.filter(p => p.kind).map(p => Math.abs(p.v)), 1e-6);
+  let th = ""; for (let l = 0; l < Lr; l++) { th += `<div class="lab">L${l}</div>`;
+    for (let h = 0; h < H; h++) { const a = R.attn[l][h], top = [...a.keys()].filter(s => s >= from).sort((x, y) => a[y] - a[x]).slice(0, 3).map(s => vis(N.chars[ids[s] ?? 0])).join(" ");
+      const val = v(`h${l}.${h}`), off = S.ko.heads.has(l + "." + h), sel = S.head && S.head[0] === l && S.head[1] === h;
+      th += `<button type="button" class="ht${sel ? " sel" : ""}${off ? " off" : ""}" data-l="${l}" data-h="${h}"><b>${l}.${h}${off ? " · off" : ""}</b><span class="mono">${esc(top)}</span><span class="v" style="color:${val >= 0 ? "var(--blue)" : "var(--red)"}">${val >= 0 ? "+" : ""}${val.toFixed(2)}</span></button>`; } }
+  $("#heads").innerHTML = th;
+  $("#heads").querySelectorAll(".ht").forEach(b => b.onclick = () => { S.head = [+b.dataset.l, +b.dataset.h]; drawProbe(N); });
+  const hb = $("#hoff");
+  if (S.head) { const k = S.head.join("."), off = S.ko.heads.has(k); hb.textContent = off ? `Switch head ${k} back on` : `Switch head ${k} off and rerun`; hb.disabled = false; hb.onclick = () => { off ? S.ko.heads.delete(k) : S.ko.heads.add(k); run(); }; }
+  else { hb.textContent = "Pick a head to switch off"; hb.disabled = true; }
+  $("#allheads").onclick = () => { S.head = null; drawProbe(N); };
+  // who wrote it
+  $("#whoh").textContent = `Why “${cA}” and not “${cB}”`;
+  const parts = C.parts.slice().sort((a, b) => Math.abs(b.v) - Math.abs(a.v)).slice(0, 12), pm = Math.max(...parts.map(p => Math.abs(p.v)), 1e-6);
+  $("#whonote").innerHTML = `It gives “${esc(cA)}” ${(100 * pr[chosen]).toFixed(1)}% and “${esc(cB)}” ${(100 * pr[runner]).toFixed(1)}%. The gap between their logits, ${C.total.toFixed(2)}, splits exactly into what each part wrote into the residual stream (the final norm's scale held at its actual value). The 12 largest parts:`;
+  $("#who").innerHTML = parts.map(p => { const w = 50 * Math.abs(p.v) / pm, isOff = p.kind === "head" ? S.ko.heads.has(p.l + "." + p.h) : p.kind === "mlp" ? S.ko.mlps.has(p.l) : false;
+    return `<div class="br"><span>${esc(p.name)}</span><div class="t"><i style="${p.v >= 0 ? `left:50%;width:${w}%;background:var(--blue)` : `right:50%;width:${w}%;background:var(--red)`}"></i></div><span class="v">${p.v >= 0 ? "+" : ""}${p.v.toFixed(2)}</span>${p.kind ? `<button type="button" class="tog${isOff ? " on" : ""}" data-k="${p.kind}" data-l="${p.l}" data-h="${p.h ?? ""}">${isOff ? "off" : "switch off"}</button>` : "<span></span>"}</div>`; }).join("");
+  $("#who").querySelectorAll(".tog").forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === "head") { const id = b.dataset.l + "." + b.dataset.h; S.ko.heads.has(id) ? S.ko.heads.delete(id) : S.ko.heads.add(id); } else { const l = +b.dataset.l; S.ko.mlps.has(l) ? S.ko.mlps.delete(l) : S.ko.mlps.add(l); } run(); });
+  // neurons
+  const step = N.pl - 1 + i, cand = [];
+  for (let l = 0; l < Lr; l++) { const nc = XrayEngine.neuronContrast(N, R, l, cur.acts[step][l], chosen, runner); nc.forEach((val, n) => cand.push({ l, n, val })); }
+  cand.sort((a, b) => Math.abs(b.val) - Math.abs(a.val));
+  const top = cand.slice(0, 10), nm = Math.max(...top.map(c => Math.abs(c.val)), 1e-6);
+  $("#neurons").innerHTML = top.map(c => { const id = c.l + "." + c.n, off = S.ko.neurons.has(id), w = 50 * Math.abs(c.val) / nm;
+    const ax = NA && NA.models[S.model].neurons.find(y => nid(y) === id);
+    return `<div class="nr"><button type="button" class="tog nlink" data-id="${id}" title="${ax ? esc(explain(ax)) : ""}" style="font-family:'JetBrains Mono',monospace">n${id}</button><div class="t br" style="display:block"><div class="t"><i style="${c.val >= 0 ? `left:50%;width:${w}%;background:var(--blue)` : `right:50%;width:${w}%;background:var(--red)`}"></i></div></div><canvas class="strip" data-l="${c.l}" data-n="${c.n}"></canvas><span class="v" style="text-align:right;font-variant-numeric:tabular-nums">${c.val >= 0 ? "+" : ""}${c.val.toFixed(2)}</span><button type="button" class="tog${off ? " on" : ""}" data-id="${id}">${off ? "off" : "switch off"}</button></div>`; }).join("");
+  $("#neurons").querySelectorAll(".nlink").forEach(b => b.onclick = () => openNeuron(b.dataset.id, true, "neurons"));
+  $("#neurons").querySelectorAll(".tog:not(.nlink)").forEach(b => b.onclick = () => { const id = b.dataset.id; S.ko.neurons.has(id) ? S.ko.neurons.delete(id) : S.ko.neurons.add(id); run(); });
+  const blue = css("--blue");
+  $("#neurons").querySelectorAll("canvas.strip").forEach(cv => { const l = +cv.dataset.l, n = +cv.dataset.n, xs = []; for (let s = from; s < cur.acts.length; s++) xs.push(Math.max(0, cur.acts[s][l][n]));
+    const m = Math.max(...xs, 1e-6); cv.width = xs.length; cv.height = 1; const cx = cv.getContext("2d");
+    xs.forEach((a, k) => { cx.globalAlpha = Math.min(1, a / m); cx.fillStyle = k === step - from ? "#ffb400" : blue; cx.fillRect(k, 0, 1, 1); }); cv.title = `neuron ${l}.${n}: peak ${m.toFixed(2)}; the yellow mark is the probed character`; });
+  drawCircuit(N, R, chosen, runner, cA, cB);
+  scheduleTrace(N, chosen, runner, cA, cB);
+  drawChips();
+}
+
+function drawChips() {
+  const c = []; S.ko.heads.forEach(k => c.push(["head " + k, () => S.ko.heads.delete(k)])); S.ko.mlps.forEach(l => c.push(["MLP " + l, () => S.ko.mlps.delete(l)])); S.ko.neurons.forEach(k => c.push(["neuron " + k, () => S.ko.neurons.delete(k)])); S.ko.features.forEach(k => c.push(["feature " + k, () => S.ko.features.delete(k)]));
+  $("#chips").innerHTML = c.length ? c.map(([t], i) => `<button type="button" class="chip" data-i="${i}">${esc(t)} ✕</button>`).join("") : `<span class="note">Nothing switched off.</span>`;
+  $("#chips").querySelectorAll(".chip").forEach(b => b.onclick = () => { c[+b.dataset.i][1](); run(); });
+}
+
+async function bench(kind) {
+  const N = net(), p = prompt(), t = truth(), parts = kind === "heads" ? [...Array(16).keys()].map(k => [`head ${(k / 4) | 0}.${k % 4}`, { heads: new Set([`${(k / 4) | 0}.${k % 4}`]) }]) : [0, 1, 2, 3].map(l => [`MLP ${l}`, { mlps: new Set([l]) }]);
+  $("#bench1").disabled = $("#bench2").disabled = true; const out = [];
+  const intact = XrayEngine.answer(N, p, {}, false).text;
+  for (const [name, ko] of parts) { $("#bench").innerHTML = `<div class="note">Running ${esc(name)} (${out.length + 1} of ${parts.length})…</div>` + out.join(""); await tick();
+    const a = XrayEngine.answer(N, p, ko, false).text, same = a === intact, ok = t == null ? null : a === t.trimEnd();
+    out.push(`<div style="${same ? "" : "border-color:var(--red)"}"><b>${esc(name)} off</b> ${same ? `<span class="mut">no change</span>` : ok === false ? `<span class="bad">wrong</span>` : `<span class="mut">changed</span>`}<div class="mono">${esc(a)}</div></div>`); }
+  const changed = out.filter(s => !s.includes("no change")).length;
+  $("#bench").innerHTML = `<div style="grid-column:1/-1;border:0;padding:0"><span class="tag m">measured</span> Switching off one ${kind === "heads" ? "head" : "MLP"} at a time changes this answer in ${changed} of ${parts.length} cases. Intact: <span class="mono">${esc(intact)}</span></div>` + out.join("");
+  $("#bench1").disabled = $("#bench2").disabled = false;
+}
+
+let weightsDrawn = null;
+function drawWeights(N) {
+  // residual norms over positions and depth (this run)
+  const from = cur.pad, nrm = cur.norms.slice(from), cv = $("#norms"), R = DEPTH.length;
+  cv.width = nrm.length; cv.height = R; cv.style.height = Math.max(90, R * 12) + "px"; cv.style.minWidth = Math.min(nrm.length * 3, 900) + "px";
+  const cx = cv.getContext("2d"), ink = css("--ink"), rmx = DEPTH.map((_, y) => Math.max(...nrm.map(c => c[y]))), rmn = DEPTH.map((_, y) => Math.min(...nrm.map(c => c[y])));
+  cx.clearRect(0, 0, cv.width, cv.height);
+  nrm.forEach((col, x) => col.forEach((v, y) => { cx.globalAlpha = .08 + .92 * (v - rmn[y]) / (rmx[y] - rmn[y] || 1); cx.fillStyle = ink; cx.fillRect(x, y, 1, 1); }));
+  cx.globalAlpha = 1;
+  if (weightsDrawn === N.name) return; weightsDrawn = N.name;
+  // position-embedding similarity
+  const pe = N.W["pos.weight"], d = N.cfg.d, T = N.cfg.ctx, ps = $("#posim"), nv = [];
+  for (let a = 0; a < T; a++) { let s = 0; for (let i = 0; i < d; i++) s += pe[a * d + i] ** 2; nv.push(Math.sqrt(s)); }
+  ps.width = ps.height = T; const pc = ps.getContext("2d"), img = pc.createImageData(T, T), B = [31, 79, 209];
+  const cosAB = (a, b) => { let s = 0; for (let i = 0; i < d; i++) s += pe[a * d + i] * pe[b * d + i]; return s / (nv[a] * nv[b]); };
+  for (let a = 0; a < T; a++) for (let b = 0; b < T; b++) { const w = Math.max(0, cosAB(a, b)), k = 4 * (a * T + b);
+    img.data[k] = 255 - (255 - B[0]) * w; img.data[k + 1] = 255 - (255 - B[1]) * w; img.data[k + 2] = 255 - (255 - B[2]) * w; img.data[k + 3] = 255; }
+  pc.putImageData(img, 0, 0);
+  const mean = (a0, a1, b0, b1) => { let s = 0, n = 0; for (let a = a0; a < a1; a++) for (let b = b0; b < b1; b++) if (a !== b) { s += cosAB(a, b); n++; } return (s / n).toFixed(2); };
+  let nb = 0; for (let a = 0; a < T - 1; a++) nb += cosAB(a, a + 1); nb /= T - 1;
+  $("#posnote").textContent = `Cosine similarity between the ${T} learned position vectors, from position 0 at the top left (dark blue = alike, white = unrelated or opposite). Positions 64–255, where email text almost always sits, form one block (mean ${mean(64, 256, 64, 256)}); the answer positions ${N.pl}–${T - 1} point slightly away from them (${mean(N.pl, T, 64, 256)}). Neighbouring positions are alike (${nb.toFixed(2)}), so the model can tell roughly where it is.`;
+  // character map
+  const used = new Set(D.final.examples.flatMap(e => [...e.text, ...Object.values(e.truth).join(" "), ...e.subs.join(" ")]).concat([..."archive>:"])); used.delete("\n"); used.delete(" ");
+  const M = XrayEngine.charMap(N, used), box = $("#pca");
+  $("#pcanote").textContent = `The ${M.pts.length} characters that appear in its emails and answers, placed on the first two principal directions of their embeddings (which double as the output head); these two directions hold ${(100 * (M.share[0] + M.share[1])).toFixed(0)}% of the variance. Space and newline are left out: they sit far from everything else. Characters the model uses the same way sit together.`;
+  const cls = c => /[0-9]/.test(c) ? "var(--blue)" : /[a-z]/.test(c) ? "var(--ink)" : /[A-Z]/.test(c) ? "var(--green)" : "var(--red)";
+  const draw = () => { const W = box.clientWidth, H = box.clientHeight, m = 18, xs = M.pts.map(p => p.x), ys = M.pts.map(p => p.y);
+    const q = (a, f) => a.slice().sort((u, v) => u - v)[Math.floor(f * (a.length - 1))], x0 = q(xs, 0), x1 = q(xs, 1), y0 = q(ys, 0), y1 = q(ys, 1);
+    const cl = v => Math.max(0, Math.min(1, v)), X = x => m + (W - 2 * m) * cl((x - x0) / (x1 - x0 || 1)), Y = y => m + (H - 2 * m) * cl((y - y0) / (y1 - y0 || 1));
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="character embedding map">${M.pts.map(p => `<text x="${X(p.x).toFixed(1)}" y="${Y(p.y).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" style="fill:${cls(p.ch)}">${esc(vis(p.ch))}</text>`).join("")}</svg>
+      <div class="key" style="position:absolute;left:0;bottom:-30px;margin:0"><span style="color:var(--blue)">digits</span><span>lowercase</span><span style="color:var(--green)">capitals</span><span style="color:var(--red)">punctuation and space</span></div>`; };
+  draw(); if (!box._ro) { box._ro = new ResizeObserver(draw); box._ro.observe(box); } else { box._ro.disconnect(); box._ro = new ResizeObserver(draw); box._ro.observe(box); }
+}
+
+// ---- the neuron atlas and its analyst ---------------------------------------------------------------------------
+let NA = null, FA = null, FAL = null, CC = null, AC = null, WD = null, SF = null, TR = null, trTok = 0;
+const catOf = c => /[0-9]/.test(c) ? "digit" : /[a-z]/.test(c) ? "lower" : /[A-Z]/.test(c) ? "upper" : c === " " || c === "\n" ? "space" : "punct";
+const CATS = [["digit", "--blue", "digits"], ["lower", "--mut", "lowercase"], ["upper", "--green", "capitals"], ["punct", "--red", "punctuation"], ["space", "--yel", "space or newline"]];
+const chips = (arr, col) => arr.map(([c]) => `<span class="chipc" style="background:color-mix(in srgb, var(${col}) 16%, transparent);color:var(${col})">${esc(vis(c))}</span>`).join("");
+const fitWord = r => r >= .6 ? "fits well" : r >= .35 ? "fits partly" : "does not fit";
+const atl = () => S.kind === "features" ? FA && { neurons: FAL, summary: FA.summary } : NA && NA.models[S.model];
+const nB = () => S.kind === "features" ? FA.summary.items_B : NA.corpus.items_B;
+const PF = () => S.kind === "features" ? "f" : "n";
+const UNIT = () => S.kind === "features" ? "feature" : "neuron";
+const q = c => "“" + vis(c) + "”";
+function whenText(x) {                         // the tested explanation, in words
+  const S = x.set || [];
+  if (x.fam === "cur") return `when it reads ${S.map(v => q(v[0])).join(", ")}`;
+  if (x.fam === "prev") return `on the character right after ${S.map(v => q(v[0])).join(", ")}`;
+  if (x.fam === "cur_where") { const by = new Map(); S.forEach(v => { const [c, w] = v[0].split("|"); by.set(c, (by.get(c) || []).concat(w)); });
+    return "when it reads " + [...by].map(([c, ws]) => ws.length > 1 ? q(c) : `${q(c)} in the ${ws[0]}`).join(", "); }
+  if (x.fam === "role_pos") { const g = {}; let email = false;
+    S.forEach(v => { if (v[0] === "email") { email = true; return; } const [r, k] = v[0].split(":"); (g[r] = g[r] || []).push(+k + 1); });
+    const parts = Object.entries(g).map(([r, ks]) => `at character${ks.length > 1 ? "s" : ""} ${ks.sort((a, b) => a - b).join(", ")} of the ${r} answer`);
+    return "while writing " + parts.join("; ") + (email ? (parts.length ? ", and while reading the email" : "while reading the email") : ""); }
+  return "on " + x.trig.map(t => q(t[0])).join(", ");
+}
+function explain(x) {
+  return `Fires ${whenText(x)}. Pushes the next character toward ${x.up.slice(0, 3).map(t => q(t[0])).join(", ")} and away from ${x.down.slice(0, 3).map(t => q(t[0])).join(", ")}.`;
+}
+const memberOf = (x, N, ids, s, pos0) => {   // does position s satisfy the neuron's explanation? (for the analyst's live test)
+  const set = new Set((x.set || []).map(v => v[0])), ch = N.chars[ids[s]], prev = s > 0 ? N.chars[ids[s - 1]] : "\n", k = s - N.pl;
+  if (x.fam === "cur") return set.has(ch);
+  if (x.fam === "prev") return set.has(prev);
+  if (x.fam === "cur_where") return set.has(ch + (k >= 0 ? "|answer" : "|email"));
+  if (x.fam === "role_pos") return set.has(k >= 0 ? `${S.role}:${Math.min(k, 27)}` : "email");
+  return false;
+};
+const short = x => `fires ${whenText(x)} → writes ${x.up.slice(0, 2).map(t => vis(t[0])).join(" ")}`;
+const nid = x => x.l + "." + x.n;
+const defaultPick = () => S.pick[S.kind] || nid(atl().neurons.filter(x => x.meas && !x.rand).sort((a, b) => a.meas[1] - b.meas[1] || a.meas[2] - b.meas[2])[0]);
+function setKind(k, redraw) {
+  S.kind = k; $("#akind").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === k));
+  if (k === "features" && S.model !== "rl") { S.model = "rl"; $("#model").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === "rl")); weightsDrawn = null; run(); }
+  $("#afind").previousElementSibling.textContent = `Find ${UNIT()}s that fire on`;
+  if (redraw) { S.neuron = defaultPick(); drawAtlas(); }
+}
+function drawAtlas() {
+  const A = atl(); if (!A) return;
+  const F = S.kind === "features", Ns = A.neurons, sm = A.summary, meas = Ns.filter(x => x.meas && !x.rand);
+  const nb = nB(), worst = Math.max(...meas.map(x => Math.round(-x.meas[1] * nb))), imp = meas.map(x => x.score).sort((a, b) => a - b);
+  const pct = v => `${(100 * v).toFixed(1)}%`;
+  $("#atlash").textContent = F ? "Every feature, explained and tested" : "Every neuron, explained and tested";
+  $("#nintro").hidden = F; $("#fintro").hidden = !F; $("#fcmp").hidden = !F;
+  if (F) {
+    const rp = sm.replaced_all, bs = sm.base;
+    $("#fintro").innerHTML = `Neurons mix many jobs, so a second way of reading the same MLPs was trained: a <b>transcoder</b> for each layer, ${sm.features_per_layer.toLocaleString()} candidate features of which only the ${sm.k} strongest may be active at any character, trained to reproduce that MLP's output from its input (<code>scripts/tiny/build_tiny_transcoders.py</code>, 2,000 fresh training emails). ${sm.alive.toLocaleString()} features fire often enough to explain (at least 15 times on set A). Each was explained and tested exactly like the neurons: the same four kinds of explanation chosen on one half of the atlas emails and scored on the other half, the same switch-off test. The question is whether these parts are easier to understand than neurons, and whether the model still works when built from them.`;
+    $("#akpi").innerHTML = [[`${Math.round(100 * sm.score_over_half)}% <span style="font-size:17px;color:var(--mut)">vs ${Math.round(100 * sm.neuron_score_over_half)}%</span>`, `of features have an explanation that fits held-out text with r above 0.5, against neurons. The gain is in the clean tail: ${FAL.filter(x => x.score > .8).length} features fit above r = 0.8, against ${NA ? NA.models[sm.model].neurons.filter(x => x.score > .8).length : "?"} neurons; the median is about the same (${sm.score_median.toFixed(2)} vs ${sm.neuron_score_median.toFixed(2)})`],
+      [`${pct(rp.exact)} <span style="font-size:17px;color:var(--mut)">vs ${pct(bs.exact)}</span>`, `whole answers right on ${nb} held-out prompts with all four MLPs replaced by their features (no error term), against the real model; answer characters ${pct(rp.char_acc)} vs ${pct(bs.char_acc)}`],
+      [`${sm.measured_any_exact_drop} of ${sm.n_measured}`, `most important features, switched off one at a time (error term kept), break at least one answer (at most ${worst}); random live features: ${sm.measured_random_exact_drop} of ${sm.n_random}. Estimate vs measured effect: r = ${sm.credit_vs_measured_r.toFixed(2)}`]]
+      .map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join("");
+    drawHist(sm);
+  } else {
+    $("#akpi").innerHTML = [[`${Math.round(100 * sm.score_over_half)}%`, `of the 2,048 explanations fit held-out text with r above 0.5; median r ${sm.score_median.toFixed(2)}, and ${imp[imp.length >> 1].toFixed(2)} for the 128 most important. Most neurons respond to a mix of contexts.`],
+      [`${sm.measured_any_exact_drop} of ${sm.n_measured}`, `of the most important neurons, switched off one at a time, break at least one of ${nb} held-out answers (at most ${worst}); random neurons: ${sm.measured_random_exact_drop} of ${sm.n_random}. No single neuron carries an answer alone.`],
+      [`r = ${sm.credit_vs_measured_r.toFixed(2)}`, `between the gradient estimate of each neuron's importance and its measured effect: good enough to rank, not to size`]]
+      .map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join("");
+  }
+  $("#maph").textContent = F ? "The map: every live feature, most important first" : "The map: every neuron, most important first";
+  $("#mapnote").textContent = `One row per layer, ${F ? "its live features" : "512 neurons each"}, sorted by estimated importance (left). Colour: the kind of character it fires on. Faded: its explanation fits held-out text poorly. A dark mark below: switching it off alone was measured to break at least one answer. Click any ${UNIT()}.`;
+  // map
+  const L = 4, rows = [0, 1, 2, 3].map(l => Ns.filter(x => x.l === l).sort((a, b) => a.credit - b.credit)), N = Math.max(...rows.map(r => r.length));
+  const cv = $("#amap"), RH = 26; cv.width = N; cv.height = L * RH; const cx = cv.getContext("2d"); cx.clearRect(0, 0, N, L * RH);
+  const col = {}; CATS.forEach(([k, v]) => col[k] = css(v)); const inkC = css("--ink");
+  cv._rows = rows;
+  rows.forEach((r, l) => r.forEach((x, i) => { cx.globalAlpha = .25 + .75 * Math.max(0, Math.min(1, x.score / .8)); cx.fillStyle = col[catOf(x.trig[0][0])]; cx.fillRect(i, l * RH, 1, RH - 6);
+    if (x.meas && x.meas[1] < 0) { cx.globalAlpha = 1; cx.fillStyle = inkC; cx.fillRect(i, l * RH + RH - 5, 1, 4); }
+    if (S.neuron && nid(x) === S.neuron) { cx.globalAlpha = 1; cx.fillStyle = inkC; cx.fillRect(Math.max(0, i - Math.ceil(N / 400)), l * RH, 1 + 2 * Math.ceil(N / 400), RH - 6); } }));
+  cx.globalAlpha = 1;
+  cv.onclick = ev => { const r = cv.getBoundingClientRect(), i = Math.floor((ev.clientX - r.left) / r.width * N), l = Math.min(3, Math.floor((ev.clientY - r.top) / r.height * L)); const row = cv._rows[l]; const x = row[Math.max(0, Math.min(row.length - 1, i))]; if (x) openNeuron(nid(x)); };
+  $("#akey").innerHTML = CATS.map(([k, v, t]) => `<span><span style="display:inline-block;width:12px;height:12px;border-radius:2px;background:var(${v});vertical-align:-1px;margin-right:5px"></span>${t}</span>`).join("") + `<span>rows: layer 0 (top) to layer 3</span>`;
+  drawList(); drawCard();
+}
+function drawHist(sm) {
+  const box = $("#hist"), H = sm.hist, nf = H.features.reduce((a, b) => a + b, 0), nn = H.neurons.reduce((a, b) => a + b, 0);
+  const draw = () => { const W = box.clientWidth, Ht = box.clientHeight, m = { l: 34, r: 10, t: 10, b: 26 }, k = H.features.length;
+    const fs = H.features.map(v => v / nf), ns = H.neurons.map(v => v / nn), mx = Math.max(...fs, ...ns);
+    const X = i => m.l + (W - m.l - m.r) * i / k, Y = v => Ht - m.b - (Ht - m.t - m.b) * v / mx, bw = (W - m.l - m.r) / k;
+    const x0 = X((0.5 - H.bins[0]) / (H.bins[1] - H.bins[0]));
+    let g = `<line x1="${m.l}" x2="${W - m.r}" y1="${Ht - m.b}" y2="${Ht - m.b}" stroke="var(--line)"/>`;
+    g += fs.map((v, i) => `<rect x="${(X(i) + 1).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${(bw / 2 - 1).toFixed(1)}" height="${(Ht - m.b - Y(v)).toFixed(1)}" fill="var(--blue)"><title>features, r ${H.bins[i]}–${H.bins[i + 1]}: ${(100 * v).toFixed(1)}%</title></rect>`).join("");
+    g += ns.map((v, i) => `<rect x="${(X(i) + bw / 2).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${(bw / 2 - 1).toFixed(1)}" height="${(Ht - m.b - Y(v)).toFixed(1)}" fill="var(--mut)" opacity=".55"><title>neurons, r ${H.bins[i]}–${H.bins[i + 1]}: ${(100 * v).toFixed(1)}%</title></rect>`).join("");
+    g += `<line x1="${x0}" x2="${x0}" y1="${m.t}" y2="${Ht - m.b}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${x0 + 5}" y="${m.t + 12}" style="font-size:12px">r = 0.5</text>`;
+    g += [0, 0.5, 1].map(v => { const x = X((v - H.bins[0]) / (H.bins[1] - H.bins[0])); return `<text x="${x}" y="${Ht - 6}" text-anchor="middle" style="font-size:12px">${v}</text>`; }).join("");
+    g += `<text x="${W - m.r}" y="${m.t + 12}" text-anchor="end" style="font-size:12px;fill:var(--blue)">features (${nf.toLocaleString()})</text><text x="${W - m.r}" y="${m.t + 28}" text-anchor="end" style="font-size:12px;fill:var(--mut)">neurons (${nn.toLocaleString()})</text>`;
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${Ht}" role="img" aria-label="explanation quality, features against neurons">${g}</svg>`; };
+  draw(); if (!box._ro) { box._ro = new ResizeObserver(draw); box._ro.observe(box); }
+}
+
+// ---- the circuit: the active transcoder features at the probed character, linked ---------------------------------
+const featShort = x => { if (!x) return "rarely fires";
+  const S_ = (x.set || []).map(v => v[0]);
+  if (x.fam === "cur") return "reads " + S_.slice(0, 4).map(vis).join(" ");
+  if (x.fam === "prev") return "after " + S_.slice(0, 4).map(vis).join(" ");
+  if (x.fam === "cur_where") return "reads " + S_.slice(0, 3).map(v => vis(v.split("|")[0]) + (v.endsWith("answer") ? "ᵃ" : "ᵉ")).join(" ");
+  if (x.fam === "role_pos") return S_.slice(0, 3).map(v => v === "email" ? "email" : v.replace(/:(\d+)/, (m, k) => " #" + (+k + 1))).join(", ");
+  return "reads " + x.trig.map(t => vis(t[0])).join(" "); };
+function drawCircuit(N, R, a, b, cA, cB) {
+  const box = $("#graph");
+  if (!FA || !FAL) { $("#circuit").hidden = true; return; }
+  $("#circh").textContent = `The circuit behind “${cA}” instead of “${cB}”`;
+  if (!N.tc) { $("#circnote").textContent = "The features were trained for the model after RL; switch the model to “after RL” to see its circuit."; box.innerHTML = ""; $("#csplit").innerHTML = ""; return; }
+  const G = XrayEngine.featureGraph(N, R, a, b), by = new Map(FAL.map(x => [nid(x), x]));
+  const per = 6, shown = [0, 1, 2, 3].map(l => G.nodes.filter(n => n.l === l).sort((p, q) => Math.abs(q.inf) - Math.abs(p.inf)).slice(0, per));
+  const keep = new Set(shown.flat().map(n => n.id)), mx = Math.max(...shown.flat().map(n => Math.abs(n.inf)), 1e-6);
+  const W = 1000, NW = 176, NH = 46, gapY = 12, top = 30, H = top + per * (NH + gapY) + 10, colX = l => 10 + l * 205, outX = W - 150;
+  const pos = new Map(); shown.forEach((ns, l) => ns.forEach((n, i) => pos.set(n.id, [colX(l), top + i * (NH + gapY)])));
+  const total = R.logits[a] - R.logits[b], oy = top + (per * (NH + gapY)) / 2 - 40;
+  const curve = (x1, y1, x2, y2) => `M${x1},${y1} C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`;
+  let ed = "";
+  const flows = G.edges.filter(e => keep.has(e.from) && keep.has(e.to) && Math.abs(e.flow) > .04 * mx);
+  for (const e of flows) { const [x1, y1] = pos.get(e.from), [x2, y2] = pos.get(e.to);
+    ed += `<path d="${curve(x1 + NW, y1 + NH / 2, x2, y2 + NH / 2)}" fill="none" stroke="var(${e.flow >= 0 ? "--blue" : "--red"})" stroke-opacity=".55" stroke-width="${(1 + 7 * Math.abs(e.flow) / mx).toFixed(1)}"><title>f${e.from} → f${e.to}: ${e.flow >= 0 ? "+" : ""}${e.flow.toFixed(2)} through it</title></path>`; }
+  for (const n of shown.flat()) if (Math.abs(n.direct) > .04 * mx) { const [x1, y1] = pos.get(n.id);
+    ed += `<path d="${curve(x1 + NW, y1 + NH / 2, outX, oy + 40)}" fill="none" stroke="var(${n.direct >= 0 ? "--blue" : "--red"})" stroke-opacity=".35" stroke-width="${(1 + 7 * Math.abs(n.direct) / mx).toFixed(1)}"><title>f${n.id} writes ${n.direct >= 0 ? "+" : ""}${n.direct.toFixed(2)} directly</title></path>`; }
+  let nd = [0, 1, 2, 3].map(l => `<text x="${colX(l)}" y="16" class="s">MLP ${l} · ${G.nodes.filter(n => n.l === l).length} active</text>`).join("");
+  for (const n of shown.flat()) { const [x, y] = pos.get(n.id), fx = by.get(n.id), w = Math.min(1, Math.abs(n.inf) / mx), off = S.ko.features.has(n.id), lab = featShort(fx);
+    nd += `<g class="nd${S.kind === "features" && S.neuron === n.id ? " sel" : ""}${off ? " off" : ""}" data-id="${n.id}" tabindex="0" role="button" aria-label="feature ${n.id}: ${esc(lab)}"><title>f${n.id}: ${esc(fx ? explain(fx) : "fires too rarely to explain")}\nactivation ${n.act.toFixed(2)}; writes ${n.direct.toFixed(2)} directly; ${n.inf.toFixed(2)} in all</title>
+      <rect x="${x}" y="${y}" width="${NW}" height="${NH}" rx="6" fill="${mix(n.inf >= 0 ? "var(--blue)" : "var(--red)", .12 + .5 * w)}"/>
+      <text x="${x + 8}" y="${y + 18}" class="b">f${n.id}</text><text x="${x + NW - 8}" y="${y + 18}" text-anchor="end" class="b" style="fill:var(${n.inf >= 0 ? "--blue" : "--red"})">${n.inf >= 0 ? "+" : ""}${n.inf.toFixed(2)}</text>
+      <text x="${x + 8}" y="${y + 36}">${esc(lab.length > 22 ? lab.slice(0, 21) + "…" : lab)}</text></g>`; }
+  nd += `<g><rect x="${outX}" y="${oy}" width="140" height="80" rx="8" fill="var(--cell)" stroke="var(--line)"/><text x="${outX + 70}" y="${oy + 26}" text-anchor="middle" class="b">“${esc(cA)}” over “${esc(cB)}”</text><text x="${outX + 70}" y="${oy + 50}" text-anchor="middle" class="s">logit gap</text><text x="${outX + 70}" y="${oy + 68}" text-anchor="middle" class="b">${total.toFixed(2)}</text></g>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="feature circuit">${ed}${nd}</svg>`;
+  box.querySelectorAll(".nd").forEach(g => { const go = () => { if (by.has(g.dataset.id)) openNeuron(g.dataset.id, true, "features"); }; g.onclick = go; g.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }; });
+  const fsum = G.layers.reduce((s, L) => s + L.features, 0), rest = G.layers.reduce((s, L) => s + L.skip + L.bias, 0), err = G.layers.reduce((s, L) => s + L.error, 0);
+  $("#circnote").innerHTML = `Here every MLP is read through its transcoder: at this character each layer acts through just ${FA.summary.k} active features, ${G.nodes.length} in all. A box is one feature; its number is its whole effect on the gap between “${esc(cA)}” and “${esc(cB)}”: what it writes straight to the output plus what flows on through later features it switches on or off at this same position (each layer's norm scale frozen at its actual value; paths through attention to later characters are not drawn). The 6 largest per layer are shown. Together the active features write ${fsum >= 0 ? "+" : ""}${fsum.toFixed(2)} of the gap directly, the transcoders' linear bypass and biases ${rest >= 0 ? "+" : ""}${rest.toFixed(2)}, and the part they fail to reproduce ${err >= 0 ? "+" : ""}${err.toFixed(2)}. <span class="tag">computed from weights on this run</span>` +
+    (CC ? `<br>How far to trust the drawing: across ${CC.n} answer characters, switching off the three strongest features changed the gap in the predicted direction ${CC.same_sign} times, and predicted and measured drops correlate (r = ${CC.r_pred_meas.toFixed(2)}), but the measured drop is a median ${Math.round(100 * CC.median_measured_over_predicted)}% of the predicted one: the rest of the network partly makes up for what is removed. Read the numbers as a ranking, not as sizes. <span class="tag m">measured</span>` : "");
+  $("#askc").onclick = () => circuitAnalyst(N, R, a, b, cA, cB, G);
+  $("#clog").innerHTML = "";
+  $("#csplit").innerHTML = G.layers.map(L => `<div><b>MLP ${L.l}: ${L.total >= 0 ? "+" : ""}${L.total.toFixed(2)}</b>features ${L.features >= 0 ? "+" : ""}${L.features.toFixed(2)} · bypass ${(L.skip + L.bias) >= 0 ? "+" : ""}${(L.skip + L.bias).toFixed(2)} · unexplained ${L.error >= 0 ? "+" : ""}${L.error.toFixed(2)}</div>`).join("");
+}
+function drawList() {
+  const A = atl(), f = $("#afind").value, w = $("#awrite").value;
+  let L = A.neurons.slice();
+  if (f) L = L.filter(x => x.trig.some(t => t[0] === f));
+  if (w) L = L.filter(x => x.up.slice(0, 3).some(t => t[0] === w));
+  L.sort((a, b) => a.credit - b.credit);
+  $("#alist").innerHTML = L.slice(0, 12).map(x => `<button type="button" class="tile${nid(x) === S.neuron ? " sel" : ""}" data-id="${nid(x)}"><b>${PF()}${nid(x)}</b><span>${esc(short(x))}</span><span>r ${x.score.toFixed(2)} · ${x.meas ? (x.meas[1] < 0 ? `off: ${Math.round(-x.meas[1] * nB())} answer${Math.round(-x.meas[1] * nB()) > 1 ? "s" : ""} break` : "off: no answer breaks") : "importance estimated"}</span></button>`).join("") || `<p class="note">No neuron has that as a main trigger or output.</p>`;
+  $("#alist").querySelectorAll(".tile").forEach(b => b.onclick = () => openNeuron(b.dataset.id, false));
+}
+function openNeuron(id, scroll = true, kind) { if (kind && kind !== S.kind) setKind(kind, false); S.neuron = id; S.pick[S.kind] = id; drawAtlas(); if (cur) drawProbe(net()); if (scroll) $("#atlas").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+function drawCard() {
+  const A = atl(), x = A.neurons.find(y => nid(y) === S.neuron); if (!x) { $("#acard").innerHTML = ""; return; }
+  const mk = s => { const i = s.length - 1; return esc(s.slice(0, i)) + `<mark>${esc(s[i])}</mark>`; };
+  const m = x.meas, matter = m ? `Switched off on ${nB()} held-out answers: answer-character accuracy ${m[0] >= 0 ? "+" : ""}${(100 * m[0]).toFixed(1)} points, whole answers right ${m[1] >= 0 ? "+" : ""}${(100 * m[1]).toFixed(1)} points (${Math.round(-m[1] * nB())} of ${nB()} answers), log-probability per answer ${m[2] >= 0 ? "+" : ""}${m[2].toFixed(3)}. <span class="tag m">measured</span>`
+    : `Estimated change in log-probability per answer if switched off: ${x.credit >= 0 ? "+" : ""}${x.credit.toFixed(4)} (activation × gradient). <span class="tag">estimated</span> Ask the analyst to measure it.`;
+  $("#acard").innerHTML = `<h3 style="font-size:20px">${S.kind === "features" ? "Feature" : "Neuron"} ${PF()}${esc(nid(x))} <span class="mut" style="font-weight:600;font-size:15px">layer ${x.l}, ${S.kind === "features" ? `feature ${x.n} of the transcoder, active on ${(100 * x.freq).toFixed(2)}% of characters` : `unit ${x.n}`}</span></h3>
+    <p style="font-size:17px;max-width:80ch">${esc(explain(x))}</p>
+    <p class="note">The explanation ${fitWord(x.score)} on emails it was not written from: r = ${x.score.toFixed(2)} between “the explanation holds here” and its activation.</p>
+    <div class="cg">
+      <div><h3>What makes it fire</h3><p class="note" style="margin-bottom:6px">Average activation when each part of the explanation holds:</p>${(() => { const vals = x.set || [], mxv = Math.max(...vals.map(v => v[1]), 1e-6);
+        const lab = v => x.fam === "role_pos" ? (v === "email" ? "email" : v.replace(":", " #").replace(/#(\d+)/, (m, k) => "#" + (+k + 1))) : x.fam === "cur_where" ? vis(v.split("|")[0]) + (v.endsWith("answer") ? " ans" : " mail") : x.fam === "prev" ? "after " + vis(v) : vis(v);
+        return vals.map(([v, a]) => `<div class="br l" style="grid-template-columns:6.5em minmax(0,1fr) 3.5em"><span class="mono" style="white-space:nowrap">${esc(lab(v))}</span><div class="t"><i style="left:0;width:${100 * Math.max(0, a) / mxv}%;background:var(--blue)"></i></div><span class="v">${a.toFixed(2)}</span></div>`).join(""); })()}
+        <p class="note" style="margin-top:6px">Most of its activity, by character read: ${x.trig.slice(0, 4).map(([c, v]) => `${esc(q(c))} ${Math.round(100 * v)}%`).join(", ")}. ${Math.round(100 * x.ans)}% of it comes while writing answers.</p></div>
+      <div><h3>Strongest examples</h3><div class="ctx">${x.ctx.map(([t, v]) => `${mk(t)}  <span class="mut">${v.toFixed(1)}</span>`).join("\n")}</div><p class="note" style="margin-top:6px">The highlighted character is the one being read when it fired.</p></div>
+      <div><h3>What it writes</h3><p class="note" style="margin-bottom:6px">Its output weights, read through the output head <span class="tag">read from weights</span></p><div>toward ${chips(x.up, "--blue")}</div><div>away from ${chips(x.down, "--red")}</div></div>
+      <div><h3>Do the answers need it?</h3><p class="note" style="color:var(--ink)">${matter}</p></div>
+    </div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="askan" type="button">Ask the analyst to test it now</button><button class="btn" id="kocard" type="button"></button><span class="note">Runs live in this page, about half a minute</span></div>
+    <ol class="log" id="anlog"></ol>`;
+  $("#askan").onclick = () => analyst(x);
+  const set = S.ko[S.kind], kid = nid(x), kb = $("#kocard");
+  kb.textContent = set.has(kid) ? `Switch ${PF()}${kid} back on` : `Switch ${PF()}${kid} off and rerun above`;
+  kb.onclick = () => { set.has(kid) ? set.delete(kid) : set.add(kid); run().then(drawCard); };
+}
+async function analyst(x) {
+  const N = net(), log = $("#anlog"), id = nid(x), btn = $("#askan"), F = S.kind === "features", pf = PF(), U = UNIT(); btn.disabled = true; log.innerHTML = "";
+  const say = (h, t, cls = "") => { log.insertAdjacentHTML("beforeend", `<li class="${cls}"><b>${esc(h)}</b>${t}</li>`); return log.lastElementChild; };
+  say("Hypothesis", esc(explain(x)) + ` <span class="mut">The best of four kinds of explanation on half the atlas emails (r = ${x.rA.toFixed(2)}); r = ${x.score.toFixed(2)} on the other half.</span>`);
+  // fresh text: the page's example emails come from a different seed than the atlas emails
+  const ex = D.final.examples.slice(0, 8), roleOf = p => p.slice(p.lastIndexOf(">") + 1, -1);
+  const runs = ex.flatMap(e => ["lead", ...e.subs].map(role => e.text + "\n>" + role + ":"));
+  const ctrlN = (x.n * 7919 + 13) % 512, same = F ? FAL.filter(y => y.l === x.l && y.n !== x.n) : null;
+  const ctrl = F ? nid(same[(x.n * 7919 + 13) % same.length]) : `${x.l}.${ctrlN === x.n ? (ctrlN + 1) % 512 : ctrlN}`, KO = k => F ? { features: new Set([k]) } : { neurons: new Set([k]) };
+  const prog = say("Running", `${runs.length} prompts from 8 fresh emails, every role: intact, with ${pf}${id} off, and with a random ${U} of the same layer, ${pf}${ctrl}, off.`);
+  let ch = 0, cc = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0, n = 0, worst = null, peak = 0;
+  for (let k = 0; k < runs.length; k++) { await tick();
+    const keep = S.role; S.role = roleOf(runs[k]);                            // memberOf reads the role of the run
+    const A0 = XrayEngine.answer(N, runs[k], {}, false, F), ids = A0.ids.concat(A0.chosen.slice(0, -1));
+    for (let s = A0.pad; s < Math.min(ids.length, A0.acts.length); s++) { const xi = memberOf(x, N, ids, s) ? 1 : 0, yi = F ? (A0.facts[s] && A0.facts[s][x.l].get(x.n)) || 0 : A0.acts[s][x.l][x.n];
+      sx += xi; sy += yi; sxx += xi * xi; syy += yi * yi; sxy += xi * yi; n++; peak = Math.max(peak, yi);
+      if (!xi && (!worst || yi > worst.v)) worst = { v: yi, ctx: ids.slice(Math.max(A0.pad, s - 16), s + 1).map(t => N.chars[t]).join("").replace(/\n/g, "⏎") }; }
+    S.role = keep;
+    if (XrayEngine.answer(N, runs[k], KO(id), false).text !== A0.text) ch++;
+    if (XrayEngine.answer(N, runs[k], KO(ctrl), false).text !== A0.text) cc++;
+    prog.querySelector("b").textContent = `Running (${k + 1} of ${runs.length})`; }
+  prog.querySelector("b").textContent = "Ran";
+  const cov = sxy / n - (sx / n) * (sy / n), r = sx && sx < n ? cov / Math.sqrt((sxx / n - (sx / n) ** 2) * (syy / n - (sy / n) ** 2)) : 0;
+  say("Test 1: does the explanation fit text it has never seen?", sx ? `Over ${n} characters of fresh emails and answers, r = ${r.toFixed(2)} (the atlas's held-out r was ${x.score.toFixed(2)}). ${r >= .5 ? "It fits." : r >= .3 ? "It fits partly." : "It does not fit well."}` : "Nothing in these emails matches the explanation, so they cannot test it.", r >= .5 ? "y" : r < .3 ? "n" : "");
+  if (worst && peak > 0 && worst.v > .5 * peak) say("Counter-example", `It also fires at ${worst.v.toFixed(2)} (its peak is ${peak.toFixed(2)}) reading the last character of <span class="mono">${esc(worst.ctx)}</span>, which the explanation does not cover.`, "n");
+  else say("Counter-example", `None found: every strong firing in these emails is one the explanation covers.`, "y");
+  say("Test 2: switch it off", `With ${pf}${id} off, ${ch} of ${runs.length} answers change; with the random ${pf}${ctrl} off, ${cc}.`, ch > cc ? "y" : "");
+  say("Verdict", `${r >= .5 ? "The explanation is supported" : r >= .3 ? "The explanation is partly supported" : "The explanation is weak: this neuron responds to context more than to any simple rule tried"}. ${ch > cc ? `These answers depend on it: switching it off changes ${ch} against ${cc} for a random neuron.` : ch === 0 ? "No answer here depends on it alone: the network has other routes to the same output." : `Switching it off matters about as much as a random neuron (${ch} vs ${cc}).`} <span class="tag m">measured</span>`, r >= .5 && ch > cc ? "y" : "");
+  btn.disabled = false;
+}
+
+
+// ---- whole-run trace: the gap split over every character, and every feature at every character --------------------
+function scheduleTrace(N, a, b, cA, cB) {
+  const tok = ++trTok;
+  if (!FA || !N.tc) { $("#trace").hidden = !FA; if (FA) { $("#trnote").textContent = "The features were trained for the model after RL; switch the model to “after RL” to trace it."; $("#trheat").innerHTML = ""; $("#trtop").innerHTML = ""; $("#trmap").width = 0; } return; }
+  $("#trace").hidden = false; $("#trnote").textContent = "Tracing every position…"; $("#wlog").innerHTML = "";
+  setTimeout(() => { if (tok !== trTok) return;
+    const p = prompt(), cont = cur.chosen.slice(0, S.sel);
+    const X = XrayEngine.attribute(N, p, cont, a, b), Y = XrayEngine.attribute(N, p, cont, a, b, true);
+    if (tok !== trTok) return;
+    TR = { N, p, cont, a, b, cA, cB, X, Y, nodes: Y.nodes }; drawTrace(); }, 30);
+}
+const wordsOf = TRx => {                 // email words with their positions and summed origin
+  const { X, p } = TRx, out = [], txt = p.slice(0, p.lastIndexOf("\n>"));
+  const off = X.T + 1 - TRx.cont.length - p.length;                 // position of prompt char 0 (may be < pad if truncated)
+  for (const m of txt.matchAll(/[^\s]+/g)) { let v = 0; for (let k = m.index; k < m.index + m[0].length; k++) { const s = off + k; if (s >= 0) v += X.origin[s]; } out.push({ w: m[0], at: m.index, v }); }
+  return out;
+};
+function drawTrace() {
+  const { N, X, nodes, cA, cB, cont } = TR, by = new Map(FAL.map(x => [nid(x), x])), from = X.pad, T = X.T;
+  const self = X.origin[T], pads = X.origin.slice(0, from).reduce((u, v) => u + v, 0), mx = Math.max(...X.origin.slice(from, T).map(Math.abs), 1e-6);
+  $("#trh").textContent = `Where in the text “${cA}” over “${cB}” comes from`;
+  let h = ""; for (let s = from; s < T; s++) { const v = X.origin[s], w = Math.min(1, Math.abs(v) / mx), ch = N.chars[X.ids[s]];
+    h += `<span title="${v >= 0 ? "+" : ""}${v.toFixed(2)}" style="background:${w > .03 ? `color-mix(in srgb, var(${v >= 0 ? "--blue" : "--red"}) ${Math.round(85 * w)}%, transparent)` : "transparent"}${w > .55 ? ";color:#fff" : ""}">${esc(ch === "\n" ? "⏎\n" : ch)}</span>`; }
+  $("#trheat").innerHTML = h + `<span class="mut"> ← writes “${esc(cA)}” here</span>`;
+  const W = wordsOf(TR).sort((u, v) => Math.abs(v.v) - Math.abs(u.v)).slice(0, 3);
+  $("#trnote").innerHTML = `The gap between “${esc(cA)}” and “${esc(cB)}”, ${X.gap.toFixed(2)}, split exactly over the characters the model has read: each character's share is everything that entered the stream there (its embedding, and the biases and transcoder errors added at that position) times its effect on the gap through every later layer and attention step, with attention patterns, norm scales and the set of active features held at their actual values. The shares add up to ${X.sum.toFixed(2)}. The email words carrying most: ${W.map(w => `<span class="mono">${esc(w.w)}</span> ${w.v >= 0 ? "+" : ""}${w.v.toFixed(2)}`).join(", ")}; the position that writes it, ${self >= 0 ? "+" : ""}${self.toFixed(2)}; the padding, ${pads >= 0 ? "+" : ""}${pads.toFixed(2)}. <span class="tag">computed from weights on this run</span>` +
+    (AC ? `<br>How far to trust single features below: switched off one at a time where they fired, across ${AC.switch_offs} tests, the measured change correlates with the shown effect at r = ${AC.true_norm_gradient.r.toFixed(2)} (typical miss ${AC.true_norm_gradient.mean_abs_error.toFixed(2)}). Holding the norm scales fixed instead gives r = ${AC.frozen_scale.r.toFixed(2)} and overstates effects about ${Math.round(1 / AC.frozen_scale.median_real_over_pred)}-fold: most of what looked like the network repairing itself is the norms rescaling. <span class="tag m">measured</span>` : "");
+  // map: layers x positions, drawn at the canvas's real pixel size
+  const cv = $("#trmap"), cols = T - from + 1, nm = Math.max(Math.abs(nodes[0] ? nodes[0].attr : 0), 1e-6), shown = nodes.filter(n => Math.abs(n.attr) > .03 * nm && n.pos >= from);
+  cv.style.minWidth = Math.min(cols * 4, 1100) + "px"; cv.style.height = "160px";
+  const geo = () => { const dpr = window.devicePixelRatio || 1, Wc = cv.clientWidth, Hc = cv.clientHeight, padL = 26, RH = Hc / 4;
+    return { dpr, Wc, Hc, RH, X: pos => padL + (Wc - padL - 20) * (pos - from + .5) / cols, Y: l => l * RH + RH / 2 }; };
+  const paint = () => { const g = geo(); cv.width = Math.round(g.Wc * g.dpr); cv.height = Math.round(g.Hc * g.dpr);
+    const cx = cv.getContext("2d"), blue = css("--blue"), red = css("--red"), line = css("--line"), mut = css("--mut"); cx.setTransform(g.dpr, 0, 0, g.dpr, 0, 0); cx.clearRect(0, 0, g.Wc, g.Hc);
+    cx.fillStyle = line; for (let l = 1; l < 4; l++) cx.fillRect(0, l * g.RH, g.Wc, 1);
+    cx.fillStyle = mut; cx.font = "600 12px Manrope, sans-serif"; for (let l = 0; l < 4; l++) cx.fillText("L" + l, 2, g.Y(l) + 4);
+    shown.slice().reverse().forEach(n => { cx.globalAlpha = .75; cx.fillStyle = n.attr >= 0 ? blue : red; cx.beginPath(); cx.arc(g.X(n.pos), g.Y(n.l), Math.min(1.5 + 15 * Math.sqrt(Math.abs(n.attr) / nm), g.RH / 2 - 2), 0, 7); cx.fill(); });
+    cx.globalAlpha = 1; };
+  paint(); if (cv._ro) cv._ro.disconnect(); cv._ro = new ResizeObserver(paint); cv._ro.observe(cv);
+  const near = ev => { const g = geo(), r = cv.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top; let best = null, bd = 1e9;
+    for (const n of shown) { const d = Math.hypot(g.X(n.pos) - px, (g.Y(n.l) - py) / 2); if (d < bd) { bd = d; best = n; } } return bd < 30 ? best : null; };
+  cv.onclick = ev => { const n = near(ev); if (n && by.has(n.l + "." + n.j)) openNeuron(n.l + "." + n.j, true, "features"); };
+  cv.onmousemove = ev => { const n = near(ev); cv.title = n ? `f${n.l}.${n.j} at “${X.ids.slice(Math.max(from, n.pos - 8), n.pos + 1).map(t => N.chars[t]).join("").replace(/\n/g, "⏎")}”: ${n.attr >= 0 ? "+" : ""}${n.attr.toFixed(2)}${by.has(n.l + "." + n.j) ? " — " + featShort(by.get(n.l + "." + n.j)) : ""}` : ""; };
+  const ctx = n => X.ids.slice(Math.max(from, n.pos - 12), n.pos + 1).map(t => N.chars[t]).join("").replace(/\n/g, "⏎");
+  const pick = nodes.filter(n => n.pos === T).slice(0, 4).concat(nodes.filter(n => n.pos < T && n.pos >= from).slice(0, 4));
+  $("#trtop").innerHTML = pick.map((n, k) => (k === 0 ? `<div class="note" style="grid-column:1/-1">At the character that writes it</div>` : "") + (n.pos < T && (k === 0 || pick[k - 1].pos === T) ? `<div class="note" style="grid-column:1/-1">Earlier in the text, carried forward by attention</div>` : "") + (() => { const id = n.l + "." + n.j, x = by.get(id);
+    return `<button type="button" class="tile" data-id="${id}"><b>f${id} <span style="color:var(${n.attr >= 0 ? "--blue" : "--red"})">${n.attr >= 0 ? "+" : ""}${n.attr.toFixed(2)}</span></b><span class="mono" style="white-space:pre;overflow:hidden;text-overflow:ellipsis">…${esc(ctx(n).slice(0, -1))}<mark>${esc(ctx(n).slice(-1))}</mark></span><span>${esc(x ? featShort(x) : "fires too rarely to explain")}</span></button>`; })()).join("");
+  $("#trtop").querySelectorAll(".tile").forEach(b => b.onclick = () => { if (by.has(b.dataset.id)) openNeuron(b.dataset.id, true, "features"); });
+  $("#askw").onclick = () => whyAnalyst();
+  if (WD && !$("#wdk").innerHTML) { const fw = WD.flip_words.filter(w => w.first_subagent === "forward").slice(0, 2);
+    $("#wdk").innerHTML = [[`${Math.round(100 * WD.flip_rate_top_traced_word)}% <span style="font-size:17px;color:var(--mut)">vs ${(100 * WD.flip_rate_any_word).toFixed(1)}%</span>`, `of ${WD.emails} held-out emails change their routing when the word this trace ranks first for the lead's first letter is deleted, against any word deleted at random (${WD.words.toLocaleString()} deletions)`],
+      [`ρ = ${WD.spearman_trace_vs_deletion_median.toFixed(2)}`, `median rank agreement, within one email, between the trace's ranking of all its words and what deleting each one does: it finds the word that matters, it does not rank the rest`],
+      [`“${esc(fw[0].word)}” ${fw[0].flips}×`, `the word whose deletion most often reroutes an email meant for forwarding, ahead of “${esc(fw[1].word)}” (${fw[1].flips}×): the model leans on the phrasing “forward this to”, “send this to”, “pass this on” more than on the verb`]]
+      .map(([b, t]) => `<div><b>${b}</b><span>${t} <span class="tag m">measured</span></span></div>`).join(""); }
+}
+async function whyAnalyst() {
+  const { N, X, nodes, p, cont, a, b, cA, cB } = TR, log = $("#wlog"), btn = $("#askw"), by = new Map(FAL.map(x => [nid(x), x])); btn.disabled = true; log.innerHTML = "";
+  const say = (h, t, cls = "") => { log.insertAdjacentHTML("beforeend", `<li class="${cls}"><b>${esc(h)}</b>${t}</li>`); return log.lastElementChild; };
+  const ctx = n => X.ids.slice(Math.max(X.pad, n.pos - 12), n.pos + 1).map(t => N.chars[t]).join("").replace(/\n/g, "⏎");
+  const W = wordsOf(TR).filter(w => w.v > 0).sort((u, v) => v.v - u.v).slice(0, 2), F = nodes.filter(n => n.attr > 0 && n.pos === X.T).slice(0, 2).concat(nodes.filter(n => n.attr > 0 && n.pos < X.T && n.pos >= X.pad).slice(0, 2));
+  say("Reading", `“${esc(cA)}” beats “${esc(cB)}” by ${X.gap.toFixed(2)}. The email words that push hardest toward it are ${W.map(w => `<span class="mono">${esc(w.w)}</span> (+${w.v.toFixed(2)})`).join(" and ")}. The features that matter most are ${F.map(n => `<span class="mono">f${n.l}.${n.j}</span>, which ${esc(by.has(n.l + "." + n.j) ? featShort(by.get(n.l + "." + n.j)) : "fires rarely")}, at <span class="mono">…${esc(ctx(n))}</span> (+${n.attr.toFixed(2)})`).join("; ")}. <span class="tag">read from this run</span>`);
+  const prog = say("Testing", "Switching each feature off only where it fired, then deleting each word from the email…");
+  const gap = L => L[a] - L[b], res = [];
+  for (const n of F) { await tick(); const L = XrayEngine.logitsAt(N, p, { features: new Set([`${n.l}.${n.j}@${n.pos}`]) }, cont); res.push({ n, meas: X.gap - gap(L) }); }
+  const wr = [];
+  for (const w of W) { await tick(); const edited = p.slice(0, w.at) + p.slice(w.at + w.w.length).replace(/^ /, "");
+    const L = XrayEngine.logitsAt(N, edited, {}, cont); let best = 0; for (let k = 1; k < L.length; k++) if (L[k] > L[best]) best = k;
+    const ans = XrayEngine.answer(N, edited, {}, false).text; wr.push({ w, meas: X.gap - gap(L), now: N.chars[best], ans }); }
+  prog.querySelector("b").textContent = "Tested";
+  say("Test 1: features off where they fired", res.map(r => `<span class="mono">f${r.n.l}.${r.n.j}</span>: expected the gap to fall by ${r.n.attr.toFixed(2)}, it fell by ${r.meas.toFixed(2)}`).join("<br>") + ` <span class="tag m">measured</span>`, res.every(r => r.meas > 0) ? "y" : "");
+  say("Test 2: delete the words", wr.map(r => `Without <span class="mono">${esc(r.w.w)}</span>: the gap ${r.meas >= 0 ? "falls" : "rises"} by ${Math.abs(r.meas).toFixed(2)}${r.now !== N.chars[a] ? `, and it now writes “${esc(vis(r.now))}” here` : ""}; the whole answer becomes <span class="mono">${esc(r.ans)}</span>${r.ans === cur.text ? " (unchanged)" : ""}`).join("<br>") + ` <span class="tag m">measured</span>`, wr.some(r => r.meas > 0) ? "y" : "n");
+  const okF = res.filter(r => r.meas > 0).length, okW = wr.filter(r => r.meas > 0).length;
+  say("Verdict", `${okF} of ${res.length} features and ${okW} of ${wr.length} words behave as the trace says: removing them shrinks the gap. ${wr.some(r => r.ans !== cur.text) ? "Deleting a single word changes the answer, so the routing really does hang on it." : "No single deletion changes the answer: the decision rests on several cues at once."} The trace counts each word's own contribution; a deleted word also shifts every later character, so word tests measure more than the trace predicts.`, okF === res.length && okW === wr.length ? "y" : "");
+  btn.disabled = false;
+}
+
+
+// ---- the shortcut fix: two models trained alike except for the wording of the training emails --------------------
+function drawFix() {
+  $("#fix").hidden = false;
+  const M = SF.models, names = [["deployed_rl", "deployed (after RL)", "--mut"], ["trained_old", "retrained, original wording", "--red"], ["trained_mix", "retrained, mixed wording", "--blue"]].filter(([k]) => M[k]);
+  const words = Object.keys(M.trained_old.deletion), pct = v => `${(100 * v).toFixed(1)}%`;
+  const o = M.trained_old, m = M.trained_mix;
+  $("#fixnote").innerHTML = `The trace and the word-deletion study pointed at one cause: every forwarding template in the generator says “this” (“forward this”, “send this”, “pass this on”) and no other template does, so “this” alone predicts the route. The generator now has a switch that adds calendar and finance requests saying “this” and forwarding requests without it. Two models were trained the same way (imitating the true answers, 12,000 emails, 4,000 steps, same seed); only the wording of their training emails differs (<code>scripts/tiny/tiny_shortcut_fix.py</code>). On original-wording test emails, deleting “this” now reroutes ${pct(m.deletion.this.rate)} of them, against ${pct(o.deletion.this.rate)} for the same recipe on the original wording (and ${pct(M.deployed_rl.deletion.this.rate)} for the deployed model). On phrasings neither model was trained on, whole episodes are right ${pct(m.held.episode)} of the time against ${pct(o.held.episode)}; on the original wording ${pct(m.test.episode)} against ${pct(o.test.episode)}, so the fix costs nothing there. <span class="tag m">measured</span><br>What it does not fix: on unseen phrasings even the mixed model gets only ${pct(m.held.episode)} of episodes right (routing ${pct(m.held.lead)}), against ${pct(m.test.episode)} on familiar ones. Removing one shortcut made it less tied to one word; with a dozen templates to learn from, it is still tied to its templates. The remedy is more varied wording, not more of the same.`;
+  const bars = (box, groups, fmt) => { const draw = () => { const W = box.clientWidth, H = box.clientHeight, m_ = { l: 86, r: 46, t: 6, b: 6 }, gh = (H - m_.t - m_.b) / groups.length, bh = Math.min(14, (gh - 8) / names.length);
+      let g = ""; groups.forEach((gr, i) => { const y0 = m_.t + i * gh; g += `<text x="${m_.l - 8}" y="${y0 + gh / 2 + 4}" text-anchor="end" style="font-family:Manrope,sans-serif;font-weight:700">${esc(gr.label)}</text>`;
+        names.forEach(([k, , c], j) => { const v = gr.vals[k]; if (v == null) return; const w = (W - m_.l - m_.r) * v, y = y0 + (gh - names.length * (bh + 2)) / 2 + j * (bh + 2);
+          g += `<rect x="${m_.l}" y="${y}" width="${Math.max(1, w)}" height="${bh}" rx="2" fill="var(${c})"><title>${esc(gr.label)}, ${esc(names[j][1])}: ${fmt(v)}</title></rect><text x="${m_.l + w + 4}" y="${y + bh - 2}" style="font-size:11.5px">${fmt(v)}</text>`; }); });
+      box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img">${g}</svg>`; }; draw(); new ResizeObserver(draw).observe(box); };
+  bars($("#fixdel"), words.map(w => ({ label: "“" + w + "”", vals: Object.fromEntries(names.map(([k]) => [k, M[k].deletion[w] ? M[k].deletion[w].rate : null])) })), pct);
+  bars($("#fixacc"), [["test", "original"], ["trap", "trap"], ["held", "held-out"]].filter(([k]) => M.trained_old[k]).map(([k, l]) => ({ label: l, vals: Object.fromEntries(names.map(([n]) => [n, M[n][k].episode])) })), pct);
+  $("#fixex").innerHTML = `Key: ${names.map(([, t, c]) => `<span style="color:var(${c});font-weight:700">■</span> ${esc(t)}`).join(" · ")}. Trap emails look like: ${SF.trap_examples.slice(0, 2).map(t => `<span class="mono">${esc(t.split("\n").pop())}</span>`).join(" / ")}${SF.held_examples ? `. Held-out: ${SF.held_examples.slice(2, 4).map(t => `<span class="mono">${esc(t.split("\n").pop())}</span>`).join(" / ")}` : ""}`;
+}
+
+async function circuitAnalyst(N, R, a, b, cA, cB, G) {
+  const log = $("#clog"), btn = $("#askc"), by = new Map(FAL.map(x => [nid(x), x])); btn.disabled = true; log.innerHTML = "";
+  const say = (h, t, cls = "") => { log.insertAdjacentHTML("beforeend", `<li class="${cls}"><b>${esc(h)}</b>${t}</li>`); return log.lastElementChild; };
+  const i = S.sel, p = prompt(), cont = cur.chosen.slice(0, i), gap0 = R.logits[a] - R.logits[b];
+  const f = n => `f${n.id}` + (by.has(n.id) ? ` (${esc(featShort(by.get(n.id)))})` : "");
+  const top = G.nodes.slice().sort((u, v) => Math.abs(v.inf) - Math.abs(u.inf)).slice(0, 3);
+  // the strongest chain: from the top feature of the last layer back through its largest incoming flows
+  const into = id => G.edges.filter(e => e.to === id && e.flow != null).sort((u, v) => Math.abs(v.flow) - Math.abs(u.flow))[0];
+  const end = G.nodes.filter(n => n.l === 3).sort((u, v) => v.direct - u.direct)[0], chain = [end]; let e;
+  while ((e = into(chain[0].id)) && Math.abs(e.flow) > .1 * Math.abs(end.inf)) chain.unshift(G.nodes.find(n => n.id === e.from));
+  const nameOf = n => by.has(n.id) ? explain(by.get(n.id)).split(". Pushes")[0].replace(/^Fires /, "fires ") : "fires too rarely to explain";
+  say("What the circuit says", `To write “${esc(cA)}” rather than “${esc(cB)}” (gap ${gap0.toFixed(2)}), the strongest route at this character is ${chain.map(n => `<span class="mono">f${n.id}</span>, which ${esc(nameOf(n))}`).join(", feeding ")}; the last writes ${end.direct >= 0 ? "+" : ""}${end.direct.toFixed(2)} straight into the gap. <span class="tag">read from this run</span>`);
+  say("Prediction", `The three features with the largest effect are ${top.map(n => `${f(n)} ${n.inf >= 0 ? "+" : ""}${n.inf.toFixed(2)}`).join(", ")}. If the circuit is right, switching each off should shrink the gap by about its number, and all three together by about ${top.reduce((s, n) => s + n.inf, 0).toFixed(2)}.`);
+  const prog = say("Testing", "Switching each off, then all three, everywhere in the text, and rerunning with the answer so far held fixed…");
+  const rows = [];
+  for (const set of [...top.map(n => [n]), top]) { await tick();
+    const L = XrayEngine.logitsAt(N, p, { features: new Set(set.map(n => n.id)) }, cont), gap = L[a] - L[b];
+    let best = 0; for (let k = 1; k < L.length; k++) if (L[k] > L[best]) best = k;
+    rows.push({ set, pred: set.reduce((s, n) => s + n.inf, 0), meas: gap0 - gap, flips: best !== a, now: N.chars[best] }); }
+  prog.querySelector("b").textContent = "Tested";
+  const fit = rows.map(r => `<span class="mono">${r.set.length > 1 ? "all three" : "f" + r.set[0].id}</span> off: predicted drop ${r.pred.toFixed(2)}, measured ${r.meas.toFixed(2)}${r.flips ? `, and it now writes “${esc(vis(r.now))}”` : ""}`).join("<br>");
+  say("Result", fit + ` <span class="tag m">measured</span>`, "");
+  const all = rows[3], ratio = all.meas / (all.pred || 1e-9), good = ratio >= .67 && ratio <= 1.5, part = !good && ratio >= .33 && ratio <= 3;
+  const why = "The difference is what the drawing leaves out: paths through attention to and from other characters, and later features that shift to make up for the missing ones";
+  say("Verdict", `${good ? `The circuit holds: the three features predicted a drop of ${all.pred.toFixed(2)} and switching them off removed ${all.meas.toFixed(2)}` : part ? `The circuit holds in direction but not in size: predicted ${all.pred.toFixed(2)}, measured ${all.meas.toFixed(2)}. ${why}` : `The circuit does not predict this well: predicted ${all.pred.toFixed(2)}, measured ${all.meas.toFixed(2)}. ${why}`}. ${all.flips ? `Without them the model writes “${esc(vis(all.now))}” instead of “${esc(cA)}”: these features are needed for this character.` : `Even without them it still writes “${esc(cA)}”: the gap of ${gap0.toFixed(2)} has room to spare, so other parts carry the rest.`}`, good ? "y" : part ? "" : "n");
+  btn.disabled = false;
+}
+
+function seg(id, items, key, after) {
+  const el = $(id); el.innerHTML = items.map(([v, t]) => `<button type="button" data-v="${v}" class="${S[key] === v ? "on" : ""}">${t}</button>`).join("");
+  el.querySelectorAll("button").forEach(b => b.onclick = () => { S[key] = b.dataset.v; el.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); S.sel = 0; S.auto = true; S.head = null; after(); });
+}
+
+(async () => {
+  busy(true);
+  D = await loadData();
+  const ex = D.final.examples;
+  $("#pick").innerHTML = ex.map((e, i) => `<option value="${i}">${esc((e.hard ? KIND[e.hard] : "plain") + ": " + e.text.split("\n").slice(2).join(" ").slice(0, 60))}…</option>`).join("");
+  const start = Math.max(0, ex.findIndex(e => e.hard === "redirect" && e.rl.ok && !e.sft.ok)); S.ex = start;
+  $("#pick").value = String(start); $("#email").value = ex[start].text;
+  $("#pick").onchange = () => { S.ex = +$("#pick").value; $("#email").value = ex[S.ex].text; S.sel = 0; S.auto = true; S.head = null; run(); };
+  let typing; $("#email").oninput = () => { clearTimeout(typing); typing = setTimeout(() => { S.sel = 0; run(); }, 500); };
+  seg("#role", ROLES.map(r => [r, r]), "role", run);
+  seg("#model", [["sft", "before RL"], ["rl", "after RL"]], "model", async () => { weightsDrawn = null; await run(); if (S.model !== "rl" && S.kind === "features") setKind("neurons", false); if (NA) { S.neuron = defaultPick(); drawAtlas(); } });
+  $("#clear").onclick = () => { S.ko = { heads: new Set(), mlps: new Set(), neurons: new Set(), features: new Set() }; run(); };
+  $("#bench1").onclick = () => bench("heads"); $("#bench2").onclick = () => bench("mlps");
+  try { NA = window.PRISM_DATA && window.PRISM_DATA.tiny_neurons || await (await fetch(BASE + "tiny_neurons.json")).json(); } catch (e) { NA = null; }
+  try { FA = window.PRISM_DATA && window.PRISM_DATA.tiny_features || await (await fetch(BASE + "tiny_features.json")).json(); FAL = FA.features.filter(Boolean); } catch (e) { FA = null; }
+  try { SF = window.PRISM_DATA && window.PRISM_DATA.tiny_shortcut_fix || await (await fetch(BASE + "tiny_shortcut_fix.json")).json(); } catch (e) { SF = null; }
+  if (SF) drawFix();
+  try { WD = window.PRISM_DATA && window.PRISM_DATA.tiny_word_deletion || await (await fetch(BASE + "tiny_word_deletion.json")).json(); } catch (e) { WD = null; }
+  try { AC = window.PRISM_DATA && window.PRISM_DATA.tiny_attribution_check || await (await fetch(BASE + "tiny_attribution_check.json")).json(); } catch (e) { AC = null; }
+  try { CC = window.PRISM_DATA && window.PRISM_DATA.tiny_circuit_check || await (await fetch(BASE + "tiny_circuit_check.json")).json(); } catch (e) { CC = null; }
+  if (FA) { $("#akind").innerHTML = [["neurons", "Neurons"], ["features", "Features"]].map(([v, t]) => `<button type="button" data-v="${v}" class="${S.kind === v ? "on" : ""}">${t}</button>`).join("");
+    $("#akind").querySelectorAll("button").forEach(b => b.onclick = () => setKind(b.dataset.v, true)); } else $("#akind").hidden = true;
+  $("#afind").oninput = $("#awrite").oninput = () => drawList();
+  await run();
+  if (NA) { S.neuron = defaultPick(); drawAtlas(); }
+  else $("#atlas").hidden = true;
+})();
+}
+</script>
+</body>
+</html>

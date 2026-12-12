@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Prism Journey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineer's walk-through, every number from a stored run
+   IDEA a signal path: bytes on disk → matrices → a forward pass → a word → an action → a reward → changed bytes
+   PICTURE the route strip at the top, one live mini-graphic per station, each a door into its section
+   COLOUR white ground, ink #101418, one working blue for marks, red for against, a yellow slab behind the key figure
+   TYPE Manrope 800 for display, Manrope for text, JetBrains Mono for bytes and tensor names
+   LAYOUT laptop: title row with the key figure, route strip full width, then sections of chart beside text; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1317);--ink:light-dark(#101418,#e8ecf1);--mut:light-dark(#5b6573,#9aa4b2);--line:light-dark(#e3e7ec,#262d36);--cell:light-dark(#f3f5f8,#171d24);--blue:light-dark(#1f4fd1,#6d93ff);--red:light-dark(#d6452f,#ff7a63);--yel:#ffd84a;--yelink:#101418;--green:light-dark(#178a5b,#4cc995)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:64px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 12px;font-weight:800}
+h2{font-size:clamp(24px,2.6vw,32px);line-height:1.1;letter-spacing:-.015em;margin:0 0 10px;font-weight:800}
+h3{font-size:17px;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:68ch}
+.mut{color:var(--mut)}
+.mono,code{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13.5px}
+a{color:var(--blue)}
+nav.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+nav.top .in{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-block:8px}
+nav.top a{flex:0 0 auto;text-decoration:none;color:var(--mut);font-weight:600;font-size:14px;padding:7px 11px;border-radius:7px;white-space:nowrap}
+nav.top a.on{color:var(--ink);background:var(--cell)}
+nav.top a:hover{color:var(--ink)}
+.head{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:end}
+.slab{background:var(--yel);color:var(--yelink);padding:18px 20px;border-radius:4px}
+.slab .big{font-size:clamp(40px,5vw,60px);font-weight:800;line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.slab p{margin:6px 0 0;font-size:15px}
+.route{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:0;margin-top:26px;position:relative}
+.route::before{content:"";position:absolute;left:4%;right:4%;top:23px;height:2px;background:var(--line)}
+.stn{position:relative;text-decoration:none;color:inherit;padding:0 6px 4px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px}
+.stn .dot{width:14px;height:14px;border-radius:50%;background:var(--bg);border:2.5px solid var(--blue);margin-top:16px;z-index:1;transition:transform .2s}
+.stn:hover .dot,.stn.on .dot{background:var(--blue);transform:scale(1.25)}
+.stn svg{width:100%;height:62px;display:block}
+.stn b{font-size:13.5px;line-height:1.2}
+.stn span{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+section{border-top:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:clamp(20px,3vw,44px);align-items:start}
+.two.even{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Manrope,system-ui,sans-serif;font-size:13px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+svg text.m{fill:var(--mut)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{text-align:left;font-weight:600;color:var(--mut);font-size:13px;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;padding:2px 7px;border-radius:4px;background:var(--cell);white-space:nowrap}
+.tag.m{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.tag.r{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bar{display:grid;grid-template-columns:minmax(90px,170px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:14px;background:var(--cell);border-radius:3px;position:relative;overflow:hidden}
+.bar .t i{position:absolute;left:0;top:0;bottom:0;background:var(--blue);border-radius:3px}
+.bar .v{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:5.5em;text-align:right}
+.hex{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0;max-width:440px}
+.hex div{font-family:"JetBrains Mono",monospace;font-size:15px;padding:8px 9px;border:1px solid var(--line);border-radius:5px;text-align:center;min-width:52px}
+.hex div small{display:block;color:var(--mut);font-size:12px;margin-top:3px}
+.bits{display:flex;flex-wrap:wrap;gap:2px;font-family:"JetBrains Mono",monospace;font-size:14px;margin:8px 0 4px}
+.bits span{width:22px;text-align:center;padding:4px 0;border-radius:3px}
+.b-s{background:color-mix(in srgb,var(--red) 20%,transparent)}.b-e{background:color-mix(in srgb,var(--blue) 18%,transparent)}.b-m{background:var(--cell)}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;font-size:15px}
+.steps li::before{content:counter(s);font-weight:800;color:var(--blue)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:600 14px Manrope,sans-serif;border:0;background:none;color:var(--mut);padding:8px 12px;min-height:38px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 12px}
+.card{border:1px solid var(--line);border-radius:8px;padding:14px 16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.chips span{font-family:"JetBrains Mono",monospace;font-size:12.5px;background:var(--cell);padding:2px 6px;border-radius:4px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.ctx{font-size:13px;color:var(--mut);overflow-wrap:anywhere}
+.ctx b{color:var(--ink);background:color-mix(in srgb,var(--yel) 55%,transparent);font-weight:700;padding:0 2px;border-radius:2px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:14px;margin:12px 0}
+.kpis div b{display:block;font-size:26px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.kpis div span{font-size:13.5px;color:var(--mut)}
+.lane{display:grid;grid-template-columns:minmax(0,210px) minmax(0,1fr);gap:18px;padding:18px 0;border-top:1px solid var(--line)}
+.lane>div:first-child h3{font-size:16px}
+.ow .nums{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0 8px}
+.ow .nums div{flex:1 1 9em}
+.ow .nums b{display:block;font-size:22px;font-weight:800;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.15}
+.ow .nums span{font-size:13px;color:var(--mut)}
+.ow h3 a{color:inherit;text-decoration:none}.ow h3 a:hover{text-decoration:underline}
+.ow .src{font-size:12.5px;color:var(--mut);overflow-wrap:anywhere;margin-top:6px}
+.tag.k{background:color-mix(in srgb,var(--yel) 45%,transparent);color:var(--ink)}
+.meet{border-left:3px solid var(--yel);padding:2px 0 2px 12px}
+.meet b{font-size:14px}
+.meet p{font-size:14.5px;margin:4px 0 0}
+@media(max-width:900px){.lane{grid-template-columns:minmax(0,1fr);gap:8px}}
+.verdict{display:inline-block;font-weight:800;font-size:14px;padding:4px 10px;border-radius:5px;background:var(--ink);color:var(--bg);margin:2px 0 8px}
+.claim{padding:22px 0;border-top:1px solid var(--line)}
+.claim blockquote{margin:0 0 8px;padding:6px 0 6px 12px;border-left:3px solid var(--yel);font-size:15.5px;max-width:70ch}
+.strip{display:grid;gap:1px;margin-top:6px}
+.strip div{display:grid;gap:1px}
+.strip i{display:block;height:7px;background:var(--cell)}
+.strip i.y{background:var(--green)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mut);margin-top:6px}
+.lg span::before{content:"";display:inline-block;width:12px;height:3px;vertical-align:middle;margin-right:5px;background:var(--c,var(--blue))}
+.egrid{display:grid;grid-template-columns:repeat(32,minmax(0,1fr));gap:2px;margin:8px 0}
+.egrid i{display:block;aspect-ratio:1;border-radius:2px;cursor:pointer;background:var(--blue)}
+.egrid i.sel{outline:2px solid var(--ink);outline-offset:1px}
+@media(max-width:600px){.egrid{grid-template-columns:repeat(16,minmax(0,1fr))}}
+.note{font-size:14px;color:var(--mut);border-left:3px solid var(--line);padding-left:10px;margin-top:10px;max-width:72ch}
+footer{color:var(--mut);font-size:14px}
+@media(max-width:900px){.head,.two,.two.even{grid-template-columns:minmax(0,1fr)}.route{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:12px}.route::before{display:none}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 4px}.bar{grid-template-columns:minmax(70px,110px) minmax(0,1fr) auto}.stn svg{height:46px}}
+</style>
+</head>
+<body>
+<nav class="top"><div class="in band" style="padding-block:6px" id="nav"></div></nav>
+<header class="band"><div class="wrap">
+  <div class="head">
+    <div>
+      <h1>From raw weights to a decision, and back</h1>
+      <p class="mut" id="lede">One open model, followed from the bytes in its weight file to a word, a tool call, a reward, and the bytes reinforcement learning changed. Every number below comes from a stored run in Prism.</p>
+    </div>
+    <div class="slab" id="slab"><div class="big">…</div><p>Loading the runs…</p></div>
+  </div>
+  <div class="route" id="route"></div>
+</div></header>
+<main id="main"></main>
+<footer class="band"><div class="wrap" id="foot"></div></footer>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const vis = s => esc(String(s).replace(/\n+/g, "↵").replace(/\t/g, "⇥").replace(/ {2,}/g, " ").replace(/^ /, "␣").replace(/ $/, "␣"));
+const pct = (v, d = 0) => (100 * v).toFixed(d) + "%";
+const fmtB = b => b >= 1e9 ? (b / 1e9).toFixed(1) + " GB" : b >= 1e6 ? (b / 1e6).toFixed(1) + " MB" : (b / 1e3).toFixed(0) + " kB";
+const fmtP = p => p >= 1e9 ? (p / 1e9).toFixed(p >= 1e10 ? 0 : 1) + "B" : (p / 1e6).toFixed(0) + "M";
+const short = n => n.split("/").pop();
+const SVGNS = "http://www.w3.org/2000/svg";
+const BASE = (window.PRISM_BUNDLES || "bundles/");
+async function load(name) { if (window.PRISM_DATA && window.PRISM_DATA[name]) return window.PRISM_DATA[name]; try { const r = await fetch(BASE + name + ".json"); return r.ok ? await r.json() : null; } catch (e) { return null; } }
+function draw(el, fn) { const go = () => { const W = el.clientWidth, H = el.clientHeight; if (W > 0) el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${fn(W, H)}</svg>`; }; const ro = new ResizeObserver(go); ro.observe(el); go(); }
+const line = (pts, c, w = 2, dash = "") => `<polyline fill="none" stroke="${c}" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ""} stroke-linejoin="round" points="${pts.map(p => p.map(v => v.toFixed(1)).join(",")).join(" ")}"/>`;
+function heat(v, max, neg) { const t = Math.min(1, Math.abs(v) / (max || 1)); const c = v < 0 && neg ? "var(--red)" : "var(--blue)"; return `fill="${c}" fill-opacity="${(0.06 + 0.94 * t).toFixed(3)}"`; }
+function bars(rows, fmt, max) { const mx = max || Math.max(...rows.map(r => Math.abs(r[1])), 1e-9); return `<div class="bars">${rows.map(([k, v, c]) => `<div class="bar"><span>${k}</span><div class="t"><i style="width:${(100 * Math.abs(v) / mx).toFixed(1)}%;${c ? "background:" + c : ""}"></i></div><span class="v">${fmt(v)}</span></div>`).join("")}</div>`; }
+
+const S = {};
+(async () => {
+  const [J, R, HI, AM, AMB, OW, CL, QB, RC] = await Promise.all(["journey", "raw_big", "heads_ica", "agent_map", "agent_map_big", "own_work", "claims", "qwen35b", "router_read_check"].map(load)); const AM7 = null;
+  if (!J) { $("#main").innerHTML = `<div class="band"><div class="wrap"><p>The journey run (web/bundles/journey.json) is not available.</p></div></div>`; return; }
+  Object.assign(S, { J, R, HI, AM, AMB, AM7 });
+  const F = J.forward, P = J.prediction, A = J.agent, RL = J.rl, WA = J.weights_after, RW = J.raw, cfg = RW.config;
+  $("#slab").innerHTML = `<div class="big">${F.max_abs_diff.toExponential(1)}</div><p>Largest difference between the forward pass written here from the raw bytes and the transformers library, over all ${F.tokens.length} × ${cfg.vocab.toLocaleString()} logits. Both put “${esc(F.top5[0].token.trim())}” first at ${pct(F.top5[0].p)}.</p>`;
+  $("#lede").innerHTML = `One open model, <b>${esc(short(J.model))}</b>, followed from the bytes in its weight file to a word, a tool call, a reward, and the bytes reinforcement learning changed. Every number below comes from a stored run in Prism; each is marked <span class="tag m">measured</span> when a part was switched off or changed to get it, and <span class="tag r">read</span> when it was read off weights or activations.`;
+
+  const ST = [
+    ["bytes", "Bytes", fmtB(RW.file_bytes)], ["tensors", "Matrices", fmtP(RW.params)], ["forward", "Forward pass", F.max_abs_diff.toExponential(0)],
+    ["prediction", "The word", pct(F.top5[0].p)], ["heads", "Heads", HI ? HI.models.length + " models" : "–"], ["directions", "Directions", HI ? "ICA" : "–"],
+    ["agent", "Agent", A.tool.replace("_", " ")], ["rl", "RL", pct(RL.checkpoints[0].accuracy, 1) + " → " + pct(RL.checkpoints.at(-1).accuracy, 1)], ["after", "Back to weights", (100 * WA.mean_relative).toFixed(2) + "%"]];
+  $("#nav").innerHTML = ST.map(s => `<a href="#${s[0]}" data-k="${s[0]}">${s[1]}</a>`).join("") + (R ? `<a href="#bigger" data-k="bigger">Bigger models</a>` : "") + (OW ? `<a href="#yours" data-k="yours">Your other work</a>` : "") + (CL ? `<a href="#tested" data-k="tested">Claims tested</a>` : "") + (QB ? `<a href="#q35" data-k="q35">35B, from weights</a>` : "") + `<a href="tiny.html">Tiny agent ↗</a>`;
+  const lensP = P.lens.map(d => d.p_target);
+  const mini = {
+    bytes: (W, H) => RW.example.bytes_hex.split(" ").slice(0, 8).map((b, i) => `<text x="${(i % 4) * W / 4 + W / 8}" y="${i < 4 ? 24 : 48}" text-anchor="middle" class="mono" style="font-family:JetBrains Mono,monospace;font-size:12px">${b}</text>`).join(""),
+    tensors: (W, H) => { const k = Object.keys(RW.frob_norm), L = cfg.layers; let s = ""; k.forEach((kk, j) => RW.frob_norm[kk].forEach((v, l) => { const mx = Math.max(...RW.frob_norm[kk]); s += `<rect x="${l * W / L}" y="${j * H / k.length}" width="${W / L + .5}" height="${H / k.length + .5}" ${heat(v, mx)}/>`; })); return s; },
+    forward: (W, H) => Array.from({ length: 6 }, (_, i) => `<rect x="${W * .2}" y="${4 + i * (H - 8) / 6}" width="${W * .6}" height="${(H - 8) / 6 - 3}" rx="2" fill="var(--blue)" fill-opacity="${.25 + i * .13}"/>`).join(""),
+    prediction: (W, H) => line(lensP.map((v, i) => [4 + i * (W - 8) / (lensP.length - 1), H - 4 - v * (H - 8)]), "var(--blue)", 2.2),
+    heads: (W, H) => { if (!HI) return ""; const m = HI.models.at(-1), hs = m.head_finder.heads, L = m.layers, Hh = m.heads, mx = Math.max(...hs.map(h => h.induction)); return hs.map(h => `<rect x="${h.layer * W / L}" y="${h.head * H / Hh}" width="${W / L + .3}" height="${H / Hh + .3}" ${heat(h.induction, mx)}/>`).join(""); },
+    directions: (W, H) => { if (!HI) return ""; const c = HI.models.at(-1).ica.concentration; return [["ica", c.ica], ["pca", c.pca], ["random", c.random]].map(([k, v], i) => `<rect x="${8 + i * (W - 16) / 3}" y="${H - 4 - v / Math.max(c.ica, c.pca, c.random) * (H - 10)}" width="${(W - 16) / 3 - 8}" height="${v / Math.max(c.ica, c.pca, c.random) * (H - 10)}" fill="var(--blue)" fill-opacity="${i ? .35 : 1}"/>`).join(""); },
+    agent: (W, H) => line(A.share_by_layer.map((v, i) => [4 + i * (W - 8) / (A.share_by_layer.length - 1), H - 4 - v * (H - 8)]), "var(--blue)", 2.2),
+    rl: (W, H) => { const c = RL.reward_curve, sm = c.map((_, i) => { const w = c.slice(Math.max(0, i - 4), i + 1); return w.reduce((a, b) => a + b, 0) / w.length; }); return line(sm.map((v, i) => [4 + i * (W - 8) / (sm.length - 1), H - 4 - v * (H - 8)]), "var(--blue)", 2.2); },
+    after: (W, H) => { const v = WA.per_layer, mx = Math.max(...v); return v.map((x, l) => `<rect x="${l * W / v.length}" y="${H - x / mx * (H - 4)}" width="${W / v.length - 1}" height="${x / mx * (H - 4)}" fill="var(--blue)"/>`).join(""); },
+  };
+  $("#route").innerHTML = ST.map(s => `<a class="stn" href="#${s[0]}" data-k="${s[0]}"><div class="mini" style="width:100%;height:62px"></div><div class="dot"></div><b>${s[1]}</b><span>${esc(s[2])}</span></a>`).join("");
+  document.querySelectorAll(".stn").forEach(a => draw(a.querySelector(".mini"), mini[a.dataset.k]));
+
+  const sec = (id, title, body) => `<section id="${id}" class="band"><div class="wrap">${title ? `<h2>${title}</h2>` : ""}${body}</div></section>`;
+  let html = "";
+
+  // 1 bytes
+  const ex = RW.example, hx = ex.bytes_hex.split(" ");
+  const pairs = []; for (let i = 0; i < 16; i += 2) pairs.push([hx[i], hx[i + 1]]);
+  const u16 = parseInt(pairs[0][1] + pairs[0][0], 16), bits = u16.toString(2).padStart(16, "0");
+  html += sec("bytes", `${fmtB(RW.file_bytes)} on disk, and the first number in it`,
+    `<div class="two"><div>
+      <p>The file is <code>model.safetensors</code>: an 8-byte length, then a JSON header of ${RW.header_bytes.toLocaleString()} bytes naming ${RW.n_tensors} tensors with their shape, type and byte range, then the numbers, back to back. Prism opens it as plain bytes. <span class="tag r">read</span></p>
+      <p>Each number is a <b>bfloat16</b>: two bytes, little-endian. Put them the other way round and you have the top 16 bits of an ordinary 32-bit float: 1 sign bit, 8 exponent bits, 7 mantissa bits.</p>
+      <div class="scroll"><table><thead><tr><th>tensor</th><th>type</th><th>shape</th><th class="n">bytes</th></tr></thead><tbody>${RW.header_sample.map(h => `<tr><td class="mono" style="overflow-wrap:anywhere">${esc(h.name)}</td><td>${h.dtype}</td><td class="mono">${h.shape.join(" × ")}</td><td class="n">${(h.offsets[1] - h.offsets[0]).toLocaleString()}</td></tr>`).join("")}</tbody></table></div>
+      <p class="note">First rows of the header. Embeddings are ${RW.tied_embeddings ? "tied: the same matrix turns token ids into vectors at the start and vectors into word scores at the end" : "separate from the output head"}.</p>
+    </div><div>
+      <h3>${esc(ex.tensor)}, from byte ${ex.offset.toLocaleString()}</h3>
+      <div class="hex">${pairs.map((p, i) => `<div>${p[0]} ${p[1]}<small>${ex.values[i]}</small></div>`).join("")}</div>
+      <p class="mut" style="font-size:14px">16 bytes = 8 weights of the first layer's query projection (${ex.shape.join(" × ")}).</p>
+      <h3 style="margin-top:14px">The first one, bit by bit</h3>
+      <div class="bits">${bits.split("").map((b, i) => `<span class="${i === 0 ? "b-s" : i < 9 ? "b-e" : "b-m"}">${b}</span>`).join("")}</div>
+      <p style="font-size:15px">${pairs[0][1]} ${pairs[0][0]} → sign ${bits[0] === "1" ? "−" : "+"}, exponent ${parseInt(bits.slice(1, 9), 2)} − 127 = ${parseInt(bits.slice(1, 9), 2) - 127}, mantissa 1.${bits.slice(9)}₂ → <b>${ex.values[0]}</b></p>
+    </div></div>`);
+
+  // 2 tensors
+  const G = RW.groups, Gt = Object.values(G).reduce((a, b) => a + b, 0), kinds = Object.keys(RW.frob_norm);
+  html += sec("tensors", `${fmtP(RW.params)} numbers in ${cfg.layers} identical blocks`,
+    `<div class="two"><div>
+      <p>${cfg.layers} layers, each with attention (${cfg.heads} query heads sharing ${cfg.kv_heads} key/value heads of ${cfg.head_dim} dimensions) and a gated MLP of ${cfg.d_mlp.toLocaleString()} units, around a stream of ${cfg.d_model} numbers per token. The vocabulary has ${cfg.vocab.toLocaleString()} entries. <span class="tag r">read</span></p>
+      ${bars(Object.entries(G).map(([k, v]) => [k, v / Gt]), v => pct(v, 1))}
+      <p class="note">Mid-depth query matrix: participation ratio ${RW.q_mid_participation_ratio} of ${RW.q_mid_dims} possible dimensions (how many directions carry its weight). Mean embedding row norm ${RW.embed_norm_mean}.</p>
+    </div><div>
+      <h3>Size of every matrix (Frobenius norm), layer by layer</h3>
+      <div class="fig" id="f-norms" style="min-height:260px"></div>
+      <p class="mut" style="font-size:14px">Each row scaled to its own largest layer. Darker = larger.</p>
+    </div></div>`);
+
+  // 3 forward
+  html += sec("forward", "A forward pass written from those bytes alone",
+    `<div class="two"><div>
+      <ol class="steps">${F.steps.map(s => `<li><span>${esc(s)}</span></li>`).join("")}</ol>
+      <p class="note">About 40 lines of PyTorch, no model library: RMSNorm with ε = ${cfg.rms_eps}, rotary positions with base ${cfg.rope_theta.toLocaleString()}, causal softmax. It ran in ${F.seconds} s on CPU.</p>
+    </div><div>
+      <h3>“${esc(J.prompt)}” → next token</h3>
+      ${bars(F.top5.map(t => [`<span class="mono">${vis(t.token)}</span>`, t.p]), v => pct(v, 1), 1)}
+      <div class="kpis"><div><b>${F.max_abs_diff.toExponential(1)}</b><span>largest logit difference vs transformers</span></div><div><b>${F.same_top5 ? "yes" : "no"}</b><span>same top 5 tokens, same order</span></div><div><b>${F.tokens.length}</b><span>prompt tokens</span></div></div>
+    </div></div>`);
+
+  // 4 prediction
+  const C = P.contributions, cL = Array.from({ length: cfg.layers }, (_, l) => [C.find(c => c.part === "attn " + l).value, C.find(c => c.part === "mlp " + l).value]);
+  html += sec("prediction", `Where “${esc(J.target.trim())}” comes from`,
+    `<div class="two even"><div>
+      <h3>Read after every layer (logit lens) <span class="tag r">read</span></h3>
+      <div class="fig" id="f-lens" style="min-height:280px"></div>
+      <p>${P.first_top_layer !== null ? `From layer ${P.first_top_layer} on, “${esc(J.target.trim())}” is the top guess and stays there.` : ""} The stream is passed through the final norm and the embedding matrix after each layer.</p>
+    </div><div>
+      <h3>Its score, split into every part that wrote it <span class="tag r">read</span></h3>
+      <div class="fig" id="f-dla" style="min-height:280px"></div>
+      <p>With the final norm's scale frozen the score is a sum: embedding ${C[0].value.toFixed(2)} + ${cfg.layers} attention and ${cfg.layers} MLP outputs = <b>${P.sum_of_parts.toFixed(2)}</b>, the model's logit is <b>${P.logit.toFixed(2)}</b>.</p>
+    </div></div>
+    <h3 style="margin-top:22px">Then each big part is switched off <span class="tag m">measured</span></h3>
+    <div class="scroll"><table><thead><tr><th>part zeroed</th><th class="n">credited</th><th class="n">p before</th><th class="n">p after</th><th>top word after</th></tr></thead><tbody>${P.tested.map(t => `<tr><td>${t.part.replace("attn", "attention, layer").replace("mlp", "MLP, layer")}</td><td class="n">${t.credited > 0 ? "+" : ""}${t.credited.toFixed(2)}</td><td class="n">${pct(t.p_before, 1)}</td><td class="n">${pct(t.p_after, 1)}</td><td class="mono">${vis(t.top_after)}</td></tr>`).join("")}</tbody></table></div>
+    <p class="note">${(() => { const t = P.tested; const big = t.reduce((a, b) => (b.p_before - b.p_after) > (a.p_before - a.p_after) ? b : a); const neg = t.filter(x => x.credited < 0 && x.p_after < x.p_before); return `Credit and effect disagree. ${big.part.replace("attn", "Attention").replace("mlp", "MLP").replace(" ", ", layer ")} is credited ${big.credited > 0 ? "+" : ""}${big.credited.toFixed(2)} but its removal costs the most (${pct(big.p_before, 1)} → ${pct(big.p_after, 1)}).` + (neg.length ? ` ${neg.map(x => x.part.replace("attn", "Attention").replace("mlp", "MLP").replace(" ", ", layer ")).join(" and ")} ${neg.length > 1 ? "are" : "is"} credited against the word, yet removing ${neg.length > 1 ? "them" : "it"} lowers it too: the credit freezes the final norm, and removing a large output changes that norm and everything after it.` : ""); })()} The strongest attention layer (${P.best_attn_layer}) reads mostly from ${P.best_attn_reads.slice(0, 3).map(d => `“${esc(d.token.trim())}” (${pct(d.weight)})`).join(", ")} at the last position.</p>`);
+
+  // 5 heads
+  if (HI) {
+    html += sec("heads", "Every attention head, scored and tested",
+      `<p>After HeadVis (Anthropic, on Neuronpedia since June 2026): each head gets scores from its attention patterns <span class="tag r">read</span>, and the heads a score ranks highest are switched off to check the behaviour depends on them <span class="tag m">measured</span>. Induction: on a random sequence shown twice, how much a token in the second copy looks at the token after its first appearance.</p>
+      <div class="ctl"><div class="seg" id="h-model">${HI.models.map((m, i) => `<button data-i="${i}" class="${i === HI.models.length - 1 ? "on" : ""}">${short(m.model)}</button>`).join("")}</div>
+      <div class="seg" id="h-metric">${["induction", "previous", "duplicate", "first", "sharpness"].map((k, i) => `<button data-k="${k}" class="${i ? "" : "on"}">${{ induction: "induction", previous: "previous token", duplicate: "duplicate token", first: "first token", sharpness: "sharpness" }[k]}</button>`).join("")}</div></div>
+      <div class="two"><div class="fig" id="f-heads" style="min-height:330px"></div><div id="h-card"></div></div>`);
+    html += sec("directions", "Directions found without training a dictionary",
+      `<p>After ICA Lens (Liu, Han et al., 2026; on Neuronpedia since November 2026): the residual stream at one layer is whitened onto its top principal directions and rotated by independent component analysis into the least Gaussian directions. Each gets a dashboard: the tokens it fires on, and the words it pushes when written into the stream.</p>
+      <div class="ctl"><div class="seg" id="i-model">${HI.models.map((m, i) => `<button data-i="${i}" class="${i === HI.models.length - 1 ? "on" : ""}">${short(m.model)}</button>`).join("")}</div></div>
+      <div id="i-body"></div>`);
+  }
+
+  // 6 agent
+  const ladder = [];
+  if (AM) AM.models.forEach(m => ladder.push(m));
+  if (AMB) AMB.models.forEach(m => ladder.push(m));
+  if (AM7) AM7.models.forEach(m => ladder.push(m));
+  const pS = m => m.n_params || 0; ladder.sort((a, b) => (parseFloat((a.model.match(/([\d.]+)B/) || [0, 0])[1]) - parseFloat((b.model.match(/([\d.]+)B/) || [0, 0])[1])));
+  html += sec("agent", "The same weights as an agent",
+    `<div class="two"><div>
+      <p>Given four tools and the request <i>“${esc(A.user.join(" "))}”</i>, it calls <code>${esc(A.tool)}(${esc(Object.entries(A.args || {}).map(([k, v]) => k + "=" + v).join(", "))})</code>. Reading the stream after each layer as a choice among the four tools' first tokens, the chosen tool leads from layer ${A.lead_layer} <span class="tag r">read</span>; it wins by ${A.margin.toFixed(2)} logits.</p>
+      <h3>What the choice rests on <span class="tag m">measured</span></h3>
+      ${bars(A.why.map(w => [`<span title="${esc(w.text)}">${esc(w.part)}</span>`, w.effect, w.effect < 0 ? "var(--red)" : ""]), v => (v > 0 ? "+" : "") + v.toFixed(2))}
+      <p class="note">Effect = margin with the whole context minus margin with that sentence removed. ${A.argument && A.argument.key ? `The argument ${esc(A.argument.key)} = “${esc(A.argument.value)}” traces to ${esc(A.argument.source)} (readable from layer ${A.argument.readable_layer}).` : ""}</p>
+    </div><div>
+      <h3>Share of “${esc(A.tool)}” among the four tools, after every layer</h3>
+      <div class="fig" id="f-agent" style="min-height:250px"></div>
+      ${ladder.length ? `<h3 style="margin-top:16px">Six multi-step tasks, by model size</h3><div class="scroll"><table><thead><tr><th>model</th><th class="n">finished alone</th><th class="n">right plan when pushed</th><th>run on</th></tr></thead><tbody>${ladder.map(m => `<tr><td>${short(m.model)}</td><td class="n">${m.runs.filter(r => r.acted_correct).length} of ${m.runs.length}</td><td class="n">${m.runs.filter(r => r.plan_correct).length} of ${m.runs.length}</td><td>${esc(m.precision || "CPU, fp32")}</td></tr>`).join("")}</tbody></table></div><p class="note">Pushed: when the model writes prose instead of the next call, the opening of a call is written for it and it picks the tool.</p>` : ""}
+    </div></div>`);
+
+  // 7 RL
+  const c0 = RL.checkpoints[0], c1 = RL.checkpoints.at(-1), ab = RL.ablate;
+  html += sec("rl", "An RL environment: requests in, a tool out, reward for the right one",
+    `<div class="two"><div>
+      <p>Each episode is one request from a held-in set (single requests and the second step of two-step ones); the model samples one of ${RL.tools.length} tools from its own probabilities and gets <b>reward ${esc(RL.reward)}</b>. ${esc(RL.method)} trains rank-${RL.rank} LoRA adapters on every query and value projection: ${RL.trainable_parameters.toLocaleString()} trainable numbers, ${RL.steps} steps of ${RL.batch} episodes.</p>
+      <div class="kpis"><div><b>${pct(c0.accuracy, 1)} → ${pct(c1.accuracy, 1)}</b><span>held-out accuracy (${RL.n_eval} requests, unseen wordings)</span></div><div><b>${c1.fixed} / ${c1.broken}</b><span>fixed / broken</span></div><div><b>${c1.general_loss_change >= 0 ? "+" : ""}${c1.general_loss_change.toFixed(3)}</b><span>change in loss on ordinary text</span></div></div>
+      <h3>Where the gain sits <span class="tag m">measured</span></h3>
+      ${bars([["all adapters", ab.acc_full], [`without the 6 most-changed layers`, ab.acc_without_top], [`without the 6 least-changed`, ab.acc_without_bottom], ["without any (base)", ab.acc_without_all]], v => pct(v, 1), 1)}
+      <p class="note">Most-changed layers: ${ab.top_layers.join(", ")}. Least: ${ab.bottom_layers.join(", ")}.</p>
+    </div><div>
+      <h3>Reward per step, and held-out accuracy at checkpoints</h3>
+      <div class="fig" id="f-rl" style="min-height:280px"></div>
+      ${RL.examples.length ? `<div class="scroll" style="margin-top:12px"><table><thead><tr><th>request</th><th>right tool</th><th>before</th><th>after</th></tr></thead><tbody>${RL.examples.map(e => `<tr><td>${esc(e.user)}</td><td class="mono">${esc(e.correct)}</td><td class="mono">${esc(e.before)}</td><td class="mono" style="color:${e.outcome === "fixed" ? "var(--green)" : "var(--red)"}">${esc(e.now)}</td></tr>`).join("")}</tbody></table></div>` : ""}
+    </div></div>`);
+
+  // 8 after
+  html += sec("after", "Back to the weights: what reinforcement changed",
+    `<div class="two"><div>
+      <p>The adapters merge into the same matrices read in step 2: W + (α/r)·B·A. Relative to each raw matrix, the update averages <b>${(100 * WA.mean_relative).toFixed(3)}%</b> of its size <span class="tag r">read</span>. Small, and not spread evenly.</p>
+      <p>Effective rank of the updates (participation ratio, at most ${RL.rank}): query ${(WA.effective_rank.q_proj.reduce((a, b) => a + b, 0) / cfg.layers).toFixed(2)}, value ${(WA.effective_rank.v_proj.reduce((a, b) => a + b, 0) / cfg.layers).toFixed(2)} on average.</p>
+      <p class="note">The switched-off test in the RL section is what says which of these changes matter; size alone does not.</p>
+    </div><div>
+      <h3>‖ΔW‖ / ‖W‖ per layer, query and value</h3>
+      <div class="fig" id="f-after" style="min-height:260px"></div>
+    </div></div>`);
+
+  // 9 bigger
+  if (R && R.models.length) {
+    const ms = R.models;
+    html += sec("bigger", "Bigger models, from their raw weights, without downloading them",
+      `<p>For models too large to load here, Prism reads the safetensors headers and a few small tensors over HTTP range requests: every layer's two norm-gain vectors and one mid-depth key projection. No code from the repository runs. <span class="tag r">read</span></p>
+      <div class="scroll"><table><thead><tr><th>model</th><th class="n">parameters</th><th class="n">layers</th><th class="n">width</th><th class="n">heads (kv)</th><th class="n">weights</th><th class="n">fetched</th><th class="n">key matrix PR</th></tr></thead><tbody>${ms.map(m => `<tr><td>${short(m.model)}</td><td class="n">${fmtP(m.params)}</td><td class="n">${m.layers}</td><td class="n">${m.d_model.toLocaleString()}</td><td class="n">${m.heads} (${m.kv_heads})</td><td class="n">${fmtB(m.file_bytes)}</td><td class="n">${fmtB(m.bytes_fetched)}</td><td class="n">${m.k_mid.participation_ratio} / ${Math.min(...m.k_mid.shape)}</td></tr>`).join("")}</tbody></table></div>
+      <div class="two even" style="margin-top:18px"><div><h3>Mean gain of the norm before each MLP, by depth</h3><div class="fig" id="f-big" style="min-height:260px"></div></div>
+      <div><h3>Largest single gain, before attention</h3><div class="fig" id="f-big2" style="min-height:260px"></div></div></div>
+      <p class="note">Depth is shown as a share of each model's layers. PR: participation ratio of the mid-depth key projection's singular values.</p>`);
+  }
+
+  if (OW) {
+    const KIND = { stored: ["measured", "m", "a stored run in the repository or a real training run"], simulated: ["simulated", "", "a seeded simulation"], derived: ["derived", "r", "worked out from a formula or datasheet"], readme: ["README only", "k", "stated in the README; no stored result file"] };
+    const LANE = [["bytes", "Bytes cost time", "Reading the weights is the bottleneck of every token."], ["tensors", "Making the matrices", "Training runs that produce weights like the ones above."], ["prediction", "Serving the word", "Getting the next token out fast, and many of them."], ["rl", "Preference tuning and RL", "Changing the weights with rewards and preferences."], ["agent", "Agents", "When the model acts over many steps."]];
+    const NAME = Object.fromEntries(ST.map(x => [x[0], x[1]]));
+    S.owk = "all";
+    const card = it => `<div class="card ow" data-kind="${it.kind}"><h3><a href="${esc(it.url)}" target="_blank" rel="noopener">${esc(it.title)} ↗</a></h3><span class="tag ${KIND[it.kind][1]}">${KIND[it.kind][0]}</span>
+      <div class="nums">${it.nums.map(n => `<div><b>${esc(n[0])}</b><span>${esc(n[1])}</span></div>`).join("")}</div>
+      <p style="font-size:14.5px;margin:0">${esc(it.what)}</p>${it.caveat ? `<p class="note" style="margin-top:8px">${esc(it.caveat)}</p>` : ""}
+      <div class="src">source: <span class="mono" style="font-size:12.5px">${esc(it.where)}</span>${it.demo ? ` · <a href="${esc(it.demo)}" target="_blank" rel="noopener">live demo</a>` : ""}</div></div>`;
+    const counts = Object.fromEntries(Object.keys(KIND).map(k => [k, OW.items.filter(i => i.kind === k).length]));
+    html += sec("yours", "The same route, through your other work",
+      `<p>${OW.items.length} results from your public repositories and posts, placed at the stop they belong to. Each says how its number was obtained; only the <span class="tag m">measured</span> ones come from a stored run, the rest are simulations, derivations, or a README line. Nothing here was re-run.</p>
+      <h3 style="margin-top:18px">Where they meet this page</h3>
+      <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr));margin-bottom:22px">${OW.links.map(l => `<div class="meet"><b>${esc(l.a)} ↔ ${esc(l.b)}</b><p>${esc(l.text)}</p><p style="font-size:13px"><a href="#${l.stage}">${esc(NAME[l.stage] || l.stage)} on this page ↑</a></p></div>`).join("")}</div>
+      <div class="ctl"><div class="seg" id="ow-kind"><button class="on" data-k="all">All ${OW.items.length}</button>${Object.keys(KIND).filter(k => counts[k]).map(k => `<button data-k="${k}">${KIND[k][0]} ${counts[k]}</button>`).join("")}</div><span class="mut" id="ow-kind-note" style="font-size:14px"></span></div>
+      ${LANE.filter(([k]) => OW.items.some(i => i.stage === k)).map(([k, t, d]) => `<div class="lane" id="yours-${k}"><div><h3>${t}</h3><p class="mut" style="font-size:14px;margin:0 0 6px">${d}</p><a href="#${k}" style="font-size:13.5px">${esc(NAME[k])} on this page ↑</a></div><div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">${OW.items.filter(i => i.stage === k).map(card).join("")}</div></div>`).join("")}
+      <p class="note">Also on the route, without stored numbers yet: ${OW.also.map(a => `<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.title)}</a> (${esc(a.what)})`).join("; ")}.</p>`);
+  }
+
+  if (CL) {
+    const fig = (id, h = 280) => `<div class="fig" id="${id}" style="min-height:${h}px"></div>`;
+    const P = x => (100 * x).toFixed(1) + "%";
+    let body = `<p>Four sentences from your posts, each checked against a real model or a real training log. Each block says what was run, and the verdict is worked out from the numbers on the page.</p>`;
+    const SR = CL.signal_rung, SP = CL.signal_policy;
+    if (SR) {
+      const t = SR.total, share = t.actual / t.groups, pred = t.uniform / t.groups;
+      body += `<div class="claim" id="t-signal"><h3>“Most of your rollouts change nothing.” <a href="https://sugeerth.github.io/blog/rl-environment-signal/" target="_blank" rel="noopener">post ↗</a></h3>
+        <blockquote>A GRPO group whose ${SR.group} rollouts all agree has zero advantage; the useful share is 1 − p<sup>G</sup> − (1 − p)<sup>G</sup>.</blockquote>
+        <span class="verdict">${share < 0.8 * pred ? "Stronger than the formula" : "Holds"}</span>
+        <div class="two"><div>
+          <div class="kpis"><div><b>${t.actual} of ${t.groups}</b><span>groups in your Rung GRPO run carried any gradient (${P(share)}) <span class="tag m">logged</span></span></div><div><b>${Math.round(t.uniform)}</b><span>what the formula predicts at each step's mean reward (${P(pred)})</span></div><div><b>${Math.round(t.by_level)}</b><span>predicted from the run's logged pass rate per difficulty level</span></div></div>
+          <p>The formula is right about any single task. Applied to an average pass rate, it assumes every task sits at that average. In this run it overshoots by a wide margin. It still overshoots when given each difficulty level's own pass rate, so pass rates must vary between tasks within a level too: many groups are solved by all 8 rollouts or by none.</p>
+          ${SP ? `<p>On this page's tool task, the policy's own chance of picking the right tool per request gives the same picture. Before RL, the mean pass rate is ${P(SP.before.mean_pass)}: the formula at that mean says ${P(SP.before.formula_at_mean)} of groups of ${SP.group} would be useful, but per request it is ${P(SP.before.useful_share)}. After RL: ${P(SP.after.useful_share)} against ${P(SP.after.formula_at_mean)}. <span class="tag m">measured</span></p>` : ""}
+          <p class="note">Source: <a href="https://github.com/sugeerth/agentic-post-training/blob/main/runs/qwen0.5b-selflearn/steps.jsonl" target="_blank" rel="noopener">${esc(SR.source.split(" ")[1] || SR.source)}</a>, ${SR.steps} steps of ${SR.rows[0].groups} groups on ${esc(short(SR.model))}.</p>
+        </div><div>${fig("f-signal")}<div class="lg"><span style="--c:color-mix(in srgb,var(--blue) 35%,transparent)">groups that carried a gradient (logged)</span><span style="--c:var(--red)">formula at the mean reward</span><span style="--c:var(--ink)">formula per level</span></div>
+          ${SP ? `<h3 style="margin-top:16px">How sure the policy is, request by request</h3>${fig("f-passhist", 190)}<div class="lg"><span style="--c:var(--mut)">before RL</span><span style="--c:var(--blue)">after RL</span></div>` : ""}</div></div></div>`;
+    }
+    const SC = CL.shortcut;
+    if (SC) {
+      const w = SC.where_first_is_wrong.after, wl = SC.where_last_is_wrong.after;
+      const seen = new Set(), rows = SC.rows.filter(x => (x.first !== x.correct || x.last !== x.correct) && !seen.has(x.user + x.done) && seen.add(x.user + x.done)).slice(0, 8);
+      const truthful = w.follows_truth >= w.follows_first;
+      body += `<div class="claim" id="t-shortcut"><h3>“Your RL environment has a cheaper answer.” <a href="https://sugeerth.github.io/blog/environment-designer/" target="_blank" rel="noopener">post ↗</a></h3>
+        <blockquote>Before trusting a reward curve, check whether a one-line rule earns the same reward.</blockquote>
+        <span class="verdict">${truthful ? "No one-line shortcut found here" : "The policy follows a shortcut"}</span>
+        <div class="two"><div>
+          <p>The RL run above was repeated with the same seed (held-out accuracy ${P(SC.journey_accuracy)}), and its ${SC.n} held-out choices were compared with two one-line rules: <b>pick the first tool the request mentions</b>, and <b>pick the last</b>. Tools already called are skipped. <span class="tag m">measured</span></p>
+          ${bars([["policy before RL", SC.accuracy.before], ["policy after RL", SC.accuracy.after], ["rule: first mentioned", SC.accuracy.rule_first], ["rule: last mentioned", SC.accuracy.rule_last]], v => P(v), 1)}
+          <p style="margin-top:10px">${SC.accuracy.rule_first > SC.accuracy.before ? `The cheap answer exists: the first-mention rule alone scores ${P(SC.accuracy.rule_first)}, more than the model before RL (${P(SC.accuracy.before)}). RL took the policy to ${P(SC.accuracy.after)}, past the rule, so the gain is not only learning the rule. ` : ""}On the ${w.n} requests where “first mentioned” is wrong, the trained policy picks the right tool ${w.follows_truth} times and copies the rule ${w.follows_first} times. On the ${wl.n} where “last mentioned” is wrong: right ${wl.follows_truth}, rule ${wl.follows_last}. Before RL the same counts were ${SC.where_first_is_wrong.before.follows_truth} and ${SC.where_last_is_wrong.before.follows_truth} right.</p>
+        </div><div><h3>Requests where a rule and the right answer disagree</h3><p class="mut" style="font-size:14px;margin:0 0 6px">Green: the right tool. Red: a wrong one.</p><div class="scroll"><table><thead><tr><th>request</th><th>right</th><th>before</th><th>after</th><th>first rule</th><th>last rule</th></tr></thead><tbody>${rows.map(x => `<tr><td style="font-size:13.5px">${esc(x.user)}${x.done.length ? ` <span class="mut">(done: ${x.done.map(esc).join(", ")})</span>` : ""}</td><td style="font-size:13px;font-weight:700">${esc(x.correct.split("_")[0])}</td>${["before", "after", "first", "last"].map(k => `<td style="font-size:13px;color:${x[k] === x.correct ? "var(--green)" : "var(--red)"}">${esc((x[k] || "–").split("_")[0])}</td>`).join("")}</tr>`).join("")}</tbody></table></div><p class="note">Tools shown by their first word: get (weather), query (database), delete (records), send (email).</p></div></div></div>`;
+    }
+    const SPx = CL.spec;
+    if (SPx) {
+      const A = SPx.results.all;
+      body += `<div class="claim" id="t-spec"><h3>“Your model guesses ahead. The ceiling is exact.” <a href="https://sugeerth.github.io/blog/speculation-ceiling/" target="_blank" rel="noopener">post ↗</a></h3>
+        <blockquote>With acceptance rate a, no draft length settles more than 1/(1 − a) tokens per step, and drafting pays only when a beats the draft's relative cost c.</blockquote>
+        <span class="verdict">${Object.values(A.per_k).every(v => v.real <= A.ceiling + 1e-9) ? "Ceiling holds" : "Ceiling broken"}${(() => { const kk = Object.keys(A.per_k).map(Number), z = A.per_k[Math.max(...kk)]; return z.real < z.iid ? " · the formula is slightly optimistic" : z.real > z.iid ? " · real drafts beat the formula" : ""; })()}</span>
+        <div class="two"><div>
+          <div class="kpis"><div><b>${P(A.acceptance)}</b><span>of ${esc(short(SPx.draft))}'s guesses match ${esc(short(SPx.target))}'s own next token (${A.prompts} prompts × ${SPx.new_tokens} tokens, greedy) <span class="tag m">measured</span></span></div><div><b>${A.ceiling.toFixed(2)}</b><span>tokens per step ceiling, 1/(1 − a)</span></div><div><b>${SPx.cost_ratio.toFixed(2)}</b><span>cost of a draft token relative to a target token on this CPU (${SPx.ms_per_token.draft} vs ${SPx.ms_per_token.target} ms)</span></div></div>
+          <p>${(() => { const kk = Object.keys(A.per_k).map(Number), K = Math.max(...kk), z = A.per_k[K]; return `With a draft of ${K}, the target settles ${z.real.toFixed(2)} tokens per step (all tokens divided by all target steps); the post's formula at the measured a says ${z.iid.toFixed(2)}. Two effects pull against each other. Matches come in streaks: after a match, the next guess matches ${P(A.match_after_match)} of the time; after a miss, ${P(A.match_after_miss)}. That helps long drafts. But acceptance also varies from prompt to prompt, from ${P(A.acceptance_by_prompt.min)} to ${P(A.acceptance_by_prompt.max)}, and here that costs more than the streaks gain.`; })()}</p>
+          <p>${A.pays ? `Here a (${P(A.acceptance)}) is above c (${SPx.cost_ratio.toFixed(2)}), so drafting pays. The best draft length, k = ${A.best_k.k}, gives an expected ${A.best_k.speedup.toFixed(2)}× by the post's speed-up formula, using the measured tokens per step.` : `Here a is below c, so drafting does not pay on this CPU.`} Chat answers: a = ${P(SPx.results.chat.acceptance)}; Wikipedia text: a = ${P(SPx.results.text.acceptance)}.</p>
+        </div><div>${fig("f-spec")}<div class="lg"><span>measured tokens per step</span><span style="--c:var(--mut)">i.i.d. formula</span><span style="--c:var(--red)">ceiling 1/(1 − a)</span></div>
+          <h3 style="margin-top:14px">Every draft token: matched or missed</h3><div class="strip" id="f-strip"></div><p class="mut" style="font-size:13px">One row per prompt, ${SPx.new_tokens} positions; green = the draft guessed the target's token.</p></div></div></div>`;
+    }
+    const WL = CL.wall;
+    if (WL) {
+      const m0 = WL.models[0], m1 = WL.models.at(-1), flat = m1.rows.find(x => x.batch === 8);
+      body += `<div class="claim" id="t-wall"><h3>“Your GPU is not computing. It is waiting.” <a href="https://sugeerth.github.io/blog/memory-wall/" target="_blank" rel="noopener">post ↗</a></h3>
+        <blockquote>At batch 1, generating a token does about one operation per byte of weights read, so decoding waits on memory and uses a small share of the arithmetic.</blockquote>
+        <span class="verdict">${m1.rows[0].share_of_peak < 0.1 ? "Holds on this CPU too" : "Does not hold here"}</span>
+        <div class="two"><div>
+          <div class="kpis"><div><b>${P(m1.rows[0].share_of_peak)}</b><span>of this CPU's measured matmul throughput (${WL.peak_gflops} GFLOP/s) used by ${esc(short(m1.model))} at batch 1 <span class="tag m">measured</span></span></div><div><b>${m1.gb_per_s_batch1}</b><span>GB/s of weights read per decode step at batch 1</span></div>${(() => { const z = m1.rows.at(-1); return `<div><b>${(z.tokens_per_s / m1.rows[0].tokens_per_s).toFixed(1)}×</b><span>the tokens per second with ${z.batch} sequences at once, for ${(z.ms / m1.rows[0].ms).toFixed(1)}× the time per step</span></div>`; })()}</div>
+          <p>One decode step with a 128-token cache, timed at batch sizes 1 to 64. Every weight is read once per step however many sequences share it, so extra sequences come cheap: time per step grows much more slowly than the batch. At batch 1 the arithmetic units sit mostly idle. At batch 64 they are still under ${Math.ceil(100 * Math.max(...WL.models.map(m => m.rows.at(-1).share_of_peak)) / 10) * 10}% busy.</p>
+        </div><div>${fig("f-wall")}<div class="lg">${WL.models.map((m, i) => `<span style="--c:${i ? "var(--blue)" : "var(--mut)"}">${esc(short(m.model))}</span>`).join("")}</div></div></div></div>`;
+    }
+    html += sec("tested", "Your claims, tested on real models", body);
+  }
+
+  if (QB) {
+    const [MA, MB] = QB.models, BA = QB.by_model[MA], BB = QB.by_model[MB], LN = QB.lineage, P = x => (100 * x).toFixed(1) + "%";
+    const all = LN.layers.flatMap(x => [x.router_same_index, x.expert_same_index]), mxAbs = Math.max(...all.map(Math.abs), Math.abs(LN.embed_row_cos.mean), Math.abs(LN.head_row_cos.mean));
+    const fresh = mxAbs < 0.05;
+    const T = QB.tokenizer, avg = (xs, k) => xs.reduce((a, x) => a + x[k], 0) / xs.length;
+    let b = `<p>Two mixtures of experts with the same 35B shape: 40 layers, 256 experts per layer, 8 per token, a 2048-wide stream, and the same vocabulary (${T.same_ids ? `every one of Qwen3.5's ${T.qwen35.toLocaleString()} tokens has the same id in Qwen4, which adds ${T.added_in_qwen4.length}` : "ids differ"}). Neither was run. Their weight files were streamed over HTTP and read tensor by tensor: ${fmtB(QB.bytes_fetched[MA])} and ${fmtB(QB.bytes_fetched[MB])}. Every number here is <span class="tag r">read</span> from the weights, except the router check, which is <span class="tag m">measured</span>.</p>`;
+    // lineage
+    b += `<div class="claim"><h3>Is Qwen4 a retrained Qwen3.5?</h3><span class="verdict">${fresh ? "No: none of its weights come from Qwen3.5" : "Shares weights with Qwen3.5"}</span>
+      <div class="two"><div>
+        <p>If Qwen4 had been initialised from Qwen3.5, matching tensors would still point the same way. Even after this page's RL run, the changed weights keep a cosine near 1 with the originals. Unrelated matrices give a cosine near 0: about ± ${LN.chance} for two experts (a million numbers each), and about ± ${(1 / Math.sqrt(2048)).toFixed(3)} for two single router rows (2048 numbers).</p>
+        <div class="scroll"><table><thead><tr><th>compared</th><th class="n">cosine</th></tr></thead><tbody>
+          <tr><td>token embeddings, same token (mean of ${T.qwen35.toLocaleString()})</td><td class="n">${LN.embed_row_cos.mean.toFixed(4)}</td></tr>
+          <tr><td>output head, same token</td><td class="n">${LN.head_row_cos.mean.toFixed(4)}</td></tr>
+          <tr><td>routers, same expert index (mean over 40 layers)</td><td class="n">${(LN.layers.reduce((a, x) => a + x.router_same_index, 0) / LN.layers.length).toFixed(4)}</td></tr>
+          ${QB.router_follow ? `<tr><td>routers, different expert index (all other pairs)</td><td class="n">${avg(QB.router_follow.layers, "mismatched").toFixed(4)}</td></tr><tr><td>routers, same index, after removing each model's shared router direction</td><td class="n">${avg(QB.router_follow.layers, "matched_centred").toFixed(4)}</td></tr>` : ""}
+          <tr><td>routers, best-matching expert</td><td class="n">${(LN.layers.reduce((a, x) => a + x.router_best, 0) / LN.layers.length).toFixed(4)}</td></tr>
+          <tr><td>experts' down projections, same index</td><td class="n">${(LN.layers.reduce((a, x) => a + x.expert_same_index, 0) / LN.layers.length).toFixed(4)}</td></tr>
+          <tr><td>experts, best-matching expert</td><td class="n">${(LN.layers.reduce((a, x) => a + x.expert_best, 0) / LN.layers.length).toFixed(4)}</td></tr></tbody></table></div>
+        ${QB.router_follow ? `<p>The routers' small same-index cosine is not shared ancestry. Different indices match exactly as well, and the signal vanishes once each model's mean router row is removed. It comes from one direction every router row shares, which by chance points slightly the same way in both models.</p>` : ""}<p class="note">The best match among 256 candidates is always a little above 0: it is the largest of 256 chance values. Nothing comes close to the near-1 cosine a fine-tuned copy keeps.</p>
+      </div><div>${`<div class="fig" id="q-lin" style="min-height:240px"></div>`}<div class="lg"><span style="--c:var(--blue)">experts, best match</span><span style="--c:var(--ink)">routers, best match</span><span style="--c:var(--mut)">same index</span></div></div></div></div>`;
+    // tokens
+    const tk = M => QB.by_model[M].tokens;
+    b += `<div class="claim"><h3>Tokens the model barely learned</h3>
+      <p>A token that rarely or never appears in training keeps a small row in the output head (after Land and Bartolo 2024). Rows more than 6 median deviations below the median norm are flagged.</p>
+      <div class="cards">${[MA, MB].map(M => `<div class="card"><h3>${esc(short(M))}</h3><div class="kpis"><div><b>${tk(M).low_norm}</b><span>output-head rows flagged, of ${tk(M).tokenizer_tokens.toLocaleString()}</span></div><div><b>${tk(M).embed_near_zero}</b><span>input embeddings with near-zero norm (under 5% of the median)</span></div></div><div class="chips">${tk(M).examples.slice(0, 18).map(x => `<span title="id ${x.id}, head ${x.head_norm}, embed ${x.embed_norm}">${vis(x.token)}</span>`).join("")}</div></div>`).join("")}</div></div>`;
+    // experts across depth
+    const MET = [["dup_max", "most similar pair of experts (cosine)"], ["top_dir_share", "share of an expert's weight on its strongest direction"], ["vocab_load_entropy", "how evenly the vocabulary spreads over experts (1 = even)"], ["experts_no_token", "experts that no token's embedding picks first"], ["norm_median", "median expert weight norm"]];
+    b += `<div class="claim"><h3>256 experts per layer, all different</h3>
+      <div class="ctl"><div class="seg" id="q-met">${MET.map((m, i) => `<button data-k="${m[0]}" class="${i ? "" : "on"}">${["duplicates", "one direction?", "vocabulary spread", "unpicked", "weight norm"][i]}</button>`).join("")}</div></div>
+      <div class="two"><div><p id="q-met-note"></p></div><div><div class="fig" id="q-depth" style="min-height:250px"></div><div class="lg"><span style="--c:var(--mut)">${esc(short(MA))}</span><span style="--c:var(--blue)">${esc(short(MB))}</span></div></div></div></div>`;
+    if (QB.router_follow) { const RF = QB.router_follow.layers, sa = RF.map(x => x.mean_share[0]), sb = RF.map(x => x.mean_share[1]), mn = Math.min(...sa, ...sb), mx = Math.max(...sa, ...sb);
+      b += `<div class="claim"><h3>Half of every router is a direction it cannot use</h3><div class="two"><div><div class="kpis"><div><b>${P(mn)}–${P(mx)}</b><span>of a router row's weight, by layer, is one vector shared by all 256 experts (both models)</span></div></div>
+        <p>A router scores each expert by multiplying the token's state with that expert's row. A part that every row shares adds the same amount to every expert's score, so it cannot change which 8 experts win. In both models, a large share of each router row is that shared part, and it grows with depth in Qwen3.5. Only the rest of each row decides the routing.</p></div><div><div class="fig" id="q-share" style="min-height:220px"></div><div class="lg"><span style="--c:var(--mut)">${esc(short(MA))}</span><span style="--c:var(--blue)">${esc(short(MB))}</span></div></div></div></div>`; }
+    // expert browser
+    const SHOWL = Object.keys(BA.labels).map(Number);
+    b += `<div class="claim"><h3>What each expert's router faces</h3>
+      <p>For each common word, the expert whose router row points most nearly the same way as the word's embedding. Pick an expert to see its words. This read ignores everything attention adds, so it is a sketch.${RC ? ` The same read on a small mixture of experts that runs here (${esc(short(RC.model))}) puts the guessed expert among the 8 the model actually picks for ${P(RC.in_topk[0])} of tokens at layer 0 (chance ${P(RC.chance_topk)}), (top pick: ${P(RC.top1_match[0])}, chance ${P(RC.chance_top1)}). Deeper, where attention has rewritten the stream, it falls to ${P(RC.in_topk.slice(1).reduce((a, x) => a + x, 0) / (RC.in_topk.length - 1))} on average, close to chance. So read layer 0's word lists as a fair picture of routing, and deeper layers' as little more than noise. <span class="tag m">measured</span>` : ""}</p>
+      <div class="ctl"><div class="seg" id="q-bm">${[MA, MB].map((M, i) => `<button data-i="${i}" class="${i ? "on" : ""}">${esc(short(M))}</button>`).join("")}</div><div class="seg" id="q-bl">${SHOWL.map((l, i) => `<button data-l="${l}" class="${i ? "" : "on"}">layer ${l}</button>`).join("")}</div></div>
+      <div class="two"><div><div class="egrid" id="q-grid"></div><p class="mut" style="font-size:13px" id="q-gridnote"></p></div><div id="q-card"></div></div>
+      ${RC ? `<div class="fig" id="q-rc" style="min-height:200px;margin-top:10px"></div><div class="lg"><span style="--c:var(--blue)">guess among the 8 experts actually picked</span><span style="--c:var(--red)">chance</span></div>` : ""}</div>`;
+    // ngram
+    const NG = QB.ngram;
+    if (NG) b += `<div class="claim"><h3>Qwen4's n-gram table looks like noise, row by row</h3><span class="verdict">${NG.sv_top_over_edge < 1.5 ? "Indistinguishable from random rows, almost" : "Structured"}</span>
+      <div class="two"><div><div class="kpis"><div><b>${NG.rows_sampled.toLocaleString()}</b><span>rows sampled across the 128 shards</span></div><div><b>${NG.sv_over_edge}</b><span>directions above what a random matrix of the same size gives</span></div><div><b>${NG.mean_abs_cos.toFixed(3)}</b><span>mean |cosine| between two rows (random: ${NG.mean_abs_cos_random.toFixed(3)})</span></div></div>
+        <p>The table holds 36% of Qwen4's stored weights. Each row is the memory for one hashed 3-token context. The sampled rows have the norm and spread of Gaussian noise (excess kurtosis ${NG.kurtosis}), and their spectrum sits on the random-matrix edge: the strongest direction is ${NG.sv_top_over_edge.toFixed(2)}× the edge. Whatever each row stores is specific to its own context and shares almost nothing with other rows. Weights alone cannot tell whether a row was ever updated.</p></div>
+        <div><div class="fig" id="q-ng" style="min-height:240px"></div><div class="lg"><span style="--c:var(--blue)">sampled rows</span><span style="--c:var(--mut)">Gaussian matrix of the same size</span><span style="--c:var(--red)">random-matrix edge</span></div></div></div></div>`;
+    html += sec("q35", "Two 35B models, from their weights", b);
+  }
+  $("#main").innerHTML = html;
+  if (OW) {
+    const NAME2 = { bytes: "bytes", tensors: "tensors", prediction: "prediction", rl: "rl", agent: "agent" };
+    Object.keys(NAME2).forEach(k => { const el = document.querySelector(`#${k} .wrap`), its = OW.items.filter(i => i.stage === k); if (el && its.length) el.insertAdjacentHTML("beforeend", `<p class="note">Your work at this stop: ${its.map(i => `<a href="#yours-${k}">${esc(i.title)}</a>`).join(" · ")}</p>`); });
+    $("#ow-kind").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.owk = b.dataset.k; $("#ow-kind").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); document.querySelectorAll(".ow").forEach(c => c.style.display = S.owk === "all" || c.dataset.kind === S.owk ? "" : "none"); document.querySelectorAll(".lane").forEach(l => l.style.display = [...l.querySelectorAll(".ow")].some(c => c.style.display !== "none") ? "" : "none"); const K = { stored: "a stored run in the repository or a real training run", simulated: "a seeded simulation", derived: "worked out from a formula or datasheet", readme: "stated in the README; no stored result file" }; $("#ow-kind-note").textContent = K[S.owk] || ""; };
+  }
+  $("#foot").innerHTML = `<p>Runs: <code>scripts/bundles/build_journey.py</code>, <code>build_heads_ica.py</code>, <code>build_raw_big.py</code>, <code>build_agent_map.py</code> in <a href="https://github.com/sugeerth/Interpretability_">Prism</a>; data in <code>web/bundles/</code>. Built ${esc(J.date)}. <a href="./#map">Open the full Prism app</a>.</p>`;
+
+  // charts
+  draw($("#f-norms"), (W, H) => { const L = cfg.layers, ml = 78, mt = 4, mb = 22, rh = (H - mt - mb) / kinds.length, cw = (W - ml - 4) / L; let s = ""; kinds.forEach((k, j) => { const mx = Math.max(...RW.frob_norm[k]); s += `<text x="${ml - 8}" y="${mt + j * rh + rh / 2 + 4}" text-anchor="end">${k.replace("_proj", "")}</text>`; RW.frob_norm[k].forEach((v, l) => s += `<rect x="${ml + l * cw}" y="${mt + j * rh}" width="${cw - 1}" height="${rh - 2}" ${heat(v, mx)}><title>${k} layer ${l}: ${v}</title></rect>`); }); for (let l = 0; l < L; l += W < 520 ? 6 : 3) s += `<text class="m" x="${ml + l * cw + cw / 2}" y="${H - 6}" text-anchor="middle">${l}</text>`; return s; });
+  const lchart = (el, ys, opt = {}) => draw(el, (W, H) => { const ml = 40, mr = 34, mt = 12, mb = 26, n = ys.length, X = i => ml + i * (W - ml - mr) / (n - 1), Y = v => mt + (1 - v) * (H - mt - mb); let s = ""; [0, .5, 1].forEach(v => s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="m" x="${ml - 6}" y="${Y(v) + 4}" text-anchor="end">${pct(v)}</text>`); for (let i = 0; i < n; i += W < 520 ? 6 : 3) s += `<text class="m" x="${X(i)}" y="${H - 6}" text-anchor="middle">${i}</text>`; if (opt.mark !== undefined && opt.mark !== null) s += `<line x1="${X(opt.mark)}" x2="${X(opt.mark)}" y1="${mt}" y2="${H - mb}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${X(opt.mark) - 5}" y="${mt + 12}" text-anchor="end">${opt.markLabel || ""}</text>`; s += line(ys.map((v, i) => [X(i), Y(v)]), "var(--blue)", 2.5); if (opt.labels) opt.labels.forEach(([i, t]) => s += `<circle cx="${X(i)}" cy="${Y(ys[i])}" r="3" fill="var(--blue)"/><text x="${X(i)}" y="${Y(ys[i]) - 9}" text-anchor="middle" class="mono" style="font-family:JetBrains Mono,monospace;font-size:12px">${vis(t)}</text>`); return s; });
+  const step = Math.max(1, Math.round(P.lens.length / 6)), labs = P.lens.filter((d, i) => i % step === 0 || i === P.lens.length - 1).map(d => [d.layer, d.top]);
+  lchart($("#f-lens"), lensP, { mark: P.first_top_layer, markLabel: "top guess from here", labels: labs });
+  draw($("#f-dla"), (W, H) => { const ml = 40, mr = 10, mt = 10, mb = 26, L = cfg.layers, mx = Math.max(...cL.flat().map(Math.abs)), bw = (W - ml - mr) / L, Y0 = mt + (H - mt - mb) / 2, sc = v => v / mx * (H - mt - mb) / 2; let s = `<line x1="${ml}" x2="${W - mr}" y1="${Y0}" y2="${Y0}" stroke="var(--line)"/>`; cL.forEach(([a, m], l) => { [[a, 0], [m, 1]].forEach(([v, k]) => { const h = sc(v); s += `<rect x="${ml + l * bw + k * bw / 2}" y="${v >= 0 ? Y0 - h : Y0}" width="${bw / 2 - 1}" height="${Math.abs(h)}" fill="${v < 0 ? "var(--red)" : k ? "var(--ink)" : "var(--blue)"}" fill-opacity="${k ? .55 : 1}"><title>${k ? "MLP" : "attention"} ${l}: ${v.toFixed(2)}</title></rect>`; }); }); for (let l = 0; l < L; l += W < 520 ? 6 : 3) s += `<text class="m" x="${ml + l * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${l}</text>`; s += `<text x="${ml + 4}" y="${mt + 12}"><tspan fill="var(--blue)">■</tspan> attention  <tspan fill="var(--ink)" fill-opacity=".55">■</tspan> MLP  <tspan fill="var(--red)">■</tspan> against</text><text class="m" x="${ml - 6}" y="${Y0 - sc(mx) + 10}" text-anchor="end">+${mx.toFixed(1)}</text>`; return s; });
+  lchart($("#f-agent"), A.share_by_layer, { mark: A.lead_layer, markLabel: "leads from here" });
+  draw($("#f-rl"), (W, H) => { const ml = 40, mr = 14, mt = 12, mb = 26, c = RL.reward_curve, n = c.length, X = i => ml + (i) * (W - ml - mr) / n, Y = v => mt + (1 - v) * (H - mt - mb); let s = ""; [0, .5, 1].forEach(v => s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="m" x="${ml - 6}" y="${Y(v) + 4}" text-anchor="end">${pct(v)}</text>`); c.forEach((v, i) => s += `<rect x="${X(i)}" y="${Y(v)}" width="${Math.max(1, (W - ml - mr) / n - 1.5)}" height="${H - mb - Y(v)}" fill="var(--blue)" fill-opacity=".18"/>`); const pts = RL.checkpoints.map(k => [X(k.step), Y(k.accuracy)]); s += line(pts, "var(--blue)", 2.5); RL.checkpoints.forEach(k => s += `<circle cx="${X(k.step)}" cy="${Y(k.accuracy)}" r="4" fill="var(--blue)"/><text x="${X(k.step)}" y="${Y(k.accuracy) - 9}" text-anchor="middle">${pct(k.accuracy, 1)}</text>`); for (let i = 0; i <= n; i += 10) s += `<text class="m" x="${X(i)}" y="${H - 6}" text-anchor="middle">${i}</text>`; s += `<text class="m" x="${W - mr}" y="${H - mb - 6}" text-anchor="end">bars: batch reward · line: held-out accuracy</text>`; return s; });
+  draw($("#f-after"), (W, H) => { const ml = 40, mr = 10, mt = 14, mb = 26, L = cfg.layers, q = WA.relative_update.q_proj, v = WA.relative_update.v_proj, mx = Math.max(...q, ...v), bw = (W - ml - mr) / L, Y = x => (H - mb) - x / mx * (H - mt - mb); let s = ""; for (let l = 0; l < L; l++) { s += `<rect x="${ml + l * bw}" y="${Y(q[l])}" width="${bw / 2 - 1}" height="${H - mb - Y(q[l])}" fill="var(--blue)"><title>query ${l}: ${(100 * q[l]).toFixed(3)}%</title></rect><rect x="${ml + l * bw + bw / 2}" y="${Y(v[l])}" width="${bw / 2 - 1}" height="${H - mb - Y(v[l])}" fill="var(--ink)" fill-opacity=".55"><title>value ${l}: ${(100 * v[l]).toFixed(3)}%</title></rect>`; } for (let l = 0; l < L; l += W < 520 ? 6 : 3) s += `<text class="m" x="${ml + l * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${l}</text>`; s += `<text class="m" x="${ml - 6}" y="${Y(mx) + 4}" text-anchor="end">${(100 * mx).toFixed(2)}%</text><text x="${ml + 4}" y="${mt + 4}"><tspan fill="var(--blue)">■</tspan> query  <tspan fill="var(--ink)" fill-opacity=".55">■</tspan> value</text>`; return s; });
+  if (R && R.models.length) {
+    const multi = (el, key) => draw(el, (W, H) => { const ml = 44, mr = 96, mt = 12, mb = 26, all = R.models.flatMap(m => m.norm_gain[key]), mx = Math.max(...all), mn = Math.min(0, ...all), Y = v => mt + (1 - (v - mn) / (mx - mn)) * (H - mt - mb), X = t => ml + t * (W - ml - mr); let s = ""; [mn, (mn + mx) / 2, mx].forEach(v => s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="m" x="${ml - 6}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(v >= 10 ? 0 : 1)}</text>`); [0, .5, 1].forEach(t => s += `<text class="m" x="${X(t)}" y="${H - 6}" text-anchor="middle">${pct(t)}</text>`); const ends = R.models.map((m, i) => ({ i, y: Y(m.norm_gain[key].at(-1)) })).sort((p, q) => p.y - q.y); for (let j = 1; j < ends.length; j++) ends[j].y = Math.max(ends[j].y, ends[j - 1].y + 14); const ly = {}; ends.forEach(e => ly[e.i] = e.y); R.models.forEach((m, i) => { const ys = m.norm_gain[key], n = ys.length, op = .3 + .7 * i / Math.max(1, R.models.length - 1); s += `<g opacity="${op.toFixed(2)}">${line(ys.map((v, l) => [X(l / (n - 1)), Y(v)]), "var(--blue)", 2)}<text x="${W - mr + 6}" y="${ly[i] + 4}">${short(m.model).replace("Qwen2.5-", "").replace("-Instruct", "")}</text></g>`; }); return s; });
+    multi($("#f-big"), "mlp"); multi($("#f-big2"), "attn_max");
+  }
+  // heads interactive
+  if (HI) {
+    S.hm = HI.models.length - 1; S.hk = "induction"; S.sel = null;
+    const renderHeads = () => {
+      const M = HI.models[S.hm], hs = M.head_finder.heads, L = M.layers, Hh = M.heads, k = S.hk, mx = Math.max(...hs.map(h => h[k])), known = new Set(M.known_induction || []);
+      const top = [...hs].sort((a, b) => b[k] - a[k]);
+      if (!S.sel || S.sel.m !== S.hm) S.sel = { m: S.hm, h: top[0] };
+      draw($("#f-heads"), (W, H) => { const ml = 34, mt = 22, mb = 24, cw = (W - ml - 6) / L, rh = (H - mt - mb) / Hh; let s = `<text class="m" x="${ml}" y="14">layer →</text><text class="m" x="4" y="${mt + 10}">head</text>`; hs.forEach(h => { const sel = S.sel.h === h; s += `<rect data-l="${h.layer}" data-h="${h.head}" x="${ml + h.layer * cw}" y="${mt + h.head * rh}" width="${cw - 1}" height="${rh - 1}" ${heat(h[k], mx)} style="cursor:pointer" ${sel ? 'stroke="var(--ink)" stroke-width="2"' : ""}><title>L${h.layer}H${h.head} ${k} ${h[k]}</title></rect>`; if (known.has(`L${h.layer}H${h.head}`) && k === "induction") s += `<circle cx="${ml + h.layer * cw + cw / 2}" cy="${mt + h.head * rh + rh / 2}" r="${Math.min(cw, rh) / 2 - 1}" fill="none" stroke="var(--yel)" stroke-width="2" pointer-events="none"/>`; }); for (let l = 0; l < L; l += W < 520 ? 4 : 2) s += `<text class="m" x="${ml + l * cw + cw / 2}" y="${H - 6}" text-anchor="middle">${l}</text>`; return s; });
+      $("#f-heads").onclick = e => { const t = e.target.closest("rect[data-l]"); if (!t) return; S.sel = { m: S.hm, h: hs.find(h => h.layer == t.dataset.l && h.head == t.dataset.h) }; renderHeads(); };
+      const h = S.sel.h, T = M.head_finder.test;
+      $("#h-card").innerHTML = `<div class="card"><h3>Layer ${h.layer}, head ${h.head}</h3>
+        ${bars([["induction", h.induction], ["previous token", h.previous], ["duplicate token", h.duplicate], ["first token", h.first], ["self", h.self], ["sharpness", h.sharpness]], v => v.toFixed(3), 1)}
+        <p style="margin-top:10px;font-size:14px"><b>Strongest query → key pairs</b> on ordinary text:</p><div class="chips">${h.pairs.map(p => `<span>${vis(p.query)} → ${vis(p.key)}  ${p.weight}</span>`).join("")}</div></div>
+        <div class="card" style="margin-top:12px"><h3>Top ${T.heads.length} by induction, switched off <span class="tag m">measured</span></h3>
+        <p style="font-size:14.5px;margin:0 0 8px">${T.heads.join(", ")}${M.known_induction ? ` · ${M.known_in_top8} of the 5 induction heads known from the literature are in this model's top 8 (yellow rings)` : ""}</p>
+        ${bars([["first copy", T.loss_first_copy], ["second copy", T.loss_second_copy], ["2nd, top heads off", T.loss_without_top], ["2nd, random heads off", T.loss_without_random]], v => v.toFixed(2) + " nats")}
+        <p class="note">Loss per token on random tokens: unpredictable the first time, nearly free the second, because something copies from the first copy. Switching off these ${T.heads.length} heads multiplies the second-copy loss by ${(T.loss_without_top / T.loss_second_copy).toFixed(1)}×; ${T.heads.length} random heads, by ${(T.loss_without_random / T.loss_second_copy).toFixed(1)}× (mean of ${T.random_runs.length} draws). The other copying heads still carry most of it.</p></div>`;
+    };
+    const renderICA = () => {
+      const M = HI.models[S.im ?? HI.models.length - 1], I = M.ica, c = I.concentration;
+      $("#i-body").innerHTML = `<div class="two"><div><div class="kpis"><div><b>${I.k}</b><span>components at layer ${I.layer}, from ${I.tokens.toLocaleString()} tokens</span></div><div><b>${I.kurtosis.ica.toFixed(1)}</b><span>mean excess kurtosis (PCA: ${I.kurtosis.pca.toFixed(1)})</span></div></div>
+        <h3>Do a direction's strongest activations share one token? <span class="tag r">read</span></h3>
+        ${bars([["ICA", c.ica], ["PCA", c.pca], ["random rotation", c.random]], v => pct(v), 1)}
+        <h3 style="margin-top:14px">Written into the stream <span class="tag m">measured</span></h3>
+        <div class="scroll"><table><thead><tr><th>component</th><th>its top word</th><th class="n">log p rise</th><th class="n">random</th></tr></thead><tbody>${I.steering.map(s => `<tr><td>#${s.id}</td><td class="mono">${vis(s.token)}</td><td class="n">${s.logp_rise > 0 ? "+" : ""}${s.logp_rise.toFixed(2)}</td><td class="n">${s.random_rise > 0 ? "+" : ""}${s.random_rise.toFixed(2)}</td></tr>`).join("")}</tbody></table></div>
+        <p class="note">Steering adds 8 units of the component at the last position of “Here is a short note about it:”; random directions have the same norm.</p></div>
+        <div class="cards">${I.components.slice(0, 8).map(cm => `<div class="card"><h3>#${cm.id} <span class="mut" style="font-weight:500;font-size:13.5px">kurtosis ${cm.kurtosis}</span></h3><div class="ctx">${cm.top.slice(0, 4).map(t => `<div>…${esc(t.context.slice(-40))}<b>${esc(t.token)}</b></div>`).join("")}</div><div class="chips">${cm.promotes.slice(0, 6).map(p => `<span>${vis(p)}</span>`).join("")}</div></div>`).join("")}</div></div>`;
+    };
+    $("#h-model").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.hm = +b.dataset.i; S.sel = null; $("#h-model").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); renderHeads(); };
+    $("#h-metric").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.hk = b.dataset.k; S.sel = null; $("#h-metric").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); renderHeads(); };
+    $("#i-model").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.im = +b.dataset.i; $("#i-model").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); renderICA(); };
+    renderHeads(); renderICA();
+  }
+
+  if (CL) {
+    const SR = CL.signal_rung, SP = CL.signal_policy, SPx = CL.spec, WL = CL.wall;
+    const axes = (W, H, ml, mr, mt, mb, ymax, yfmt, yt) => { let s = ""; yt.forEach(v => { const y = mt + (1 - v / ymax) * (H - mt - mb); s += `<line x1="${ml}" x2="${W - mr}" y1="${y}" y2="${y}" stroke="var(--line)"/><text class="m" x="${ml - 6}" y="${y + 4}" text-anchor="end">${yfmt(v)}</text>`; }); return s; };
+    if (SR && $("#f-signal")) draw($("#f-signal"), (W, H) => { const ml = 34, mr = 8, mt = 10, mb = 26, n = SR.rows.length, G = SR.rows[0].groups, X = i => ml + (i + .5) * (W - ml - mr) / n, Y = v => mt + (1 - v / G) * (H - mt - mb), bw = (W - ml - mr) / n; let s = axes(W, H, ml, mr, mt, mb, G, v => v, [0, G / 2, G]); SR.rows.forEach((d, i) => s += `<rect x="${X(i) - bw / 2 + .5}" y="${Y(d.actual)}" width="${Math.max(1, bw - 1)}" height="${H - mb - Y(d.actual)}" fill="var(--blue)" fill-opacity=".35"><title>step ${d.step}: ${d.actual} of ${d.groups} groups useful; mean reward ${d.reward}</title></rect>`); s += line(SR.rows.map((d, i) => [X(i), Y(d.uniform)]), "var(--red)", 2) + line(SR.rows.map((d, i) => [X(i), Y(d.by_level)]), "var(--ink)", 1.5, "4 3"); for (let i = 0; i < n; i += 10) s += `<text class="m" x="${X(i)}" y="${H - 6}" text-anchor="middle">${SR.rows[i].step}</text>`; s += `<text class="m" x="${W - mr}" y="${H - 6}" text-anchor="end">GRPO step →</text>`; return s; });
+    if (SP && $("#f-passhist")) draw($("#f-passhist"), (W, H) => { const ml = 34, mr = 8, mt = 8, mb = 24, a = SP.before.hist, b = SP.after.hist, mx = Math.max(...a, ...b), bw = (W - ml - mr) / 10; let s = axes(W, H, ml, mr, mt, mb, mx, v => Math.round(v), [0, mx]); a.forEach((v, i) => { const h = v / mx * (H - mt - mb), h2 = b[i] / mx * (H - mt - mb); s += `<rect x="${ml + i * bw + 2}" y="${H - mb - h}" width="${bw / 2 - 3}" height="${h}" fill="var(--mut)" fill-opacity=".6"><title>before: ${v} requests with pass rate ${i / 10}–${(i + 1) / 10}</title></rect><rect x="${ml + i * bw + bw / 2}" y="${H - mb - h2}" width="${bw / 2 - 3}" height="${h2}" fill="var(--blue)"><title>after: ${b[i]}</title></rect>`; }); [0, .5, 1].forEach(t => s += `<text class="m" x="${ml + t * (W - ml - mr)}" y="${H - 6}" text-anchor="${t ? t === 1 ? "end" : "middle" : "start"}">${t === 1 ? "pass rate 100%" : pct(t)}</text>`); return s; });
+    if (SPx && $("#f-spec")) {
+      const A = SPx.results.all, ks = Object.keys(A.per_k).map(Number);
+      draw($("#f-spec"), (W, H) => { const ml = 34, mr = 12, mt = 12, mb = 26, ymax = Math.ceil(A.ceiling + .5), X = k => ml + Math.log2(k) / Math.log2(ks.at(-1)) * (W - ml - mr), Y = v => mt + (1 - v / ymax) * (H - mt - mb); let s = axes(W, H, ml, mr, mt, mb, ymax, v => v, Array.from({ length: ymax + 1 }, (_, i) => i)); s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(A.ceiling)}" y2="${Y(A.ceiling)}" stroke="var(--red)" stroke-dasharray="5 4"/><text x="${W - mr}" y="${Y(A.ceiling) - 6}" text-anchor="end" fill="var(--red)">ceiling ${A.ceiling.toFixed(2)}</text>`; s += line(ks.map(k => [X(k), Y(A.per_k[k].iid)]), "var(--mut)", 2, "4 3") + line(ks.map(k => [X(k), Y(A.per_k[k].real)]), "var(--blue)", 2.5); ks.forEach(k => s += `<circle cx="${X(k)}" cy="${Y(A.per_k[k].real)}" r="3.5" fill="var(--blue)"><title>k=${k}: ${A.per_k[k].real} measured, ${A.per_k[k].iid} i.i.d.</title></circle><text class="m" x="${X(k)}" y="${H - 6}" text-anchor="middle">${k}</text>`); s += `<text class="m" x="${ml + 4}" y="${mt + 12}">tokens per step, by draft length k</text>`; return s; });
+      $("#f-strip").innerHTML = SPx.runs.map(x => `<div style="grid-template-columns:repeat(${x.match.length},minmax(0,1fr))" title="${x.kind}">${[...x.match].map(c => `<i class="${c === "1" ? "y" : ""}"></i>`).join("")}</div>`).join("");
+    }
+    if (WL && $("#f-wall")) draw($("#f-wall"), (W, H) => { const ml = 46, mr = 12, mt = 12, mb = 26, bs = WL.models[0].rows.map(x => x.batch), mx = Math.max(...WL.models.flatMap(m => m.rows.map(x => x.ms))), X = b => ml + Math.log2(b) / Math.log2(bs.at(-1)) * (W - ml - mr), Y = v => mt + (1 - v / mx) * (H - mt - mb); let s = axes(W, H, ml, mr, mt, mb, mx, v => Math.round(v) + " ms", [0, mx / 2, mx]); WL.models.forEach((m, i) => { const c = i ? "var(--blue)" : "var(--mut)"; s += line(m.rows.map(x => [X(x.batch), Y(x.ms)]), c, 2.5); m.rows.forEach(x => s += `<circle cx="${X(x.batch)}" cy="${Y(x.ms)}" r="3" fill="${c}"><title>${short(m.model)} batch ${x.batch}: ${x.ms} ms, ${x.tokens_per_s} tokens/s</title></circle>`); }); bs.forEach(b => s += `<text class="m" x="${X(b)}" y="${H - 6}" text-anchor="middle">${b}</text>`); s += `<text class="m" x="${ml + 4}" y="${mt + 12}">ms per decode step, by batch size</text>`; return s; });
+  }
+
+  if (QB) {
+    const [MA, MB] = QB.models, LN = QB.lineage;
+    draw($("#q-lin"), (W, H) => { const ml = 48, mr = 8, mt = 10, mb = 26, L = LN.layers.length, ys = LN.layers.flatMap(x => [x.expert_best, x.router_best, x.expert_same_index, x.router_same_index]), mx = Math.max(0.1, ...ys), mn = Math.min(-0.02, ...ys), X = l => ml + l * (W - ml - mr) / (L - 1), Y = v => mt + (mx - v) / (mx - mn) * (H - mt - mb); let s = ""; [mn, 0, mx].forEach(v => s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="m" x="${ml - 6}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(2)}</text>`); s += line(LN.layers.map((x, l) => [X(l), Y(x.expert_same_index)]), "var(--mut)", 1.5) + line(LN.layers.map((x, l) => [X(l), Y(x.router_same_index)]), "var(--mut)", 1.5, "3 3") + line(LN.layers.map((x, l) => [X(l), Y(x.router_best)]), "var(--ink)", 2) + line(LN.layers.map((x, l) => [X(l), Y(x.expert_best)]), "var(--blue)", 2.5); for (let l = 0; l < L; l += 8) s += `<text class="m" x="${X(l)}" y="${H - 6}" text-anchor="middle">${l}</text>`; s += `<text class="m" x="${W - mr}" y="${mt + 12}" text-anchor="end">cosine, Qwen3.5 vs Qwen4, by layer (a fine-tuned copy: ~1)</text>`; return s; });
+    const MET_NOTE = { dup_max: "For each layer, the cosine between the two most alike experts (their down projections, 1M numbers each). Near 0 in both models at every layer: no expert is a copy of another.", top_dir_share: "How much of an expert's output weight lies along its single strongest direction. A few percent at most: each expert writes in many directions at once, so no single word list can label what it writes.", vocab_load_entropy: "Reading each router through the token embeddings: how evenly the vocabulary would spread over the 256 experts if routing depended only on the token. 1 = perfectly even.", experts_no_token: "Experts that no token's embedding picks first. They can still be chosen when attention has changed the stream, or as one of the 8.", norm_median: "Median weight norm of an expert's down projection, layer by layer." };
+    S.qk = "dup_max";
+    const depth = () => { draw($("#q-depth"), (W, H) => { const ml = 46, mr = 8, mt = 10, mb = 26, get = (x, k) => k === "norm_median" ? x.expert_norm.median : x[k], A_ = QB.by_model[MA].layers.map(x => get(x, S.qk)), B_ = QB.by_model[MB].layers.map(x => get(x, S.qk)), mx = Math.max(...A_, ...B_) * 1.1 || 1, L = A_.length, X = l => ml + l * (W - ml - mr) / (L - 1), Y = v => mt + (1 - v / mx) * (H - mt - mb); let s = ""; [0, mx / 2, mx].forEach(v => s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="m" x="${ml - 6}" y="${Y(v) + 4}" text-anchor="end">${v >= 10 ? v.toFixed(0) : v.toFixed(v < 0.1 ? 3 : 2)}</text>`); s += line(A_.map((v, l) => [X(l), Y(v)]), "var(--mut)", 2) + line(B_.map((v, l) => [X(l), Y(v)]), "var(--blue)", 2.5); for (let l = 0; l < L; l += 8) s += `<text class="m" x="${X(l)}" y="${H - 6}" text-anchor="middle">${l}</text>`; s += `<text class="m" x="${W - mr}" y="${H - 6}" text-anchor="end">layer →</text>`; return s; }); $("#q-met-note").textContent = MET_NOTE[S.qk]; };
+    $("#q-met").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.qk = b.dataset.k; $("#q-met").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); depth(); };
+    depth();
+    S.qm = 1; S.ql = Number(Object.keys(QB.by_model[MA].labels)[0]); S.qe = null;
+    const grid = () => { const M = QB.models[S.qm], labs = QB.by_model[M].labels[S.ql], row = QB.by_model[M].layers[S.ql], mx = Math.max(...labs.map(x => x.n_words)) || 1; if (S.qe === null) S.qe = labs.reduce((a, x) => x.n_words > a.n_words ? x : a).e; $("#q-grid").innerHTML = labs.map(x => `<i data-e="${x.e}" class="${x.e === S.qe ? "sel" : ""}" style="opacity:${(0.08 + 0.92 * x.n_words / mx).toFixed(3)}" title="expert ${x.e}: ${x.n_words} words"></i>`).join(""); $("#q-gridnote").textContent = `256 experts, darker = more common words pick it first. Word lists are ${row.label_coherence > row.random_coherence ? "more" : "no more"} alike than random words (mean cosine ${row.label_coherence} vs ${row.random_coherence}).${S.ql > 0 ? " Beyond layer 0 this read is close to chance on the small model; treat these lists with care." : ""}`; const x = labs[S.qe]; $("#q-card").innerHTML = `<div class="card"><h3>Expert ${x.e}, layer ${S.ql} <span class="mut" style="font-weight:500;font-size:13.5px">${esc(short(M))}</span></h3><p style="font-size:14px;margin:0 0 6px">${x.n_words} of ${QB.word_tokens.toLocaleString()} common words pick it first. The strongest:</p><div class="chips">${x.reads.map(w => `<span>${vis(w)}</span>`).join("") || '<span class="mut">none</span>'}</div><p class="note">Weight norm ${x.norm}.</p></div>`; };
+    $("#q-grid").onclick = e => { const t = e.target.closest("i[data-e]"); if (!t) return; S.qe = +t.dataset.e; grid(); };
+    $("#q-bm").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.qm = +b.dataset.i; S.qe = null; $("#q-bm").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); grid(); };
+    $("#q-bl").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.ql = +b.dataset.l; S.qe = null; $("#q-bl").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); grid(); };
+    grid();
+    if (QB.router_follow && $("#q-share")) draw($("#q-share"), (W, H) => { const RF = QB.router_follow.layers, ml = 40, mr = 8, mt = 10, mb = 26, L = RF.length, X = l => ml + l * (W - ml - mr) / (L - 1), Y = v => mt + (1 - v) * (H - mt - mb); let s = ""; [0, .5, 1].forEach(v => s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="m" x="${ml - 6}" y="${Y(v) + 4}" text-anchor="end">${pct(v)}</text>`); s += line(RF.map((x, l) => [X(l), Y(x.mean_share[0])]), "var(--mut)", 2) + line(RF.map((x, l) => [X(l), Y(x.mean_share[1])]), "var(--blue)", 2.5); for (let l = 0; l < L; l += 8) s += `<text class="m" x="${X(l)}" y="${H - 6}" text-anchor="middle">${l}</text>`; s += `<text class="m" x="${W - mr}" y="${mt + 12}" text-anchor="end">share of a router row that is shared by all experts, by layer</text>`; return s; });
+    if (RC && $("#q-rc")) draw($("#q-rc"), (W, H) => { const ml = 40, mr = 8, mt = 10, mb = 26, v = RC.in_topk, L = v.length, X = l => ml + l * (W - ml - mr) / (L - 1), Y = x => mt + (1 - x) * (H - mt - mb); let s = ""; [0, .5, 1].forEach(x => s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(x)}" y2="${Y(x)}" stroke="var(--line)"/><text class="m" x="${ml - 6}" y="${Y(x) + 4}" text-anchor="end">${pct(x)}</text>`); s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(RC.chance_topk)}" y2="${Y(RC.chance_topk)}" stroke="var(--red)" stroke-dasharray="4 3"/>` + line(v.map((x, l) => [X(l), Y(x)]), "var(--blue)", 2.5); for (let l = 0; l < L; l += 4) s += `<text class="m" x="${X(l)}" y="${H - 6}" text-anchor="middle">${l}</text>`; s += `<text class="m" x="${W - mr}" y="${mt + 12}" text-anchor="end">${esc(short(RC.model))}: weight-only guess vs real routing, by layer</text>`; return s; });
+    const NG = QB.ngram;
+    if (NG && $("#q-ng")) draw($("#q-ng"), (W, H) => { const ml = 40, mr = 8, mt = 10, mb = 26, a = NG.sv.slice(0, 40), b2 = NG.sv_random.slice(0, 40), mx = Math.max(...a, ...b2, NG.mp_edge) * 1.05, mn = Math.min(...a, ...b2) * 0.95, n = a.length, X = i => ml + i * (W - ml - mr) / (n - 1), Y = v => mt + (mx - v) / (mx - mn) * (H - mt - mb); let s = ""; [mn, (mn + mx) / 2, mx].forEach(v => s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text class="m" x="${ml - 6}" y="${Y(v) + 4}" text-anchor="end">${v.toFixed(0)}</text>`); s += `<line x1="${ml}" x2="${W - mr}" y1="${Y(NG.mp_edge)}" y2="${Y(NG.mp_edge)}" stroke="var(--red)" stroke-dasharray="4 3"/>` + line(b2.map((v, i) => [X(i), Y(v)]), "var(--mut)", 2) + line(a.map((v, i) => [X(i), Y(v)]), "var(--blue)", 2.5); [0, 9, 19, 29, 39].filter(i => i < n).forEach(i => s += `<text class="m" x="${X(i)}" y="${H - 6}" text-anchor="middle">${i + 1}</text>`); s += `<text class="m" x="${W - mr}" y="${mt + 12}" text-anchor="end">singular values, largest first</text>`; return s; });
+  }
+  // current-station highlight
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) document.querySelectorAll("[data-k]").forEach(a => a.classList.toggle("on", a.dataset.k === e.target.id)); }), { rootMargin: "-40% 0px -55% 0px" });
+  document.querySelectorAll("section").forEach(s => io.observe(s));
+  if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+})();
+}
+</script>
+</body>
+</html>
