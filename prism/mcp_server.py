@@ -115,6 +115,14 @@ def t_frontier(model: str, prompt: str, target: str | None = None, contrast: str
                                    for t in r["head_paths"]["tests"]]} if r.get("head_paths", {}).get("tests") else {}), **_save(r, out))
 
 
+def t_edit(model: str, prompt: str, edits: list, target: str | None = None, contrast: str | None = None, out: str | None = None) -> dict:
+    from . import edit as E
+    r = E.run(_workspace().model(model), prompt, edits, target or None, contrast or None)
+    return dict(model=model, edits=r["edits"], target=r["target"], kl=r["kl"], kind=r["kind"],
+                before={k: r["before"][k] for k in ("target_prob", "metric", "continuation")} | dict(top=[t["token"] for t in r["before"]["top"][:5]]),
+                after={k: r["after"][k] for k in ("target_prob", "metric", "continuation")} | dict(top=[t["token"] for t in r["after"]["top"][:5]]), **_save(r, out))
+
+
 def t_ask(question: str, out: str | None = None) -> dict:
     from .core.ask import ask
     a = ask(question)
@@ -144,6 +152,8 @@ TOOLS = {
                        S(model=dict(MODEL), prompt={"type": "string"}, target={"type": "string", "optional": True}, contrast={"type": "string", "optional": True},
                          budget={"type": "integer", "optional": True}, chat={"type": "boolean", "optional": True},
                          donor={"type": "string", "optional": True, "description": "Optional: the same prompt with one word changed (same token count). The agent first traces where that word's information travels to the answer, then swaps the heads that carry it for the donor's."}, out=dict(OUT))),
+    "prism_edit": (t_edit, "Edit the model and re-run: scale or set a neuron's activation, scale a head's output, or edit the weights themselves (scale a neuron's output or input weights, a head's out-projection, or add / remove a token's direction in what a neuron writes). Returns the top tokens, target probability, metric and a greedy continuation before and after (measured). Syntax: act:neuron:L.I*s | act:neuron:L.I=v | act:head:L.H*s | w:neuron_out:L.I*s | w:neuron_in:L.I*s | w:head_out:L.H*s | w:neuron_out:L.I+TOKEN*a | w:neuron_out:L.I-TOKEN.",
+                   S(model=dict(MODEL), prompt={"type": "string"}, edits={"type": "array", "items": {"type": "string"}}, target={"type": "string", "optional": True}, contrast={"type": "string", "optional": True}, out=dict(OUT))),
     "prism_ask": (t_ask, "Answer an interpretability question about models or agents from Prism's stored studies (no model is loaded): where answers form, which parts carry them, why an agent chose a tool, where its arguments came from, the geometry of tool decisions, how good the shortcuts are. Every number comes labelled exact, measured, read or estimate.",
                   S(question={"type": "string"}, out=dict(OUT))),
     "prism_scan": (t_scan, "Everything on one model in one call: self-check, health probe, sweep, and tool calls if it is a chat model. Slow (about ten minutes on a 1B model on CPU).", S(model=dict(MODEL), prompt={"type": "string", "optional": True}, out=dict(OUT))),

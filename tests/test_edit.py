@@ -1,0 +1,52 @@
+"""Editing a model by activations and by weights (prism/edit.py)."""
+import pytest
+import torch
+
+from prism import edit as E
+
+
+def test_parse_round_trips_and_rejects_bad_specs():
+    for s in ["act:neuron:2.7*0", "act:neuron:1.3=2.5", "act:head:0.1*1.5", "w:neuron_out:2.7*2", "w:neuron_in:0.4*0", "w:head_out:1.2*0"]:
+        assert str(E.parse(s)) == s
+    e = E.parse("w:neuron_out:1.5+\" b\"*2")
+    assert (e.op, e.token, e.value) == ("add_token", " b", 2.0)
+    assert E.parse("w:neuron_out:1.5- b").op == "remove_token"
+    for bad in ["neuron:1.2*0", "act:mlp:1.2*0", "w:neuron_out:1.2=3", "act:head:1.2+x", "act:neuron:1*0"]:
+        with pytest.raises(ValueError):
+            E.parse(bad)
+
+
+@pytest.mark.parametrize("unit,idx", [("neuron", 17), ("head", 2)])
+def test_activation_and_weight_edits_are_the_same_edit(model, unit, idx):
+    assert E.equivalence(model, "abcabcab", 1, idx, 0.0, unit) < 1e-5
+    assert E.equivalence(model, "abcabcab", 2, idx, 2.5, unit) < 1e-4
+
+
+def test_weight_edits_are_undone_and_a_scale_of_one_changes_nothing(model):
+    before = {n: p.detach().clone() for n, p in model.model.named_parameters()}
+    out = E.run(model, "abcab", ["w:neuron_out:1.3*0", "w:neuron_in:2.5*3", "w:head_out:0.1*0", "w:neuron_out:2.2- c"], generate=3)
+    assert out["kind"] == "measured" and len(out["edits"]) == 4
+    assert all(torch.equal(p, before[n]) for n, p in model.model.named_parameters())
+    same = E.run(model, "abcab", ["act:neuron:1.3*1", "w:head_out:0.1*1"], generate=3)
+    assert same["before"] == same["after"] and same["kl"] == 0
+
+
+def test_removing_a_token_direction_leaves_the_neuron_blind_to_it(model):
+    u = E._token_dir(model, " c")
+    with E.weight_edits(model, [E.parse("w:neuron_out:2.9- c")]):
+        assert abs(float(model.mlp_proj_matrix(2)[9].float() @ u)) < 1e-5
+    with E.weight_edits(model, [E.parse("w:neuron_out:2.9+ c*1")]):
+        row = model.mlp_proj_matrix(2)[9].float()
+    assert float(row @ u) != 0
+
+
+def test_saved_checkpoint_reproduces_the_activation_edit(model, tmp_path):
+    from transformers import GPT2LMHeadModel
+    E.save_edited(model, ["act:neuron:1.11*0", "act:head:2.3*0.5"], str(tmp_path))
+    ids = model.encode("abcabc")
+    with torch.no_grad():
+        want = model.forward(ids, hooks=E.hooks(model, [E.parse("act:neuron:1.11*0"), E.parse("act:head:2.3*0.5")])).logits
+        got = GPT2LMHeadModel.from_pretrained(str(tmp_path), attn_implementation="eager")(ids).logits
+    assert float((want - got).abs().max()) < 1e-4
+    with pytest.raises(ValueError):
+        E.save_edited(model, ["act:neuron:1.1=3"], str(tmp_path))

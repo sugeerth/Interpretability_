@@ -63,7 +63,7 @@ if a.site:
     page = re.sub(r"<!doctype html>\s*<meta charset[^>]*>\s*<meta name=\"viewport\"[^>]*>\s*<meta name=\"claude:[^>]*>\s*", head, html, count=1)
     assert page != html
     page = page.replace("<title>Prism Interpretability</title>", f"<title>{title}</title>", 1)
-    page = page.replace('<a href="#agent">Investigator</a>', '<a href="#agent">Investigator</a><a href="agents.html">Agents ↗</a><a href="journey.html">Journey ↗</a><a href="tiny.html">Tiny agent ↗</a>', 1)   # the standalone walk-through
+    page = page.replace('<a href="#agent">Investigator</a>', '<a href="#agent">Investigator</a><a href="agents.html">Observatory ↗</a><a href="journey.html">Journey ↗</a><a href="tiny.html">Tiny agent ↗</a>', 1)   # the standalone walk-through
     page = page.replace("</style>\n", "</style>\n</head>\n<body>\n", 1) + "\n</body>\n</html>\n"
     page = page.replace("<script>\n\"use strict\";", "<script>window.PRISM_STATIC = true;</script>\n<script>\n\"use strict\";", 1)   # no API on a static host
     assert "PRISM_STATIC = true" in page

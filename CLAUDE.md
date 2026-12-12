@@ -18,7 +18,7 @@ Prism ships a Model Context Protocol server, so you can call its measurements di
   ```
 
 Tools: `prism_check` (run first on any new model), `prism_health`, `prism_sweep`, `prism_analyst`,
-`prism_tool_calls`, `prism_experts` (mixture-of-experts models), `prism_frontier` (models larger than memory: weights streamed layer by layer, parts switched off; with `donor`, a causal trace and head swaps), `prism_scan`, `prism_ask` (answers an interpretability question from the stored studies; no model is loaded). Each returns a compact JSON summary; pass `out` to write the full result to a file.
+`prism_tool_calls`, `prism_experts` (mixture-of-experts models), `prism_frontier` (models larger than memory: weights streamed layer by layer, parts switched off; with `donor`, a causal trace and head swaps), `prism_scan`, `prism_edit` (edit neuron activations, head outputs or the weights themselves, and re-run; `prism edit` on the command line, `--save` writes the edited checkpoint), `prism_ask` (answers an interpretability question from the stored studies; no model is loaded). Each returns a compact JSON summary; pass `out` to write the full result to a file.
 
 Rules of thumb:
 

@@ -1,4 +1,4 @@
-"""Command line:  prism sweep | investigate | diff | bench | agent-audit | serve"""
+"""Command line:  prism sweep | edit | investigate | diff | bench | agent-audit | serve"""
 from __future__ import annotations
 
 import argparse
@@ -47,6 +47,14 @@ def main(argv=None) -> int:
     an = sub.add_parser("analyst", help="agent that turns a sweep's explanations into tests and runs them, within a budget")
     an.add_argument("model"); an.add_argument("--prompt"); an.add_argument("--target"); an.add_argument("--contrast"); an.add_argument("--corrupt")
     an.add_argument("--max-calls", type=int, default=14); an.add_argument("--memory", default=".prism/memory.json"); an.add_argument("-o", "--out")
+    ed = sub.add_parser("edit", help="edit neuron activations, head outputs or the weights themselves; re-run and compare (see prism/edit.py for the edit syntax)")
+    ed.add_argument("prompt")
+    ed.add_argument("--model", default="gpt2")
+    ed.add_argument("-e", "--edit", action="append", required=True, help="e.g. act:neuron:9.3021*0, w:head_out:9.8*0, w:neuron_out:10.2110+' Rome'*2 (repeatable)")
+    ed.add_argument("--target"); ed.add_argument("--contrast")
+    ed.add_argument("--generate", type=int, default=12, help="greedy tokens to generate before and after")
+    ed.add_argument("--save", help="write the edited model as a checkpoint here (activation scalings become weight edits)")
+    ed.add_argument("--json", action="store_true")
     ak = sub.add_parser("ask", help="ask an interpretability question; answered from Prism's studies with each number's kind (exact/measured/read/estimate)")
     ak.add_argument("question")
     ak.add_argument("--llm", action="store_true", help="have a model phrase the answer (uses ANTHROPIC_API_KEY or OPENAI_API_KEY; evidence only)")
@@ -142,6 +150,24 @@ def main(argv=None) -> int:
             print(f"  [{f['status']}] {f['claim']} {f['evidence']}")
         if a.out:
             open(a.out, "w").write(json.dumps(res))
+        return 0
+    if a.cmd == "edit":
+        from . import edit as E
+        from .backend import WhiteBoxModel
+        m = WhiteBoxModel.load(a.model)
+        res = E.run(m, a.prompt, a.edit, a.target, a.contrast, generate=a.generate)
+        if a.save:
+            res["saved"] = dict(dir=a.save, edits=E.save_edited(m, a.edit, a.save))
+        if a.json:
+            print(json.dumps(res, indent=1))
+        else:
+            b, f = res["before"], res["after"]
+            print(f"{res['model']} · {res['prompt']!r} · edits: {', '.join(res['edits'])}  (measured: model re-run)")
+            print(f"  target {res['target']!r}: p {b['target_prob']} -> {f['target_prob']}; metric {b['metric']} -> {f['metric']}; KL {res['kl']}")
+            print(f"  top before: {[t['token'] for t in b['top'][:5]]}\n  top after:  {[t['token'] for t in f['top'][:5]]}")
+            print(f"  continues before: {b['continuation']!r}\n  continues after:  {f['continuation']!r}")
+            if a.save:
+                print(f"  edited checkpoint written to {a.save}")
         return 0
     if a.cmd == "ask":
         from .core.ask import ask

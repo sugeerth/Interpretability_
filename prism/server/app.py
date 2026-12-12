@@ -119,6 +119,11 @@ class InterveneReq(SweepReq):
     pos: Optional[int] = None
 
 
+class EditReq(SweepReq):
+    edits: list[str] = Field(min_length=1, max_length=16)
+    generate: int = Field(default=12, ge=0, le=32)
+
+
 class BlackboxReq(BaseModel):
     prompt: str = Field(min_length=1, max_length=2000)
     target: str
@@ -298,6 +303,18 @@ def intervene(req: InterveneReq, request: Request):
     if "error" in out:
         raise HTTPException(400, out["error"])
     return out
+
+
+@app.post("/api/edit")
+def edit_route(req: EditReq, request: Request):
+    """Several edits at once, by activation or by weight; the weights are restored afterwards."""
+    limit(request)
+    check(req.model, req.prompt)
+    from .. import edit as E
+    try:
+        return E.run(ws.model(req.model), req.prompt, req.edits, req.target or None, req.contrast or None, generate=req.generate)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @app.get("/api/feature/{model}/{layer}/{index}")

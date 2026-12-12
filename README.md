@@ -32,6 +32,11 @@ fine-tuning; and **black-box attribution** for models that are only reachable th
   as a trace (agent span, a model call per decision, a span per tool call) and opens each decision up: which tool led
   after every layer, which sentence caused it (measured by removing it, with a "fork here" view of each removal), where
   each argument value came from, the same task compared across models, and the geometry of the tool decision.
+- **Edit**: `prism edit "The Eiffel Tower is located in the city of" -e 'act:head:9.8*0' -e 'w:neuron_out:10.2110-" Paris"'`
+  edits neuron activations, head outputs, or the weights themselves (scale what a neuron reads or writes, a head's
+  out-projection, add or remove a token's direction in what a neuron writes), re-runs the model and prints the top tokens,
+  target probability and a continuation before and after. Weight edits are undone afterwards unless `--save DIR` writes
+  the edited checkpoint. Also the `prism_edit` MCP tool and `POST /api/edit`; the observatory's Models tab shows stored runs.
 - **Ask**: `prism ask "why does the agent call send_email?"` (or the `prism_ask` MCP tool, or the Ask box on the page)
   answers from the stored studies only, with every number labelled exact, measured, read or estimate.
 - **One interface**: every method is a `prism.core.Study` subclass that tells its result as a `Story`;
