@@ -254,3 +254,19 @@ def test_newest_nex_n3_consistent():
     T = d["by_type"]
     assert T["compressed_sparse_attention"]["sink_median_of_layer_means"] > T["heavily_compressed_attention"]["sink_median_of_layer_means"]
     assert s["routed_layers_with_all_zero_bias"] == s["routed_layers"] == sum(x["bias_range"] is not None for x in L)
+
+
+def test_newest_dec13_consistent():
+    p = B / "newest_dec13.json"
+    if not p.exists():
+        return
+    d = json.loads(p.read_text())
+    z, s = d["zaya"], d["supra"]
+    L = z["layers"]
+    assert len(L) == z["config"]["layers"] == 40 and not z["measured_by_intervention"]
+    # the skip class's biased score is p - 1 <= 0; any expert with bias > 0 always beats it
+    assert z["summary"]["layers_where_skip_is_impossible"] == sum(x["max_expert_bias"] > 0 and x["skip_bias"] <= -1 for x in L) == 40
+    assert z["summary"]["last_layer_mlp_residual_scale"] == L[-1]["mlp_residual_scale"] < min(x["mlp_residual_scale"] for x in L[:-1]) / 10
+    assert sorted(s["added_norm_ranks"]) == [1, 2, 3, 4] and max(s["added_norms"]) < s["base_norm_p01"]
+    assert min(s["added_pairwise_cos"]) > 0.75 and max(abs(x) for x in s["random_pairwise_cos"]) < 0.15
+    assert min(s["added_cos_with_mean_row"]) > s["base_cos_with_mean_row_median"]

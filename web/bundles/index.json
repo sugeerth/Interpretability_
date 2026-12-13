@@ -326,6 +326,11 @@
   "kind": "newest_nex_n3"
  },
  {
+  "id": "newest_dec13",
+  "title": "ZAYA1.5-8B-Diffusion and Supra2.6-Pro-Base: read from the weights",
+  "kind": "newest_dec13"
+ },
+ {
   "id": "geometry_tools",
   "title": "Geometry of the tool decision \u00b7 Qwen2.5-0.5B-Instruct, Qwen3-0.6B",
   "kind": "geometry",

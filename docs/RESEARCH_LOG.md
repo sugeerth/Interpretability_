@@ -3,6 +3,25 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-13 (newest models) — a skip expert that can never be picked, and "untrained" tokens that training shaped
+
+New since Dec 9 with a new architecture: two models. The rest of the trending list was fine-tunes, quantized copies
+or toy models. Both were read from the weights only; no repository code was run and neither model was loaded
+(`scripts/newest/newest_dec13.py`, `web/bundles/newest_dec13.json`).
+
+- **Zyphra/ZAYA1.5-8B-Diffusion** (9.5B; 40 layers; 16 experts, one per token, plus a 17th "skip" class; diffusion draft
+  head). transformers' `ZayaRouter` adds a stored balancing bias to each router probability and takes the top one; the
+  skip's bias is -1, so its score is at most 0. Every layer has an expert with a positive bias (smallest such maximum
+  0.0017), so the skip can never be chosen in **40 of 40 layers** (exact, from the stored biases and the routing rule; read,
+  not run). Also read: the last layer scales the residual by **0.051** (mean |scale|) before adding its MLP output, against
+  0.63–1.20 in every other layer.
+- **SupraLabs/Supra2.6-Pro-Base** (85M; Gated DeltaNet and attention, 3 to 1). The card says the four added chat tokens
+  carry no pretrained signal. With tied embeddings, the output softmax still pushed on them: the four rows have pairwise
+  cosine **0.80–0.95** (four random rows: -0.07 to 0.08), lean toward the mean token direction (0.65–0.67 vs median 0.48),
+  and are the 4 smallest of 4100 rows (norms 0.52–0.60, median 0.85). Read from the weights.
+- Techniques: no interpretability method from the last two weeks could be checked at a primary source and run on CPU
+  here (arxiv.org is not reachable from this session), so none is claimed.
+
 ## 2026-12-10 — one interface for every method; agents traced from the inside; the geometry of a tool decision
 
 **Structure.** Every method is now a `prism.core.Study` subclass (18 registered: 8 about a model's internals, 10 about agent runs) that tells its stored result as a `Story` whose evidence is labelled exact, measured, read or estimate (`docs/ARCHITECTURE.md`). `prism ask`, the `prism_ask` MCP tool and the Ask box on `web/agents.html` route a question to studies with the same scoring (a test checks the browser and Python give identical answers).
