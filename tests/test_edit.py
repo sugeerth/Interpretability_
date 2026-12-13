@@ -6,12 +6,12 @@ from prism import edit as E
 
 
 def test_parse_round_trips_and_rejects_bad_specs():
-    for s in ["act:neuron:2.7*0", "act:neuron:1.3=2.5", "act:head:0.1*1.5", "w:neuron_out:2.7*2", "w:neuron_in:0.4*0", "w:head_out:1.2*0"]:
+    for s in ["act:mlp:2*0", "act:attn:1*0.5", "act:neuron:2.7*0", "act:neuron:1.3=2.5", "act:head:0.1*1.5", "w:neuron_out:2.7*2", "w:neuron_in:0.4*0", "w:head_out:1.2*0"]:
         assert str(E.parse(s)) == s
     e = E.parse("w:neuron_out:1.5+\" b\"*2")
     assert (e.op, e.token, e.value) == ("add_token", " b", 2.0)
     assert E.parse("w:neuron_out:1.5- b").op == "remove_token"
-    for bad in ["neuron:1.2*0", "act:mlp:1.2*0", "w:neuron_out:1.2=3", "act:head:1.2+x", "act:neuron:1*0"]:
+    for bad in ["act:mlp:2.1*0", "w:mlp:2*0", "neuron:1.2*0", "act:mlp:1.2*0", "w:neuron_out:1.2=3", "act:head:1.2+x", "act:neuron:1*0"]:
         with pytest.raises(ValueError):
             E.parse(bad)
 
@@ -68,3 +68,33 @@ def test_stored_edit_runs_hold_together():
     cap = next(r for r in d["runs"] if r["sweep"] == "capital")
     rome = next(e for e in cap["edits"] if "Rome" in e["title"])
     assert rome["after"]["top"][0]["token"] == " Rome" and rome["after"]["metric"] < 0 < rome["before"]["metric"]
+
+
+def test_switching_off_every_head_equals_switching_off_the_attention_layer(model):
+    """With the out-projection bias at zero (as in the tiny model), the layer's attention output is the sum of its heads."""
+    assert float(model._attn_proj(model.blocks[1]).bias.abs().max()) == 0
+    ids = model.encode("abcabcab")
+    with torch.no_grad():
+        a = model.forward(ids, hooks=E.hooks(model, [E.parse(f"act:head:1.{h}*0") for h in range(model.n_heads)])).logits
+        b = model.forward(ids, hooks=E.hooks(model, [E.parse("act:attn:1*0")])).logits
+        c = model.forward(ids).logits
+    assert float((a - b).abs().max()) < 1e-5 and float((b - c).abs().max()) > 1e-4
+
+
+def test_stored_knockout_bundle():
+    """Each map's ranked knockout starts at the stored score, removes parts in credit order, and the capital map's
+    top-credited parts beat every random draw of the same size."""
+    import json, pathlib
+    p = pathlib.Path(__file__).resolve().parents[1] / "web" / "bundles" / "knockout.json"
+    d = json.loads(p.read_text())
+    assert d["kind"] == "knockout" and d["maps"]
+    for sid, x in d["maps"].items():
+        R = x["ranked"]
+        assert abs(R[0]["metric"] - x["metric_stored"]) < 1e-3, sid
+        assert all(R[k]["parts"] == R[-1]["parts"][:k] for k in range(len(R))), sid
+        cred = [s["credited"] for s in x["single"]]
+        assert cred == sorted(cred, reverse=True) and all(c > 0 for c in cred), sid
+        assert all(len(r["metric"]) == len(R) and r["metric"][0] == R[0]["metric"] for r in x["random"]), sid
+    cap = d["maps"]["capital"]
+    assert cap["ranked"][-1]["metric"] < 0 < cap["ranked"][0]["metric"]
+    assert all(cap["ranked"][-1]["metric"] < r["metric"][-1] for r in cap["random"])

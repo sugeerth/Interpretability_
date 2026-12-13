@@ -65,6 +65,17 @@ svg [data-node]:focus-visible{stroke:var(--accent);stroke-width:2.4px}
 @keyframes flow{to{stroke-dashoffset:-24}} @keyframes flowp{to{stroke-dashoffset:-25}}
 @media (prefers-reduced-motion:no-preference){svg path.flow{stroke-dasharray:7 5;animation:flow .7s linear infinite} svg path.particles{stroke-dasharray:0.1 12.4;animation:flowp 1.6s linear infinite;stroke-opacity:.9;transition:opacity .2s}}
 svg path.particles{stroke-opacity:0} svg [data-node]{transition:opacity .18s}
+.mapgrid svg [data-ko]{filter:grayscale(1);opacity:.28!important}
+.ko{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:900px){.ko{grid-template-columns:1fr}}
+.ko-big{font:600 22px/1.2 var(--font-display,inherit);letter-spacing:-.01em;margin:2px 0 8px}
+.ko-bar{display:grid;grid-template-columns:minmax(0,96px) minmax(0,1fr) 46px;gap:8px;align-items:center;font:12px var(--font-mono,monospace);margin:0 0 4px}
+.ko-bar .tr{height:12px;background:var(--cell);border-radius:3px;overflow:hidden}.ko-bar .tr i{display:block;height:100%;border-radius:3px;transition:width .25s}
+.ko-cont{font:12.5px/1.45 var(--font-mono,monospace);background:var(--cell);border-radius:8px;padding:7px 10px;margin:6px 0;overflow-wrap:anywhere}
+.ko-chips{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
+.ko-chips button{font:600 11.5px var(--font-mono,monospace);padding:2px 8px;border-radius:999px;height:auto;min-height:0}
+.ko-ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0 4px}
+.ko-ctl input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}
 #runpanel.compact{padding:10px 16px} #runpanel.compact form.run>*:not(.exlab):not(.editp){display:none} #runpanel.compact #runnote{display:none} #runpanel .editp{display:none} #runpanel.compact .editp{display:inline-flex;align-self:end}
 @media (prefers-reduced-motion:no-preference){svg path{transition:stroke-opacity .18s} svg [data-band]{transition:fill-opacity .25s}}
 .kv{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px}.kv b{font:600 15px var(--font-display);display:block}
@@ -1447,10 +1458,88 @@ function viewMap(b) {
     mode === "role" ? el("div", { class: "legend", style: "flex-wrap:wrap;gap:4px 14px" }, ROLE_SHORT.map((t, i) => el("span", { style: "display:inline-flex;align-items:center;gap:5px" }, el("span", { style: `display:inline-block;width:11px;height:11px;border-radius:50%;background:${ROLE_COL[i]}` }), t)), el("span", { class: "mut" }, "· roles for the six strongest heads; small grey dots were not opened")) : null,
     el("div", { class: "legend" }, mode === "router" ? "pushes the router away from this expert" : mode === "focus" ? "attention spread over many words" : mode === "tested" ? "removing it helps the answer (it worked against)" : "pushes against the answer", el("span", { class: "ramp" }), mode === "router" ? "pushes it toward this expert · faint dots: after the router reads" : mode === "focus" ? "locked onto one word (colour only; right half of the scale)" : mode === "tested" ? "removing it hurts the answer (it supported) · small dots = not tested" : "pushes toward the answer",
       fleetRow ? el("span", {}, "· ▲ critical layer, ○ nearly redundant layer (health probe)") : null, Object.keys(tested).length ? el("span", {}, (() => { const v = Object.values(tested), c = k => v.filter(x => x.verdict === k).length; return `· ${v.length} parts tested by switching them off: ✓ ${c("confirmed")} confirmed, ~ ${c("weaker than predicted")} weaker, ✕ ${c("refuted")} refuted (select a badge)`; })()) : null, el("span", {}, minOn ? `· dark outline = the ${pr90.pruned_size} components that keep ${(100 * pr90.pruned_faithfulness).toFixed(0)}% of the behaviour on their own` : "· dark outline = on a strongest-edge path"), b.head_patching && b.head_patching.measured < b.head_patching.total ? el("span", {}, "· dashed = not measured exactly") : null)),
-    depthAtlas(b), taskOverlap(b), mapGallery(b), moePanel(b), findingsPanel(b));
+    knockoutPanel(b), depthAtlas(b), taskOverlap(b), mapGallery(b), moePanel(b), findingsPanel(b));
   if (S.story !== undefined && S.story < story.length) setTimeout(() => showStory(S.story), 0); else
   setTimeout(() => select(S.mapSel && (pos[S.mapSel] || S.mapSel[0] === "L") ? S.mapSel : null), 0);
   return out;
+}
+function knockoutPanel(b) {
+  // Does the map's credit hold up? Switch off the most-credited parts one more at a time (stored runs: scripts/build_knockout.py)
+  if (S.knockout === undefined) { S.knockout = null; loadBundle("knockout").then(k => { S.knockout = k; if (route() === "map") render(); }).catch(() => { S.knockout = false; if (route() === "map") render(); }); }
+  const KO = S.knockout && Object.values(S.knockout.maps || {}).find(x => x.model === b.model.name && x.prompt === b.prompt);
+  if (!KO && !S.live) return null;
+  const P = x => (x === null || x === undefined) ? "–" : (100 * x).toFixed(x < 0.095 && x > 0 ? 1 : 0) + "%";
+  const label = id => id[0] === "a" ? "head " + id.slice(1) : (b.moe ? "experts " : "MLP ") + id.slice(1);
+  const mapSvg = () => document.querySelector(".mapgrid svg");
+  const clearMap = () => { const s = mapSvg(); if (!s) return; s.querySelectorAll("[data-ko]").forEach(n => n.removeAttribute("data-ko")); const ov = s.querySelector("#ko-ov"); if (ov) ov.remove(); const o = s.querySelector("#mapout"); if (o && o.dataset.orig) o.textContent = o.dataset.orig; };
+  const paint = (parts, top) => { const s = mapSvg(); if (!s) return; clearMap(); const ov = sv("g", { id: "ko-ov", "pointer-events": "none" }); s.append(ov);
+    parts.forEach(id => { const n = s.querySelector(`[data-node="${id}"]`); if (!n) return; n.setAttribute("data-ko", "1"); const bb = n.getBBox(), cx = bb.x + bb.width / 2, cy = bb.y + bb.height / 2, r = Math.max(5, bb.width / 2 + 2);
+      ov.append(sv("line", { x1: cx - r, y1: cy - r, x2: cx + r, y2: cy + r, stroke: "var(--neg)", "stroke-width": 2.2, "stroke-linecap": "round" }), sv("line", { x1: cx - r, y1: cy + r, x2: cx + r, y2: cy - r, stroke: "var(--neg)", "stroke-width": 2.2, "stroke-linecap": "round" })); });
+    const o = s.querySelector("#mapout"); if (o && top) { if (!o.dataset.orig) o.dataset.orig = o.textContent; o.textContent = `${show(top.token)}  ${P(top.prob)}`; } };
+  const body = [];
+  if (KO) {
+    const R = KO.ranked, N = R.length - 1, base = R[0], fin = R[N], rnd = KO.random, tgt = KO.target, con = KO.contrast;
+    if (S.koFor !== KO.sweep) { S.koFor = KO.sweep; S.koK = 0; }
+    const rFin = rnd.map(d => d.metric[N]), beats = rFin.filter(v => fin.metric < v).length, flips = fin.metric < 0;
+    const half = R.findIndex(s2 => s2.metric <= base.metric / 2);
+    body.push(el("div", { class: "note", style: `border-color:${beats === rFin.length ? "var(--good)" : "var(--warn)"};margin-bottom:10px` },
+      el("b", {}, beats === rFin.length ? "The credit holds. " : beats ? "The credit partly holds. " : "The credit does not hold here. "),
+      `Switching off the ${N} parts this map credits most moves the score (${con ? `logit of “${show(tgt).trim()}” minus “${show(con).trim()}”` : "the answer's logit"}) from ${base.metric.toFixed(2)} to ${fin.metric.toFixed(2)}` + (flips ? `: “${show(con || "").trim()}” now wins` : "") + `. ${N} random parts: ${rFin.map(v => v.toFixed(2)).join(", ")} (${beats} of ${rFin.length} draws beaten).` + (half > 0 ? ` Half the score is gone after ${half} part${half === 1 ? "" : "s"}.` : ""),
+      " ", el("span", { class: "mut" }, "Measured: the model is run again for every point.")));
+    const W = 540, Hc = 250, pl = 44, pr = 12, pt = 14, pb = 34, all = [...R.map(s2 => s2.metric), ...rnd.flatMap(d => d.metric), 0];
+    const lo = Math.min(...all), hi = Math.max(...all), pad = 0.08 * (hi - lo || 1), y0v = lo - pad, y1v = hi + pad;
+    const X = k => pl + (W - pl - pr) * k / N, Y = v => pt + (Hc - pt - pb) * (1 - (v - y0v) / (y1v - y0v));
+    const chart = fit(sv("svg", { viewBox: `0 0 ${W} ${Hc}`, width: W, height: Hc, role: "img", "aria-label": "score as the most-credited parts are switched off, against random parts" }));
+    if (lo < 0) chart.append(sv("rect", { x: pl, y: Y(0), width: W - pl - pr, height: Y(y0v) - Y(0), fill: "var(--neg)", "fill-opacity": 0.07 }), sv("text", { x: pl + 6, y: Y(y0v) - 6, "text-anchor": "start", "font-size": 10.5, style: "fill:var(--neg);font-weight:600" }, con ? `“${show(con).trim()}” wins` : "below zero"));
+    chart.append(sv("line", { x1: pl, x2: W - pr, y1: Y(0), y2: Y(0), stroke: "var(--muted)", "stroke-dasharray": "3 3" }), sv("text", { x: pl - 5, y: Y(0) + 3.5, "text-anchor": "end", "font-size": 10, class: "mut" }, "0"));
+    [base.metric].forEach(v => chart.append(sv("text", { x: pl - 5, y: Y(v) + 3.5, "text-anchor": "end", "font-size": 10, class: "mut" }, v.toFixed(1))));
+    for (let k = 0; k <= N; k += N > 8 ? 2 : 1) chart.append(sv("text", { x: X(k), y: Hc - pb + 14, "text-anchor": "middle", "font-size": 10, class: "mut" }, k));
+    chart.append(sv("text", { x: (pl + W - pr) / 2, y: Hc - 5, "text-anchor": "middle", "font-size": 10.5, class: "mut" }, "parts switched off →"));
+    rnd.forEach(d => chart.append(sv("polyline", { points: d.metric.map((v, k) => `${X(k).toFixed(1)},${Y(v).toFixed(1)}`).join(" "), fill: "none", stroke: "var(--muted)", "stroke-width": 1.3, "stroke-opacity": 0.6 })));
+    chart.append(sv("polyline", { points: R.map((s2, k) => `${X(k).toFixed(1)},${Y(s2.metric).toFixed(1)}`).join(" "), fill: "none", stroke: "var(--accent)", "stroke-width": 3, "stroke-linejoin": "round" }));
+    const cur = sv("line", { y1: pt, y2: Hc - pb, stroke: "var(--ink)", "stroke-width": 1, "stroke-opacity": 0.5 }); chart.append(cur);
+    const dots = R.map((s2, k) => { const c = sv("circle", { cx: X(k), cy: Y(s2.metric), r: 5, fill: "var(--accent)", stroke: "var(--panel)", "stroke-width": 1.5, style: "cursor:pointer", tabindex: 0, role: "button" });
+      tipOn(c, k ? `${k} switched off (last: ${label(s2.parts[k - 1])}): score ${s2.metric.toFixed(2)}, “${show(tgt).trim()}” ${P(s2.target_prob)}` : `nothing switched off: score ${s2.metric.toFixed(2)}`); c.addEventListener("click", () => setK(k)); chart.append(c); return c; });
+    chart.append(sv("text", { x: X(N) - 4, y: Y(fin.metric) + (fin.metric < base.metric ? 16 : -8), "text-anchor": "end", "font-size": 10.5, style: "fill:var(--accent);font-weight:600" }, "most-credited first"),
+      sv("text", { x: X(N) - 4, y: Y(rnd[0].metric[N]) - 6, "text-anchor": "end", "font-size": 10.5, class: "mut" }, "random parts"));
+    const big = el("div", { class: "ko-big" }), bars = el("div"), cont = el("div", { class: "ko-cont" }), chips = el("div", { class: "ko-chips" }), slider = el("input", { type: "range", min: 0, max: N, step: 1, value: S.koK, "aria-label": "parts switched off" }), kl = el("span", { class: "mono mut" });
+    const setK = k => { S.koK = k; const s2 = R[k], d = s2.target_prob - base.target_prob; slider.value = k; kl.textContent = `${k} / ${N} off`; cur.setAttribute("x1", X(k)); cur.setAttribute("x2", X(k));
+      dots.forEach((c, i) => c.setAttribute("r", i === k ? 7.5 : 5));
+      big.replaceChildren(`“${show(tgt).trim()}” ${P(base.target_prob)} → `, el("span", { style: `color:var(--${d < -0.02 ? "neg" : d > 0.02 ? "good" : "ink"})` }, P(s2.target_prob)), el("span", { class: "mut", style: "font-size:14px;font-weight:400" }, `  · score ${s2.metric.toFixed(2)}`));
+      const mx = Math.max(...s2.top.map(t => t.prob), 0.01);
+      bars.replaceChildren(...s2.top.map(t => el("div", { class: "ko-bar" }, el("span", { style: t.token === tgt ? "font-weight:700" : "" }, show(t.token)), el("span", { class: "tr" }, el("i", { style: `width:${(100 * t.prob / mx).toFixed(1)}%;background:${t.token === tgt ? "var(--accent)" : t.token === con ? "var(--neg)" : "var(--muted)"}` })), el("span", { class: "mono" }, P(t.prob)))));
+      cont.replaceChildren(el("span", { class: "mut" }, "continues: "), `${KO.prompt.split(" ").slice(-4).join(" ")}`, el("b", {}, s2.continuation || ""));
+      chips.replaceChildren(...(s2.parts.length ? s2.parts.map((id, i) => el("button", { type: "button", class: "ghost", title: `credited ${fmt((KO.single[i] || {}).credited, 2)}; alone it changes the score by ${fmt(((KO.single[i] || {}).metric ?? base.metric) - base.metric, 2)}`, onclick: () => { const n = mapSvg() && mapSvg().querySelector(`[data-node="${id}"]`); if (n) n.dispatchEvent(new Event("click")); } }, "✕ " + label(id))) : [el("span", { class: "mut", style: "font-size:12.5px" }, "Nothing switched off yet.")]));
+      paint(s2.parts, s2.top[0]); };
+    slider.addEventListener("input", e => { S.koPlay = false; setK(Number(e.target.value)); });
+    const playB = el("button", { type: "button", onclick: async e => { if (S.koPlay) { S.koPlay = false; return; } S.koPlay = true; const btn = e.currentTarget; btn.textContent = "■ Stop";
+      for (let k = S.koK >= N ? 0 : S.koK; k <= N && S.koPlay && document.body.contains(btn); k++) { setK(k); await new Promise(r2 => setTimeout(r2, k ? 950 : 500)); }
+      S.koPlay = false; btn.textContent = "▶ Knock them out one by one"; } }, "▶ Knock them out one by one");
+    const single = el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["part", "credited (exact)", "alone, measured", "agrees"].map(h => el("th", {}, h)))),
+      el("tbody", {}, KO.single.map(s1 => { const ch = s1.metric - base.metric; return el("tr", {}, el("td", { class: "mono" }, label(s1.part)), el("td", { class: "mono" }, fmt(s1.credited, 2)), el("td", { class: "mono" }, fmt(ch, 2)), el("td", {}, ch < 0 ? "✓" : "✗")); }))));
+    body.push(el("div", { class: "ko" },
+      el("div", {}, el("div", { class: "ko-ctl" }, playB, slider, kl, el("button", { type: "button", class: "ghost", onclick: () => { S.koPlay = false; setK(0); } }, "Reset")), chart,
+        el("div", { class: "legend" }, el("span", {}, el("span", { style: "display:inline-block;width:14px;height:3px;background:var(--accent);vertical-align:3px;margin-right:5px" }), "most-credited parts first"), el("span", {}, el("span", { style: "display:inline-block;width:14px;height:2px;background:var(--muted);vertical-align:3px;margin-right:5px" }), `${rnd.length} random draws of the same size`))),
+      el("div", {}, big, bars, cont, el("div", { class: "sub", style: "margin-top:8px" }, "Switched off (✕ on the map; select one to open it):"), chips,
+        el("details", { style: "margin-top:8px" }, el("summary", { style: "cursor:pointer;font-weight:600;font-size:13px" }, "Each part alone: credited vs measured"), single))));
+    setTimeout(() => setK(S.koK || 0), 0);
+  }
+  if (S.live) { // your own knockout on the live model
+    S.koMine = S.koMine || [];
+    const chipsM = el("div", { class: "ko-chips" }), res = el("div"), selOk = id => /^a\d+\.\d+$|^m\d+$/.test(id || "");
+    const draw = () => chipsM.replaceChildren(...(S.koMine.length ? S.koMine.map(id => el("button", { type: "button", class: "ghost", onclick: () => { S.koMine = S.koMine.filter(x => x !== id); draw(); } }, "✕ " + label(id) + "  (remove)")) : [el("span", { class: "mut", style: "font-size:12.5px" }, "Select a head or MLP on the map, then add it.")]));
+    draw();
+    body.push(el("div", { style: "border-top:1px solid var(--line);margin-top:12px;padding-top:10px" }, el("b", {}, "Your own knockout (live model)"),
+      el("div", { class: "ko-ctl" }, el("button", { type: "button", class: "ghost", onclick: () => { if (selOk(S.mapSel) && !S.koMine.includes(S.mapSel)) { S.koMine.push(S.mapSel); draw(); } } }, "+ Add the selected part"),
+        el("button", { type: "button", onclick: async e => { if (!S.koMine.length) return; const btn = e.currentTarget; btn.disabled = true; res.replaceChildren(el("span", { class: "mut" }, "Running the model…"));
+          try { const r = await getJSON("api/edit", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ model: b.model.name, prompt: b.prompt, target: typeof (b.request || {}).target === "string" ? b.request.target : null, contrast: typeof (b.request || {}).contrast === "string" ? b.request.contrast : null, edits: S.koMine.map(id => id[0] === "a" ? `act:head:${id.slice(1)}*0` : `act:mlp:${id.slice(1)}*0`) }) });
+            paint(S.koMine, r.after.top[0]);
+            res.replaceChildren(el("div", { class: "ko-big" }, `“${show(r.target).trim()}” ${P(r.before.target_prob)} → ${P(r.after.target_prob)}`, el("span", { class: "mut", style: "font-size:14px;font-weight:400" }, `  · score ${r.before.metric} → ${r.after.metric}`)),
+              el("div", { class: "ko-cont" }, el("span", { class: "mut" }, "before: "), r.before.continuation), el("div", { class: "ko-cont" }, el("span", { class: "mut" }, "after: "), r.after.continuation));
+          } catch (err) { res.replaceChildren(el("span", { style: "color:var(--neg)" }, String(err.message || err))); } btn.disabled = false; } }, "Run with these switched off"),
+        el("button", { type: "button", class: "ghost", onclick: () => { S.koMine = []; draw(); clearMap(); res.replaceChildren(); } }, "Clear")), chipsM, res));
+  }
+  return panel("Knock it out: does the map's credit hold up?", "Switch off the parts this map credits most, one more at a time, and run the model again. If the credit is right, the answer falls faster than when the same number of random parts are switched off. Parts switched off are crossed out on the map above.", ...body);
 }
 function miniMap(x, bb) {
   const hs = bb.dla.heads, L = hs.length, H = hs[0].length, mx = maxAbs(hs), mxM = maxAbs(bb.dla.mlp), W = 150, Hh = 96, cw = (W - 14) / H, ch = Hh / L, NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");

@@ -37,6 +37,10 @@ fine-tuning; and **black-box attribution** for models that are only reachable th
   out-projection, add or remove a token's direction in what a neuron writes), re-runs the model and prints the top tokens,
   target probability and a continuation before and after. Weight edits are undone afterwards unless `--save DIR` writes
   the edited checkpoint. Also the `prism_edit` MCP tool and `POST /api/edit`; the observatory's Models tab shows stored runs.
+- **Knock it out** (Map view): switches off the parts a map credits most, one more at a time, re-runs the model and
+  draws the score against random parts of the same number; switched-off parts are crossed out on the map. On GPT-2's
+  capital map, 12 top-credited parts take the score from 2.76 to -1.44 ("Rome" wins); 12 random parts leave 3.75, 1.00,
+  2.70 (measured, `web/bundles/knockout.json`, `scripts/build_knockout.py`). `act:attn:L*s` / `act:mlp:L*s` scale a whole layer.
 - **Ask**: `prism ask "why does the agent call send_email?"` (or the `prism_ask` MCP tool, or the Ask box on the page)
   answers from the stored studies only, with every number labelled exact, measured, read or estimate.
 - **One interface**: every method is a `prism.core.Study` subclass that tells its result as a `Story`;

@@ -5,6 +5,8 @@ One edit per string:
   act:neuron:L.I*s         scale neuron I of layer L (its post-nonlinearity activation, every position) by s
   act:neuron:L.I=v         set that activation to v
   act:head:L.H*s           scale head H's output (before the attention out-projection) by s
+  act:attn:L*s             scale everything layer L's attention writes into the residual stream
+  act:mlp:L*s              scale everything layer L's MLP (or expert layer) writes into the residual stream
   w:neuron_out:L.I*s       scale the neuron's output weights (what it writes). Same effect as act:neuron *s, exactly
   w:neuron_in:L.I*s        scale the neuron's input weights and bias (what it reads)
   w:head_out:L.H*s         scale the head's rows of the attention out-projection. Same as act:head *s, exactly
@@ -26,7 +28,7 @@ import torch
 
 from .backend import Hook, WhiteBoxModel, _first
 
-UNITS = {"act": ("neuron", "head"), "w": ("neuron_out", "neuron_in", "head_out")}
+UNITS = {"act": ("neuron", "head", "attn", "mlp"), "w": ("neuron_out", "neuron_in", "head_out")}
 
 
 @dataclass
@@ -40,6 +42,8 @@ class Edit:
     token: Optional[str] = None
 
     def __str__(self):
+        if self.unit in ("attn", "mlp"):
+            return f"{self.mode}:{self.unit}:{self.layer}*{self.value:g}"
         tail = {"scale": f"*{self.value:g}", "set": f"={self.value:g}", "add_token": f"+{self.token!r}*{self.value:g}",
                 "remove_token": f"-{self.token!r}"}[self.op]
         return f"{self.mode}:{self.unit}:{self.layer}.{self.index}{tail}"
@@ -56,6 +60,11 @@ def parse(spec: str) -> Edit:
         raise ValueError(f"edit {spec!r}: expected mode:unit:L.I<op>, e.g. act:neuron:5.12*0") from None
     if mode not in UNITS or unit not in UNITS[mode]:
         raise ValueError(f"edit {spec!r}: unit must be one of {', '.join(f'{k}:{u}' for k, v in UNITS.items() for u in v)}")
+    if unit in ("attn", "mlp"):
+        m = re.match(r"(\d+)([*].*)$", rest, re.S)
+        if not m:
+            raise ValueError(f"edit {spec!r}: whole layers take act:{unit}:L*s")
+        return Edit(mode, unit, int(m[1]), 0, "scale", float(m[2][1:]))
     m = re.match(r"(\d+)\.(\d+)(.*)$", rest, re.S)
     if not m:
         raise ValueError(f"edit {spec!r}: expected L.I after the unit")
@@ -79,7 +88,7 @@ def parse(spec: str) -> Edit:
 def _check(m: WhiteBoxModel, e: Edit):
     if not 0 <= e.layer < m.n_layers:
         raise ValueError(f"{e}: layer must be 0..{m.n_layers - 1}")
-    n = m.n_heads if "head" in e.unit else m.d_mlp
+    n = 1 if e.unit in ("attn", "mlp") else m.n_heads if "head" in e.unit else m.d_mlp
     if not 0 <= e.index < n:
         raise ValueError(f"{e}: index must be 0..{n - 1}")
     if e.mode == "w" and (m.is_moe or getattr(m, "coarse_mlp", False) and "neuron" in e.unit or getattr(m, "coarse_attn", False) and "head" in e.unit):
@@ -93,7 +102,9 @@ def hooks(m: WhiteBoxModel, edits: list) -> list:
         if e.mode != "act":
             continue
         _check(m, e)
-        if e.unit == "neuron":
+        if e.unit in ("attn", "mlp"):
+            out.append(Hook(e.unit + "_out", e.layer, lambda t, e=e: t * e.value))
+        elif e.unit == "neuron":
             def f(t, e=e):
                 t = t.clone()
                 t[..., e.index] = t[..., e.index] * e.value if e.op == "scale" else e.value
