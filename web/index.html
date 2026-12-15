@@ -1761,7 +1761,7 @@ function bigPanel(b) {
   const runs = Z.downloads.reduce((s, d) => s + d.rows, 0), got = Z.downloads.reduce((s, d) => s + d.bytes, 0), mins = Z.downloads.reduce((s, d) => s + d.seconds, 0) / 60;
   const name = k => (k[0] === "A" ? "attention " : "MLP ") + "L" + k.slice(1);
   // strip: layers left to right; rows = attention need, MLP need, attention credit, MLP credit
-  const cw = Math.max(5, Math.min(16, 440 / L)), rh = 14, lx = 112, Wd = lx + L * cw + 4, Ht = 4 * rh + 30;
+  const cw = Math.max(5, Math.min(16, 440 / L)), rh = 14, lx = 112, Wd = lx + L * cw + 14, Ht = 4 * rh + 30;
   const st = fit(sv("svg", { viewBox: `0 0 ${Wd} ${Ht}`, width: Wd, height: Ht, role: "img", "aria-label": "need and credit of every block, by layer" }));
   const mxN = Math.max(...Object.values(Z.blocks).map(v => Math.abs(v.noised)), 1e-6), mxC = Math.max(...Object.values(Z.blocks).map(v => Math.abs(v.credit)), 1e-6), cells = {};
   [["A", "noised", "attention, need"], ["M", "noised", "MLP, need"], ["A", "credit", "attention, credit"], ["M", "credit", "MLP, credit"]].forEach(([k, f, t], r) => {
@@ -1796,7 +1796,7 @@ function bigPanel(b) {
   setTimeout(() => set(+sl.value), 0);
   const bn = Z.best.needed, bc = Z.best.credited, mm = Z.massive.reduce((m, x) => x.ratio > m.ratio ? x : m, Z.massive[0]);
   const ok = Z.clean.top.trim() === Z.target.trim();
-  return panel(`${Z.model.split("/").pop()}: the circuit of a ${Z.parameters >= 1e10 ? Math.round(Z.parameters / 1e9) : (Z.parameters / 1e9).toFixed(1)}B model, in ${["one", "two", "three", "four"][Z.downloads.length - 1] || Z.downloads.length} downloads`,
+  return panel(`${Z.model.split("/").pop()}: the circuit of a ${(Z.parameters / 1e9).toFixed(1)}B-parameter model, in ${["one", "two", "three", "four"][Z.downloads.length - 1] || Z.downloads.length} downloads`,
     `${GB(Z.model_bytes)} of weights on a machine with 15 GB of memory. Each layer is streamed once per pass and freed; every experiment is a row of the same batch, so ${runs} measured runs cost ${GB(got)} of downloads (${Math.round(mins)} min). One run per download would be ${GB(Z.naive_bytes)}. Same IOI prompt as the Qwen2.5-0.5B map.`,
     el("div", { class: "note", style: "border-color:var(--good);margin-bottom:10px" }, el("b", {}, bn.k ? `${bn.k} most-needed blocks restore ${P(bn.restored)}; the ${bc.k} most-credited ${P(bc.restored)}. ` : (() => { const c = Z.curves.needed, i = c.findIndex(p => p.restored >= 0.5), w = c[i], f = c[i - 1], rnd = Object.keys(Z.curves).filter(n => n.startsWith("random")).map(n => (Z.curves[n].find(p => p.k === w.k) || {}).restored).filter(v => v !== undefined); return `No small set of blocks carries this answer: the ${w.k} most-needed of ${2 * L} blocks restore ${P(w.restored)}, the ${f.k} most-needed ${P(f.restored)}${rnd.length ? `, ${w.k} random ones ${rnd.map(P).join(" / ")}` : ""}. The reward (${Z.lam} per block) keeps nothing. `; })()),
       `Clean run: “${show(Z.clean.top).trim()}” at ${P(Z.clean.top_prob)}${ok ? "" : ` (not “${Z.target.trim()}”: read the curves with care)`}; logit gap ${Z.clean.score.toFixed(2)}, corrupted ${Z.corrupted.score.toFixed(2)}. Most needed: ${Z.needed.slice(0, 5).map(name).join(", ")}. Most credited: ${Z.credited.slice(0, 5).map(name).join(", ")}. Largest activation ${Math.round(mm.ratio).toLocaleString()}× the median, layer ${mm.layer}. Pass 2's clean score ${Z.pass2_check.clean.toFixed(4)} repeats pass 1's (measured).`),
