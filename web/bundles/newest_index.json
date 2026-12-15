@@ -1,0 +1,79 @@
+{
+ "kind": "newest_index",
+ "updated": "2026-12-13",
+ "cycles": [
+  {
+   "date": "2026-12-03",
+   "bundles": [
+    "newest_census",
+    "newest_looped",
+    "newest_olmicro",
+    "newest_big_routers"
+   ]
+  },
+  {
+   "date": "2026-12-04",
+   "bundles": [
+    "newest_dec04"
+   ]
+  },
+  {
+   "date": "2026-12-05",
+   "bundles": [
+    "newest_flung"
+   ],
+   "since": "2026-12-04T12:00Z",
+   "studied": [
+    {
+     "model": "black-forest-labs/flung-8b",
+     "bundle": "newest_flung",
+     "finding": "denoising-time gates change 1.10x (noise vs clean) in blocks 11-23 against 1.59x and 1.65x at the ends",
+     "kind": "read"
+    }
+   ]
+  },
+  {
+   "date": "2026-12-09",
+   "bundles": [
+    "newest_nanbeige",
+    "newest_nex_n3"
+   ],
+   "since": "2026-12-05",
+   "studied": [
+    {
+     "model": "Nanbeige/Nanbeige4.3-3B",
+     "bundle": "newest_nanbeige",
+     "finding": "facts right after 1, 2, 3 loops: 2, 23, 2 of 30",
+     "measured": true
+    },
+    {
+     "model": "nex-agi/Nex-N3-266B-Base",
+     "bundle": "newest_nex_n3",
+     "finding": "median attention-sink logit 0.39 in 4x-compressed layers vs 0.25 in 128x-compressed; router balancing bias all zero in 40 of 40 routed layers",
+     "measured": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-13",
+   "bundles": [
+    "newest_dec13"
+   ],
+   "since": "2026-12-09",
+   "studied": [
+    {
+     "model": "Zyphra/ZAYA1.5-8B-Diffusion",
+     "bundle": "newest_dec13",
+     "finding": "skip expert can never be chosen in 40 of 40 layers (stored balancing biases); last layer keeps the residual at x0.0513 vs 0.63-1.20 elsewhere",
+     "measured": false
+    },
+    {
+     "model": "SupraLabs/Supra2.6-Pro-Base",
+     "bundle": "newest_dec13",
+     "finding": "the four 'untrained' chat-token rows have pairwise cosine 0.80-0.95 (random rows: -0.07 to 0.08) and are the 4 smallest of 4100",
+     "measured": false
+    }
+   ]
+  }
+ ]
+}
