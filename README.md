@@ -51,7 +51,10 @@ fine-tuning; and **black-box attribution** for models that are only reachable th
   `web/bundles/circuitlab.json`, `web/bundles/circuitsearch.json`.
 - **One download, many experiments** (`prism/batched.py`): for models larger than memory, each layer is streamed once
   and every experiment is a row of the same batch. On Qwen2.5-0.5B it matches the stored per-part results to 2e-4;
-  `scripts/build_big_circuit.py` maps Qwen2.5-72B's 160 blocks in two downloads.
+  `scripts/build_big_circuit.py` ran Qwen2.5-72B (145 GB) on this 15 GB CPU machine: 368 runs from three downloads
+  (429 GB, 57 min; one run per download would be 53 TB). No small block set carries the IOI answer: the 124 most-needed
+  of 160 blocks restore 40%, 128 restore 113%, 128 random ones 3–9%; inside those 128, 25 blocks (mostly layers 13–30)
+  each cost more than 25 points when dropped alone (measured, `web/bundles/circuit70b.json`).
 - **Ask**: `prism ask "why does the agent call send_email?"` (or the `prism_ask` MCP tool, or the Ask box on the page)
   answers from the stored studies only, with every number labelled exact, measured, read or estimate.
 - **One interface**: every method is a `prism.core.Study` subclass that tells its result as a `Story`;

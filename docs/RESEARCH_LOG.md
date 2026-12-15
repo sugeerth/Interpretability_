@@ -809,3 +809,20 @@ the pull request.
 
 Not verified in this survey: current release versions of SAELens, TransformerLens and nnsight. Check their
 release notes directly before depending on new APIs.
+
+## Dec 15: circuits by reward, and a 72B model on a CPU (measured)
+
+- Keep-only over 16 maps (median): the 24 most-credited parts restore 4% of the answer, the 24 most-needed 67%.
+  Credit and measured need rank parts with Spearman 0.00–0.39. Credit is a poor guide to what is sufficient.
+- Reward search (restored − 0.02 per part): median 90% restored with 20 parts; beats the need ranking at equal size by
+  more than 10 points on 12 of 16 maps. Greedy addition from nothing found nothing on GPT-2 capital: no single part pays
+  its cost; the parts only work together. Seeding from the need ranking or from a block-first search fixed it.
+- Block-first search: scoring blocks costs a median 5.7× fewer runs than scoring every part.
+- Risk: 10 of 16 maps have a part whose knockout alone hands the answer to the contrast; ×4 changes the top answer for
+  58 of 173 key parts, ×−1 for 98.
+- Qwen2.5-72B, one download per pass, every experiment a batch row: 368 runs, 429 GB, 57 min. The most needed blocks
+  sit in layers 65–78 (MLP 75: −2.12 corrupted alone), and credit agrees there. But sufficiency needs most of the
+  model: 112 most-needed blocks restore 6%, 124 restore 40%, 128 restore 113%; the most-credited 124 restore 80%.
+  Dropping single early blocks (attention 22, MLP 20, MLP 30) from the 128 leaves 29–33%. The largest activation is
+  364,241× the layer median (layer 2, first token, dimension 5060).
+
