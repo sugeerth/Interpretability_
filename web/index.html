@@ -65,6 +65,7 @@ svg [data-node]:focus-visible{stroke:var(--accent);stroke-width:2.4px}
 @keyframes flow{to{stroke-dashoffset:-24}} @keyframes flowp{to{stroke-dashoffset:-25}}
 @media (prefers-reduced-motion:no-preference){svg path.flow{stroke-dasharray:7 5;animation:flow .7s linear infinite} svg path.particles{stroke-dasharray:0.1 12.4;animation:flowp 1.6s linear infinite;stroke-opacity:.9;transition:opacity .2s}}
 svg path.particles{stroke-opacity:0} svg [data-node]{transition:opacity .18s}
+@keyframes riskp{0%{stroke-opacity:1;stroke-width:2.4}50%{stroke-opacity:.25;stroke-width:5}100%{stroke-opacity:1;stroke-width:2.4}} @media (prefers-reduced-motion:no-preference){.risk-pulse{animation:riskp 1.1s ease-in-out infinite}}
 .mapgrid svg [data-ko]{filter:grayscale(1);opacity:.28!important}
 .ko{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:22px;align-items:start}
 @media (max-width:900px){.ko{grid-template-columns:1fr}}
@@ -1458,7 +1459,7 @@ function viewMap(b) {
     mode === "role" ? el("div", { class: "legend", style: "flex-wrap:wrap;gap:4px 14px" }, ROLE_SHORT.map((t, i) => el("span", { style: "display:inline-flex;align-items:center;gap:5px" }, el("span", { style: `display:inline-block;width:11px;height:11px;border-radius:50%;background:${ROLE_COL[i]}` }), t)), el("span", { class: "mut" }, "· roles for the six strongest heads; small grey dots were not opened")) : null,
     el("div", { class: "legend" }, mode === "router" ? "pushes the router away from this expert" : mode === "focus" ? "attention spread over many words" : mode === "tested" ? "removing it helps the answer (it worked against)" : "pushes against the answer", el("span", { class: "ramp" }), mode === "router" ? "pushes it toward this expert · faint dots: after the router reads" : mode === "focus" ? "locked onto one word (colour only; right half of the scale)" : mode === "tested" ? "removing it hurts the answer (it supported) · small dots = not tested" : "pushes toward the answer",
       fleetRow ? el("span", {}, "· ▲ critical layer, ○ nearly redundant layer (health probe)") : null, Object.keys(tested).length ? el("span", {}, (() => { const v = Object.values(tested), c = k => v.filter(x => x.verdict === k).length; return `· ${v.length} parts tested by switching them off: ✓ ${c("confirmed")} confirmed, ~ ${c("weaker than predicted")} weaker, ✕ ${c("refuted")} refuted (select a badge)`; })()) : null, el("span", {}, minOn ? `· dark outline = the ${pr90.pruned_size} components that keep ${(100 * pr90.pruned_faithfulness).toFixed(0)}% of the behaviour on their own` : "· dark outline = on a strongest-edge path"), b.head_patching && b.head_patching.measured < b.head_patching.total ? el("span", {}, "· dashed = not measured exactly") : null)),
-    knockoutPanel(b), keepPanel(b), depthAtlas(b), taskOverlap(b), mapGallery(b), moePanel(b), findingsPanel(b));
+    knockoutPanel(b), keepPanel(b), searchPanel(b), riskPanel(b), compareMapsPanel(b), bigPanel(b), depthAtlas(b), taskOverlap(b), mapGallery(b), moePanel(b), findingsPanel(b));
   if (S.story !== undefined && S.story < story.length) setTimeout(() => showStory(S.story), 0); else
   setTimeout(() => select(S.mapSel && (pos[S.mapSel] || S.mapSel[0] === "L") ? S.mapSel : null), 0);
   return out;
@@ -1632,6 +1633,177 @@ function keepPanel(b) {
         el("div", { class: "legend" }, el("span", {}, el("span", { style: "display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--good);margin-right:5px" }), "10 most needed"), el("span", {}, el("span", { style: "display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--accent);margin-right:5px" }), "10 most credited"), el("span", {}, "● head  ■ MLP"))),
       el("div", {}, el("div", { class: "note" }, `Rank agreement between credit and the measured loss when a part is switched off: ${ag.spearman.toFixed(2)} (Spearman, ${CL.parts} parts). ${ag.top10_overlap} of the 10 most-credited parts are among the 10 whose loss hurts most.`),
         el("div", { class: "ko-ctl" }, paintB), el("div", { class: "sub" }, `Painted, each part's colour (and each head's size) shows the measured change when it alone is switched off: blue, the answer falls; orange, it rises. Heads and MLPs are scaled separately (largest head ${fmt(-ids.filter(p => p[0] === "a").map(p => SG[p].delta).sort((x, y) => Math.abs(y) - Math.abs(x))[0], 2)}, largest MLP ${fmt(-ids.filter(p => p[0] === "m").map(p => SG[p].delta).sort((x, y) => Math.abs(y) - Math.abs(x))[0], 2)}). Painted by credit, they show the map's own estimate.`))));
+}
+function csLoad() {
+  if (S.circuitsearch === undefined) { S.circuitsearch = null; loadBundle("circuitsearch").then(k => { S.circuitsearch = k; if (route() === "map") render(); }).catch(() => { S.circuitsearch = false; }); }
+  if (S.circuitlab === undefined) { S.circuitlab = null; loadBundle("circuitlab").then(k => { S.circuitlab = k; if (route() === "map") render(); }).catch(() => { S.circuitlab = false; }); }
+}
+const partLabel = (id, b) => id[0] === "a" ? "head " + id.slice(1) : ((b && b.moe) ? "experts " : "MLP ") + id.slice(1);
+function mapRing(parts, opts = {}) {
+  // ring parts on the map; optionally grey every other head/MLP. Shared by the reward search and the risk radar.
+  const s = document.querySelector(".mapgrid svg"); if (!s) return;
+  const id = opts.id || "ring-ov"; ["#ko-ov", "#keep-ov", "#ring-ov", "#risk-ov"].forEach(q => { const o = s.querySelector(q); if (o) o.remove(); });
+  s.querySelectorAll("[data-ko]").forEach(n => n.removeAttribute("data-ko"));
+  const keep = new Set(parts), ov = sv("g", { id, "pointer-events": "none" }); s.append(ov);
+  s.querySelectorAll("[data-node]").forEach(n => { const k = n.getAttribute("data-node"); if (!/^a\d+\.\d+$|^m\d+$/.test(k)) return;
+    if (!keep.has(k)) { if (opts.grey) n.setAttribute("data-ko", "1"); return; }
+    const bb = n.getBBox(), c = sv("circle", { cx: bb.x + bb.width / 2, cy: bb.y + bb.height / 2, r: Math.max(6, bb.width / 2 + 3), fill: "none", stroke: opts.color || "var(--good)", "stroke-width": 2.4 });
+    if (opts.pulse) c.setAttribute("class", "risk-pulse"); ov.append(c); });
+  const o = s.querySelector("#mapout"); if (o && opts.top) { if (!o.dataset.orig) o.dataset.orig = o.textContent; o.textContent = opts.top; }
+  else if (o && o.dataset.orig) o.textContent = o.dataset.orig;
+}
+function searchPanel(b) {
+  csLoad();
+  const CS = S.circuitsearch && Object.values(S.circuitsearch.maps || {}).find(x => x.model === b.model.name && x.prompt === b.prompt);
+  if (!CS) return null;
+  const Q = CS.search, T = Q.trajectory, n = T.length - 1, P = x => Math.round(100 * x) + "%";
+  if (S.srFor !== CS.sweep) { S.srFor = CS.sweep; S.srStep = n; S.srOn = false; }
+  const W = 540, Hc = 220, pl = 44, pr = 12, pt = 14, pb = 34, vals = [...T.map(t => t.restored), ...T.map(t => t.reward), 0, 1];
+  const lo = Math.min(...vals), hi = Math.max(...vals), pad = 0.06 * (hi - lo || 1), y0 = lo - pad, y1 = hi + pad;
+  const X = k => pl + (W - pl - pr) * k / Math.max(1, n), Y = v => pt + (Hc - pt - pb) * (1 - (v - y0) / (y1 - y0));
+  const ch = fit(sv("svg", { viewBox: `0 0 ${W} ${Hc}`, width: W, height: Hc, role: "img", "aria-label": "reward and restored share at every search step" }));
+  [[0, "0%"], [1, "100%"]].forEach(([v, t]) => ch.append(sv("line", { x1: pl, x2: W - pr, y1: Y(v), y2: Y(v), stroke: "var(--muted)", "stroke-dasharray": "3 3" }), sv("text", { x: pl - 5, y: Y(v) + 3.5, "text-anchor": "end", "font-size": 10, class: "mut" }, t)));
+  [[CS.search.same_size_by_credit, "var(--accent)", "credit, same size"], [CS.search.same_size_by_need, "var(--muted)", "need alone, same size"]].forEach(([v, col, t]) => { if (v === null || v === undefined) return; ch.append(sv("line", { x1: X(n) - 60, x2: X(n), y1: Y(v), y2: Y(v), stroke: col, "stroke-width": 2 }), sv("text", { x: X(n) - 64, y: Y(v) + 3.5, "text-anchor": "end", "font-size": 9.5, style: `fill:${col}` }, `${t} ${P(v)}`)); });
+  const pts = key => T.map((t, k) => `${X(k).toFixed(1)},${Y(t[key]).toFixed(1)}`).join(" ");
+  ch.append(sv("polyline", { points: pts("restored"), fill: "none", stroke: "var(--good)", "stroke-width": 3, "stroke-linejoin": "round" }), sv("polyline", { points: pts("reward"), fill: "none", stroke: "var(--warn)", "stroke-width": 2, "stroke-dasharray": "5 3" }));
+  const cur = sv("line", { y1: pt, y2: Hc - pb, stroke: "var(--ink)", "stroke-opacity": 0.5 }); ch.append(cur);
+  const dots = T.map((t, k) => { const c = sv("circle", { cx: X(k), cy: Y(t.restored), r: 4, fill: t.action === "drop" ? "var(--neg)" : t.action.startsWith("seed") ? "var(--muted)" : "var(--good)", stroke: "var(--panel)", "stroke-width": 1.3, style: "cursor:pointer", tabindex: 0, role: "button" });
+    tipOn(c, k ? t.action === "seed_blocks" ? `step ${k}: start from the block-first circuit (${t.parts.length} parts) → ${P(t.restored)} restored, reward ${t.reward.toFixed(3)}` : `step ${k}: ${t.action === "seed" ? "seed (needed ranking) +" : t.action} ${partLabel(t.part, b)} → ${P(t.restored)} restored, reward ${t.reward.toFixed(3)}` : "start: nothing kept"); c.addEventListener("click", () => set(k, true)); ch.append(c); return c; });
+  ch.append(sv("text", { x: (pl + W - pr) / 2, y: Hc - 5, "text-anchor": "middle", "font-size": 10.5, class: "mut" }, "search step →"));
+  const big = el("div", { class: "ko-big" }), log = el("div", { class: "ko-chips" }), sl = el("input", { type: "range", min: 0, max: n, step: 1, value: S.srStep, "aria-label": "search step" }), kl = el("span", { class: "mono mut" });
+  const set = (k, user) => { if (user) S.srOn = true; S.srStep = k; const t = T[k]; sl.value = k; kl.textContent = `step ${k} / ${n}`; cur.setAttribute("x1", X(k)); cur.setAttribute("x2", X(k)); dots.forEach((c, i) => c.setAttribute("r", i === k ? 7 : 4));
+    big.replaceChildren(el("span", { style: "color:var(--good)" }, P(t.restored)), el("span", { class: "mut", style: "font-size:14px;font-weight:400" }, ` restored by ${t.parts.length} part${t.parts.length === 1 ? "" : "s"} · reward ${t.reward.toFixed(3)}${t.top ? ` · top “${show(t.top).trim()}”` : ""}`));
+    log.replaceChildren(...T.slice(1, k + 1).map(s2 => el("span", { class: "mono", style: `font-size:11.5px;padding:2px 7px;border-radius:999px;border:1px ${s2.action.startsWith("seed") ? "dashed var(--muted)" : "solid var(--" + (s2.action === "drop" ? "neg" : "good") + ")"}` }, s2.action === "seed_blocks" ? `block-first circuit (${s2.parts.length})` : `${s2.action === "drop" ? "−" : "+"} ${partLabel(s2.part, b)}`)));
+    if (S.srOn) mapRing(t.parts, { grey: true, color: "var(--good)", top: t.top ? `${show(t.top)}  ${P(t.top_prob)}` : null }); };
+  sl.addEventListener("input", e => set(Number(e.target.value), true));
+  const play = el("button", { type: "button", onclick: async e => { if (S.srPlay) { S.srPlay = false; return; } S.srPlay = true; const btn = e.currentTarget; btn.textContent = "■ Stop";
+    for (let k = S.srStep >= n ? 0 : S.srStep; k <= n && S.srPlay && document.body.contains(btn); k++) { set(k, true); await new Promise(r => setTimeout(r, k ? 800 : 400)); }
+    S.srPlay = false; btn.textContent = "▶ Watch the search"; } }, "▶ Watch the search");
+  setTimeout(() => set(S.srStep), 0);
+  const gain = Q.restored - (Q.same_size_by_credit ?? 0);
+  return panel("Let a reward find the circuit", `Reward = share of the answer restored − ${Q.lam} per part kept (a part must add 2 points to stay). The search starts from the best stretch of the measured need ranking (grey dots), then each move tries adding every candidate and dropping every kept part, and takes whichever raises the reward most (green: add, red: drop). Every step is a measured run, ${Q.runs} in all.`,
+    el("div", { class: "note", style: "border-color:var(--good);margin-bottom:10px" }, el("b", {}, `${Q.circuit.length} parts restore ${P(Q.restored)} of the answer. `),
+      `Kept by credit alone, ${Q.circuit.length > 24 ? "the 24 most-credited parts restore" : "the same number of parts restores"} ${P(Q.same_size_by_credit)}; ${Q.circuit.length > 24 ? "the 24 most needed" : "by each part's own measured need"}, ${P(Q.same_size_by_need)}. ${gain > 0.2 && Q.restored - (Q.same_size_by_need ?? 0) > 0.1 ? "The search finds parts that work together, which neither ranking sees." : gain > 0.2 ? "Close to the need ranking; credit alone misses the circuit." : ""}${Q.seed === "block-first search" ? " Started from the block-first circuit, which scored higher than any stretch of the need ranking." : ""} Found circuit: ${Q.circuit.map(p => partLabel(p, b)).join(", ")}.`),
+    CS.coarse ? el("div", { class: "note", style: "margin-bottom:10px" }, el("b", {}, "Made to scale. "), `Searching whole blocks first (a layer's attention, or its MLP), then pruning heads only inside the blocks kept, finds ${CS.coarse.circuit.length} parts that restore ${P(CS.coarse.restored)} in ${CS.coarse.runs} runs against ${Q.runs} (scoring: ${CS.coarse.score_runs} block runs against ${CS.coarse.fine_score_runs} part runs; search: ${CS.coarse.search_runs} against ${CS.coarse.fine_search_runs}). For an 80-layer, 64-head model (70B class) scoring is 160 runs, not 5,200, and all 160 share one download (panel below).`) : null,
+    el("div", { class: "ko" }, el("div", {}, el("div", { class: "ko-ctl" }, play, sl, kl), ch,
+      el("div", { class: "legend" }, el("span", {}, el("span", { style: "display:inline-block;width:14px;height:3px;background:var(--good);vertical-align:3px;margin-right:5px" }), "share restored"), el("span", {}, el("span", { style: "display:inline-block;width:14px;border-top:2px dashed var(--warn);vertical-align:3px;margin-right:5px" }), "reward"))),
+      el("div", {}, big, el("div", { class: "sub" }, "Moves so far (ringed on the map):"), log)));
+}
+function riskPanel(b) {
+  csLoad();
+  const CS = S.circuitsearch && Object.values(S.circuitsearch.maps || {}).find(x => x.model === b.model.name && x.prompt === b.prompt);
+  if (!CS) return null;
+  const R = CS.risk, ct = show(CS.clean_top).trim(), fx4 = R.amplify.filter(r => r.x4.flips), fneg = R.amplify.filter(r => r.neg.flips), mm = R.massive_max;
+  const hot = [...new Set([...R.fragile.map(f => f.part), ...fx4.map(r => r.part), ...fneg.map(r => r.part)])];
+  const level = hot.length >= 3 ? ["high", "var(--neg)"] : hot.length ? ["moderate", "var(--warn)"] : ["low", "var(--good)"];
+  const chip = (p, t) => el("button", { type: "button", class: "ghost", onclick: () => { mapRing([p], { color: "var(--neg)", pulse: true }); const nd = document.querySelector(`.mapgrid svg [data-node="${p}"]`); if (nd) nd.scrollIntoView({ block: "center", behavior: "smooth" }); } }, t);
+  const mx = Math.max(...R.massive.map(x => x.ratio)), bw = 260;
+  const strip = fit(sv("svg", { viewBox: `0 0 ${bw} 70`, width: bw, height: 70, role: "img", "aria-label": "largest activation against the median, per layer" }));
+  R.massive.forEach((x, i) => { const w = bw / R.massive.length, h = 56 * Math.log10(1 + x.ratio) / Math.log10(1 + mx), r2 = sv("rect", { x: i * w + 0.5, y: 60 - h, width: Math.max(1, w - 1), height: h, rx: 1, fill: x === mm ? "var(--neg)" : "var(--muted)" }); tipOn(r2, `layer ${x.layer}: largest value ${x.value} is ${Math.round(x.ratio).toLocaleString()}× the median, on “${show(x.token)}” (dimension ${x.dim})`); strip.append(r2); });
+  strip.append(sv("text", { x: 0, y: 69, "font-size": 9, class: "mut" }, "layer 0"), sv("text", { x: bw, y: 69, "font-size": 9, class: "mut", "text-anchor": "end" }, "last"));
+  const row = r => el("tr", {}, el("td", { class: "mono" }, chip(r.part, partLabel(r.part, b))),
+    ...[r.x4, r.neg].map(v => el("td", { class: "mono", style: v.flips ? "color:var(--neg);font-weight:700" : "" }, `${show(v.top).trim()} ${Math.round(100 * v.top_prob)}%${v.flips ? " ⚠" : ""}`)));
+  setTimeout(() => { if (S.riskOn && hot.length) mapRing(hot, { color: "var(--neg)", pulse: true }); }, 0);
+  return panel("Risk radar: activations that could cause trouble", `Where this answer is one activation away from going wrong. All measured on “${CS.prompt}” (top answer “${ct}”), except the activation sizes, which are observed in one run.`,
+    el("div", { class: "note", style: `border-color:${level[1]};margin-bottom:8px` }, el("b", { style: `color:${level[1]}` }, `Exposure: ${level[0]}. `),
+      `${R.fragile.length} part${R.fragile.length === 1 ? "" : "s"} can flip the answer when switched off alone; pushing a part 4× changes the top answer for ${fx4.length} of ${R.amplify.length} key parts, flipping its sign for ${fneg.length}. The largest activation is ${Math.round(mm.ratio).toLocaleString()}× the median of its layer (layer ${mm.layer}, on “${show(mm.token).trim() || "␣"}”).`,
+      " ", el("button", { type: "button", class: S.riskOn ? "" : "ghost", style: "margin-left:6px;padding:3px 10px;font-size:12px", onclick: () => { S.riskOn = !S.riskOn; if (S.riskOn) mapRing(hot, { color: "var(--neg)", pulse: true }); else mapRing([]); render(); } }, S.riskOn ? "Clear the map" : `Show the ${hot.length} on the map`)),
+    el("div", { class: "grid", style: "grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px" },
+      el("div", {}, el("b", {}, "Single points of failure"), el("div", { class: "sub" }, "Switched off alone, the score drops below zero: the wrong answer wins."),
+        el("div", { class: "ko-chips" }, R.fragile.length ? R.fragile.map(f => chip(f.part, `${partLabel(f.part, b)} → ${f.score.toFixed(2)}`)) : [el("span", { class: "mut", style: "font-size:12.5px" }, "None: no single part decides it.")])),
+      el("div", { style: "min-width:0" }, el("b", {}, "Pushed too far"), el("div", { class: "sub" }, `The most important parts, output ×4 and ×−1. ⚠ = the top answer is no longer “${ct}”.`),
+        el("div", { class: "scroll" }, el("table", {}, el("thead", {}, el("tr", {}, ["part", "×4 →", "×−1 →"].map(h => el("th", {}, h)))), el("tbody", {}, R.amplify.map(row))))),
+      el("div", {}, el("b", {}, "Massive activations"), el("div", { class: "sub" }, "Largest value in the residual stream at each layer, as a multiple of that layer's median (log scale). One huge dimension can dominate attention and quantisation."), strip)));
+}
+function compareMapsPanel(b) {
+  csLoad();
+  const LB = S.circuitlab, CS = S.circuitsearch; if (!LB || !CS) return null;
+  const ids = Object.keys(LB.maps).filter(id => CS.maps[id]); if (ids.length < 2) return null;
+  const task = p => /Mary|Tom/.test(p) ? "names (IOI)" : /located in the city/.test(p) ? "capital" : /opposite/.test(p) ? "antonyms" : /year/.test(p) ? "greater-than" : "other";
+  const order = ["capital", "names (IOI)", "greater-than", "antonyms", "other"];
+  ids.sort((x, y) => order.indexOf(task(LB.maps[x].prompt)) - order.indexOf(task(LB.maps[y].prompt)) || LB.maps[x].model.localeCompare(LB.maps[y].model));
+  const P = x => x === null || x === undefined ? "–" : Math.round(100 * x) + "%";
+  if (S.cmpK === undefined) S.cmpK = 99;
+  const cards = ids.map(id => { const lab = LB.maps[id], cs = CS.maps[id], L = cs.layers, H = cs.heads, SG = lab.single, circ = cs.search.trajectory;
+    const att = new Set(Object.keys(SG).filter(p => p[0] === "a").map(p => +p.slice(1).split(".")[0]));
+    const mxH = Math.max(...Object.keys(SG).filter(p => p[0] === "a").map(p => Math.abs(SG[p].delta)), 1e-6), mxM = Math.max(...Object.keys(SG).filter(p => p[0] === "m").map(p => Math.abs(SG[p].delta)), 1e-6);
+    const cw = Math.max(3, Math.min(12, 200 / (H + 1.5))), chh = Math.max(3, Math.min(9, 150 / L)), Wd = cw * (H + 1.5) + 4, Ht = chh * L + 4;
+    const g = sv("svg", { viewBox: `0 0 ${Wd} ${Ht}`, width: "100%", style: `max-width:${Math.round(Wd * 1.25)}px;display:block`, role: "img", "aria-label": `${lab.model}: measured effect of each part` }), cells = {};
+    for (let l = 0; l < L; l++) { const y = 2 + (L - 1 - l) * chh;
+      if (att.has(l)) for (let h = 0; h < H; h++) { const k = `a${l}.${h}`; if (!SG[k]) continue; const r2 = sv("rect", { x: 2 + h * cw, y, width: cw - 0.6, height: chh - 0.6, rx: 0.8, fill: tint(-SG[k].delta, mxH) }); tipOn(r2, `${partLabel(k)}: switched off ${fmt(SG[k].delta, 2)}`); g.append(r2); cells[k] = r2; }
+      const k = `m${l}`; if (SG[k]) { const r2 = sv("rect", { x: 2 + (H + 0.5) * cw, y, width: cw - 0.6, height: chh - 0.6, rx: 0.8, fill: tint(-SG[k].delta, mxM) }); tipOn(r2, `${partLabel(k)}: switched off ${fmt(SG[k].delta, 2)}`); g.append(r2); cells[k] = r2; } }
+    const ring = sv("g"); g.append(ring);
+    const bar = (v, col) => el("span", { style: "display:inline-block;height:6px;border-radius:3px;vertical-align:1px;margin-right:4px;background:" + col + ";width:" + Math.max(2, Math.min(60, 60 * Math.max(0, v ?? 0))) + "px" });
+    const stat = el("div", { class: "mono", style: "font-size:11px;line-height:1.6" });
+    const draw = k => { const t = circ[Math.min(k, circ.length - 1)]; ring.replaceChildren(...t.parts.filter(p => cells[p]).map(p => { const c = cells[p]; return sv("rect", { x: +c.getAttribute("x") - 1, y: +c.getAttribute("y") - 1, width: +c.getAttribute("width") + 2, height: +c.getAttribute("height") + 2, fill: "none", stroke: "var(--good)", "stroke-width": 1.6, rx: 1.5 }); }));
+      stat.replaceChildren(el("div", {}, bar(t.restored, "var(--good)"), `search ${t.parts.length} → ${P(t.restored)}`), el("div", {}, bar(cs.search.same_size_by_credit, "var(--accent)"), `credit, ${cs.search.circuit.length > 24 ? "top 24" : "same size"} ${P(cs.search.same_size_by_credit)}`),
+        el("div", { class: "mut" }, `${cs.risk.fragile.length} single point${cs.risk.fragile.length === 1 ? "" : "s"} of failure · rank agreement ${lab.agreement.spearman.toFixed(2)}`)); };
+    return { id, draw, el: el("a", { href: `?ex=${encodeURIComponent(id)}#map`, class: "panel", style: `text-decoration:none;color:inherit;padding:10px;gap:6px;${id === S.pickId ? "border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)" : ""}` },
+      el("div", { style: "display:flex;justify-content:space-between;gap:6px;align-items:baseline" }, el("b", { style: "font-size:12.5px;overflow-wrap:anywhere" }, lab.model.split("/").pop()), el("span", { class: "mut", style: "font-size:11px;white-space:nowrap" }, task(lab.prompt))), g, stat) }; });
+  const maxK = Math.max(...ids.map(id => CS.maps[id].search.trajectory.length - 1));
+  const kl = el("span", { class: "mono mut" }), sl = el("input", { type: "range", min: 0, max: maxK, value: Math.min(S.cmpK, maxK), "aria-label": "search step, every map" });
+  const setK = k => { S.cmpK = k; sl.value = k; kl.textContent = `step ${Math.min(k, maxK)} / ${maxK}`; cards.forEach(c => c.draw(k)); };
+  sl.addEventListener("input", e => { S.cmpPlay = false; setK(+e.target.value); });
+  const play = el("button", { type: "button", onclick: async e => { if (S.cmpPlay) { S.cmpPlay = false; return; } S.cmpPlay = true; const btn = e.currentTarget; btn.textContent = "■ Stop";
+    for (let k = 0; k <= maxK && S.cmpPlay && document.body.contains(btn); k++) { setK(k); await new Promise(r => setTimeout(r, k ? 700 : 400)); } S.cmpPlay = false; btn.textContent = "▶ Build every circuit at once"; } }, "▶ Build every circuit at once");
+  setTimeout(() => setK(Math.min(S.cmpK, maxK)), 0);
+  const med = a => { const s = a.filter(v => v !== null && v !== undefined).sort((x, y) => x - y); return s.length ? s[Math.floor((s.length - 1) / 2)] : null; };
+  const rs = ids.map(id => CS.maps[id].search), mc = med(ids.map(id => LB.maps[id].keep[LB.maps[id].keep.length - 1].restored)), mn = med(ids.map(id => LB.maps[id].keep_needed[LB.maps[id].keep_needed.length - 1].restored));
+  return panel(`Every map, side by side (${ids.length})`, "Each grid is one stored map: layers bottom to top, heads left, MLP on the right; colour is the measured change when that part alone is switched off (blue: the answer falls). Green boxes are the circuit the reward search finds, built step by step in every model at once. Open a card to load that map.",
+    el("div", { class: "note", style: "margin-bottom:8px" }, `Median over ${ids.length} maps: the 24 most-credited parts restore ${P(mc)} of the answer, the 24 most-needed ${P(mn)}; the reward search restores ${P(med(rs.map(r => r.restored)))} with a median of ${med(rs.map(r => r.circuit.length))} parts, where the same number of most-credited parts (24 at most) restores ${P(med(rs.map(r => r.same_size_by_credit)))}. ${ids.filter(id => CS.maps[id].risk.fragile.length).length} of ${ids.length} maps have a single point of failure.${ids.every(id => CS.maps[id].coarse) ? ` Searching blocks first needs a median ${(med(ids.map(id => CS.maps[id].search.runs / CS.maps[id].coarse.runs))).toFixed(1)}× fewer runs and restores ${P(med(ids.map(id => CS.maps[id].coarse.restored)))}.` : ""}`),
+    el("div", { class: "ko-ctl" }, play, sl, kl),
+    el("div", { style: "display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px" }, cards.map(c => c.el)));
+}
+function bigPanel(b) {
+  if (S.c70 === undefined) { S.c70 = null; loadBundle("circuit70b").then(k => { S.c70 = k; if (route() === "map") render(); }).catch(() => { S.c70 = false; }); }
+  const Z = S.c70; if (!Z) return null;
+  const P = x => Math.round(100 * x) + "%", GB = x => x >= 1e12 ? (x / 1e12).toFixed(1) + " TB" : Math.round(x / 1e9) + " GB", L = Z.layers;
+  const runs = Z.downloads.reduce((s, d) => s + d.rows, 0), got = Z.downloads.reduce((s, d) => s + d.bytes, 0), mins = Z.downloads.reduce((s, d) => s + d.seconds, 0) / 60;
+  const name = k => (k[0] === "A" ? "attention " : "MLP ") + "L" + k.slice(1);
+  // strip: layers left to right; rows = attention need, MLP need, attention credit, MLP credit
+  const cw = Math.max(5, Math.min(16, 440 / L)), rh = 14, lx = 112, Wd = lx + L * cw + 4, Ht = 4 * rh + 30;
+  const st = fit(sv("svg", { viewBox: `0 0 ${Wd} ${Ht}`, width: Wd, height: Ht, role: "img", "aria-label": "need and credit of every block, by layer" }));
+  const mxN = Math.max(...Object.values(Z.blocks).map(v => Math.abs(v.noised)), 1e-6), mxC = Math.max(...Object.values(Z.blocks).map(v => Math.abs(v.credit)), 1e-6), cells = {};
+  [["A", "noised", "attention, need"], ["M", "noised", "MLP, need"], ["A", "credit", "attention, credit"], ["M", "credit", "MLP, credit"]].forEach(([k, f, t], r) => {
+    const y = 4 + r * rh + (r > 1 ? 6 : 0); st.append(sv("text", { x: lx - 6, y: y + rh - 4, "text-anchor": "end", "font-size": 10, class: "mut" }, t));
+    for (let l = 0; l < L; l++) { const v = Z.blocks[k + l][f], c = sv("rect", { x: lx + l * cw, y, width: cw - 0.8, height: rh - 1.5, rx: 1, fill: tint(f === "noised" ? -v : v, f === "noised" ? mxN : mxC) });
+      tipOn(c, `${name(k + l)}: corrupted alone ${fmt(Z.blocks[k + l].noised, 2)} · direct credit ${fmt(Z.blocks[k + l].credit, 2)}`); st.append(c); if (f === "noised") cells[k + l] = c; } });
+  [0, Math.round(L / 4), Math.round(L / 2), Math.round(3 * L / 4), L - 1].forEach(l => st.append(sv("text", { x: lx + l * cw + cw / 2, y: Ht - 4, "text-anchor": "middle", "font-size": 9.5, class: "mut" }, "L" + l)));
+  const ring = sv("g", { "pointer-events": "none" }); st.append(ring);
+  // keep-only curves, evenly spaced k
+  const ks = Z.curves.needed.map(p => p.k), W = 540, Hc = 210, pl = 44, pr = 12, pt = 12, pb = 34;
+  const all = Object.values(Z.curves).flat().map(p => p.restored), y0 = Math.min(0, ...all) - 0.05, y1 = Math.max(1, ...all) + 0.05;
+  const X = i => pl + (W - pl - pr) * i / (ks.length - 1), Y = v => pt + (Hc - pt - pb) * (1 - (v - y0) / (y1 - y0));
+  const ch = fit(sv("svg", { viewBox: `0 0 ${W} ${Hc}`, width: W, height: Hc, role: "img", "aria-label": "share restored against blocks kept" }));
+  [[0, "0%"], [1, "100%"]].forEach(([v, t]) => ch.append(sv("line", { x1: pl, x2: W - pr, y1: Y(v), y2: Y(v), stroke: "var(--muted)", "stroke-dasharray": "3 3" }), sv("text", { x: pl - 5, y: Y(v) + 3.5, "text-anchor": "end", "font-size": 10, class: "mut" }, t)));
+  ks.forEach((k, i) => ch.append(sv("text", { x: X(i), y: Hc - 18, "text-anchor": "middle", "font-size": 9.5, class: "mut" }, k)));
+  ch.append(sv("text", { x: (pl + W - pr) / 2, y: Hc - 4, "text-anchor": "middle", "font-size": 10.5, class: "mut" }, `blocks kept (of ${2 * L}) →`));
+  const line = (c, col, w, dash) => ch.append(sv("polyline", { points: c.map((p, i) => `${X(i).toFixed(1)},${Y(p.restored).toFixed(1)}`).join(" "), fill: "none", stroke: col, "stroke-width": w, "stroke-dasharray": dash || "", "stroke-linejoin": "round" }));
+  Object.keys(Z.curves).filter(n => n.startsWith("random")).forEach(n => line(Z.curves[n], "var(--muted)", 1.3, "3 3"));
+  line(Z.curves.credited, "var(--accent)", 2.2); line(Z.curves.needed, "var(--good)", 3);
+  const cur = sv("line", { y1: pt, y2: Hc - pb, stroke: "var(--ink)", "stroke-opacity": 0.5 }); ch.append(cur);
+  const big = el("div", { class: "ko-big" }), sl = el("input", { type: "range", min: 0, max: ks.length - 1, value: S.c70i ?? ks.length - 1, "aria-label": "blocks kept" }), kl = el("span", { class: "mono mut" });
+  if (S.c70o === undefined) S.c70o = "needed";
+  const seg = el("div", { class: "seg" }, [["needed", "Most needed"], ["credited", "Most credited"]].map(([v, t]) => el("button", { type: "button", "aria-pressed": String(S.c70o === v), onclick: () => { S.c70o = v; seg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x.textContent === t))); set(+sl.value); } }, t)));
+  const order = () => S.c70o === "needed" ? Z.needed : Z.credited;
+  const set = i => { S.c70i = i; sl.value = i; const k = ks[i], p = Z.curves[S.c70o][i]; kl.textContent = `${k} kept`; cur.setAttribute("x1", X(i)); cur.setAttribute("x2", X(i));
+    const kept = k >= 2 * L ? Object.keys(cells) : (S.c70o === "needed" ? Z.needed : Z.credited).slice(0, k);
+    ring.replaceChildren(...kept.filter(q => cells[q]).map(q => { const c = cells[q]; return sv("rect", { x: +c.getAttribute("x") - 0.8, y: +c.getAttribute("y") - 0.8, width: +c.getAttribute("width") + 1.6, height: +c.getAttribute("height") + 1.6, fill: "none", stroke: S.c70o === "needed" ? "var(--good)" : "var(--accent)", "stroke-width": 1.5, rx: 1.5 }); }));
+    big.replaceChildren(el("span", { style: `color:var(--${S.c70o === "needed" ? "good" : "accent"})` }, P(p.restored)), el("span", { class: "mut", style: "font-size:14px;font-weight:400" }, ` restored keeping the ${k} most ${S.c70o} block${k === 1 ? "" : "s"}${p.top ? ` · top “${show(p.top).trim()}”` : ""}`)); };
+  sl.addEventListener("input", e => { S.c70p = false; set(+e.target.value); });
+  const play = el("button", { type: "button", onclick: async e => { if (S.c70p) { S.c70p = false; return; } S.c70p = true; const btn = e.currentTarget; btn.textContent = "■ Stop";
+    for (let i = 0; i < ks.length && S.c70p && document.body.contains(btn); i++) { set(i); await new Promise(r => setTimeout(r, i ? 750 : 400)); } S.c70p = false; btn.textContent = "▶ Build it block by block"; } }, "▶ Build it block by block");
+  setTimeout(() => set(+sl.value), 0);
+  const bn = Z.best.needed, bc = Z.best.credited, mm = Z.massive.reduce((m, x) => x.ratio > m.ratio ? x : m, Z.massive[0]);
+  const ok = Z.clean.top.trim() === Z.target.trim();
+  return panel(`${Z.model.split("/").pop()}: the circuit of a ${Z.parameters >= 1e10 ? Math.round(Z.parameters / 1e9) : (Z.parameters / 1e9).toFixed(1)}B model, in two downloads`,
+    `${GB(Z.model_bytes)} of weights on a machine with 15 GB of memory. Each layer is streamed once per pass and freed; every experiment is a row of the same batch, so ${runs} measured runs cost ${GB(got)} of downloads (${Math.round(mins)} min). One run per download would be ${GB(Z.naive_bytes)}. Same IOI prompt as the Qwen2.5-0.5B map.`,
+    el("div", { class: "note", style: "border-color:var(--good);margin-bottom:10px" }, el("b", {}, `${bn.k} most-needed blocks restore ${P(bn.restored)}; the ${bc.k} most-credited ${P(bc.restored)}. `),
+      `Clean run: “${show(Z.clean.top).trim()}” at ${P(Z.clean.top_prob)}${ok ? "" : ` (not “${Z.target.trim()}”: read the curves with care)`}; logit gap ${Z.clean.score.toFixed(2)}, corrupted ${Z.corrupted.score.toFixed(2)}. Most needed: ${Z.needed.slice(0, 5).map(name).join(", ")}. Most credited: ${Z.credited.slice(0, 5).map(name).join(", ")}. Largest activation ${Math.round(mm.ratio).toLocaleString()}× the median, layer ${mm.layer}. Pass 2's clean score ${Z.pass2_check.clean.toFixed(4)} repeats pass 1's (measured).`),
+    el("div", { class: "sub" }, "Every block, layers left to right (blue: the answer falls when that block alone is corrupted, or its direct credit is negative):"), st,
+    el("div", { class: "ko", style: "margin-top:10px" }, el("div", {}, el("div", { class: "ko-ctl" }, seg, play, sl, kl), ch,
+      el("div", { class: "legend" }, el("span", {}, el("span", { style: "display:inline-block;width:14px;height:3px;background:var(--good);vertical-align:3px;margin-right:5px" }), "most needed first"), el("span", {}, el("span", { style: "display:inline-block;width:14px;height:3px;background:var(--accent);vertical-align:3px;margin-right:5px" }), "most credited first"), el("span", {}, el("span", { style: "display:inline-block;width:14px;border-top:1.5px dashed var(--muted);vertical-align:3px;margin-right:5px" }), "random"))),
+      el("div", {}, big, el("div", { class: "sub" }, "Kept blocks are boxed on the strip above; every other block gets its output from the corrupted prompt."))));
 }
 function miniMap(x, bb) {
   const hs = bb.dla.heads, L = hs.length, H = hs[0].length, mx = maxAbs(hs), mxM = maxAbs(bb.dla.mlp), W = 150, Hh = 96, cw = (W - 14) / H, ch = Hh / L, NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
