@@ -92,7 +92,7 @@ def main():
         curves[n].append(dict(k=len(blocks), restored=1.0, score=round(clean_s, 4)))
     best = {}
     for n in ("needed", "credited"):
-        c = max(curves[n], key=lambda p: p["restored"] - LAMBDA * p["k"])
+        c = max([p for p in curves[n] if p["k"] < len(blocks)], key=lambda p: p["restored"] - LAMBDA * p["k"])  # not the whole model
         best[n] = dict(k=c["k"], restored=c["restored"], reward=round(c["restored"] - LAMBDA * c["k"], 4),
                        blocks=orders[n][:c["k"]])
     dec = lambda t: tok.decode([t])  # noqa: E731
@@ -104,7 +104,7 @@ def main():
         pass2_check=dict(clean=round(p2["clean"], 4), corrupted=round(p2["corrupted"], 4)),
         blocks={b: dict(noised=round(p1["noised"][b], 4), credit=round(p1["credit"][b], 4),
                         top=dec(p1["noised_top"][b])) for b in blocks},
-        needed=needed[:32], credited=credited[:32], curves=curves, best=best,
+        needed=needed, credited=credited, curves=curves, best=best,
         massive=p1["massive"],
         downloads=[dict(pass_=1, rows=p1["rows"], bytes=p1["bytes"], seconds=round(p1["seconds"])),
                    dict(pass_=2, rows=p2["rows"], bytes=p2["bytes"], seconds=round(p2["seconds"]))],
