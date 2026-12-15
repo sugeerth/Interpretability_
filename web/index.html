@@ -1560,6 +1560,7 @@ function keepPanel(b) {
     el("b", {}, fa < 0.5 ? (fb > fa + 0.2 ? "The credit finds the writers, not the circuit. " : "Neither set is enough here. ") : "The credited parts carry the answer. "),
     `Run “${CL.prompt}” with every head and MLP replaced by its output on “${CL.corrupt_prompt}”, except a kept set. Keeping the ${N} parts this map credits most restores ${P(fa)} of the answer; keeping the ${N} parts the model needs most (each measured by corrupting it alone) restores ${P(fb)}; ${N} random parts: ${fr.map(P).join(", ")}. ` +
     `The 10 most-needed parts sit at a median layer ${ln}, the 10 most-credited at ${lc}; ${10 - credOfNeeded} of those 10 needed parts get no positive credit at all.`,
+    (b.model.layer_types || []).some(t => t && t !== "attention") ? ` This model also has ${(b.model.layer_types || []).filter(t => t && t !== "attention").length} layers that are not attention (linear attention or convolution); they are never replaced, so “nothing kept” scores ${CL.none_kept.metric.toFixed(2)} where the corrupted prompt scores ${CL.corrupted_run.toFixed(2)}.` : "",
     " ", el("span", { class: "mut" }, "Measured: the model is run again for every point."));
   const W = 540, Hc = 250, pl = 44, pr = 12, pt = 14, pb = 34;
   const all = [...A.map(s2 => s2.restored), ...B.map(s2 => s2.restored), ...rnd.flatMap(d => d.restored), 0, 1].filter(v => v !== null);
