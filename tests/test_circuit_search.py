@@ -65,7 +65,7 @@ def test_circuit70b_bundle():
     blocks = list(z["blocks"])
     assert len(blocks) == 2 * z["layers"]
     # two downloads; the second pass repeats the first's clean and corrupted scores
-    assert len(z["downloads"]) == 2
+    assert len(z["downloads"]) >= 2
     assert abs(z["pass2_check"]["clean"] - z["clean"]["score"]) < 1e-2
     assert abs(z["pass2_check"]["corrupted"] - z["corrupted"]["score"]) < 1e-2
     assert z["naive_bytes"] > 10 * sum(d["bytes"] for d in z["downloads"])
@@ -86,3 +86,8 @@ def test_circuit70b_bundle():
         pts = [p for p in z["curves"][n] if p["k"] < len(blocks)]
         assert abs(bst["reward"] - max(p["restored"] - z["lam"] * p["k"] for p in pts)) < 1e-3
         assert bst["blocks"] == z[n][:bst["k"]]
+    if "refine" in z:                                   # pass 3: each block dropped alone from the first working set
+        R = z["refine"]
+        assert abs(R["clean_check"] - z["clean"]["score"]) < 1e-2
+        assert set(R["drop"]) == set(z["needed"][:R["base_k"]])
+        assert all(min(R["ks"]) > 0 and k < R["base_k"] for k in R["ks"])

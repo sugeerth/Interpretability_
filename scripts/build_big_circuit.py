@@ -39,11 +39,14 @@ def main():
     ap.add_argument("--repo", default="Qwen/Qwen2.5-72B")
     ap.add_argument("--out", default=str(ROOT / "web/bundles/circuit70b.json"))
     ap.add_argument("--state", default=None, help="where pass 1 is kept, so pass 2 can resume without redoing it")
+    ap.add_argument("--refine", action="store_true", help="pass 3 on a written bundle: finer keep-only points, and each block dropped from the knee set")
     a = ap.parse_args()
     state = pathlib.Path(a.state or a.out + ".pass1.json")
     say = lambda *x: print(*x, flush=True)  # noqa: E731
 
     sm = StreamedModel(a.repo, say=lambda *x: None)
+    if a.refine:
+        return refine(sm, a.out, say)
     size = sm.src.total_parameters()
     tok = sm.tok
     clean, corrupt = sm.encode(PROMPT), sm.encode(CORRUPT)
@@ -121,6 +124,49 @@ def main():
     say(f"best {best['needed']['k']} needed blocks restore {best['needed']['restored']}; "
         f"pass 2 clean {p2['clean']:.4f} vs pass 1 {clean_s:.4f}; total {(p1['bytes'] + p2['bytes']) / 1e9:.0f} GB "
         f"for {p1['rows'] + p2['rows']} runs (one at a time: {out['naive_bytes'] / 1e12:.1f} TB)")
+
+
+def refine(sm, out, say):
+    """Pass 3 (one more download): where between the last failing and the first working keep-only point the answer comes
+    back, and which blocks of the working set are needed inside it (each dropped alone: one round of the reward's drop move)."""
+    z = json.loads(pathlib.Path(out).read_text())
+    blocks, tok = list(z["blocks"]), sm.tok
+    clean, corrupt = sm.encode(z["prompt"]), sm.encode(z["corrupt_prompt"])
+    ta, tb = tok(z["target"])["input_ids"][0], tok(z["contrast"])["input_ids"][0]
+    c = z["curves"]["needed"]
+    hi = next(p["k"] for p in c if p["restored"] >= 0.5)                 # first working point
+    lo = max(p["k"] for p in c if p["k"] < hi)
+    ks = list(range(lo + 4, hi, 4))
+    rows, idx = [], []
+    for n in ("needed", "credited"):
+        for k in ks:
+            rows.append(dict(noise=[b for b in blocks if b not in set(z[n][:k])])); idx.append((n, k))
+    base = z["needed"][:hi]
+    for b in base:
+        keep = set(base) - {b}
+        rows.append(dict(noise=[q for q in blocks if q not in keep])); idx.append(("drop", b))
+    say(f"pass 3: {len(rows)} rows (keep-only k={ks}, and each of the {hi} kept blocks dropped alone)")
+    r = sweep(sm, clean, corrupt, rows, ta, tb, say=say)
+    none_s, gap = z["corrupted"]["score"], z["clean"]["score"] - z["corrupted"]["score"]
+    res = lambda s: round((s - none_s) / gap, 4)  # noqa: E731
+    drop = {}
+    for (n, k), s, t in zip(idx, r["score"][2:], r["top"][2:]):
+        if n == "drop":
+            drop[k] = dict(restored=res(s), top=tok.decode([t]))
+        else:
+            z["curves"][n].append(dict(k=k, restored=res(s), score=round(s, 4), top=tok.decode([t])))
+    for n in ("needed", "credited"):
+        z["curves"][n].sort(key=lambda p: p["k"])
+    z["refine"] = dict(base_k=hi, base_restored=next(p["restored"] for p in c if p["k"] == hi), ks=ks, drop=drop,
+                       clean_check=round(r["score"][0], 4))
+    z["downloads"].append(dict(pass_=3, rows=r["rows"], bytes=r["bytes"], seconds=round(r["seconds"])))
+    z["naive_bytes"] = sum(d["rows"] - (1 if d["pass_"] == 1 else 2) for d in z["downloads"]) * z["model_bytes"]
+    pathlib.Path(out).write_text(json.dumps(z, indent=1))
+    worst = sorted(drop.items(), key=lambda x: x[1]["restored"])[:10]
+    say("needed: " + ", ".join(f"k={p['k']} {p['restored']:+.3f}" for p in z["curves"]["needed"] if p["k"] >= lo))
+    say("credited: " + ", ".join(f"k={p['k']} {p['restored']:+.3f}" for p in z["curves"]["credited"] if p["k"] >= lo))
+    say(f"dropped alone from the {hi}: " + ", ".join(f"{b} {v['restored']:+.3f}" for b, v in worst))
+    say(f"pass 3 clean {r['score'][0]:.4f}; {r['bytes'] / 1e9:.0f} GB, {r['seconds'] / 60:.0f} min")
 
 
 if __name__ == "__main__":
