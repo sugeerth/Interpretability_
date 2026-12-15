@@ -41,6 +41,17 @@ fine-tuning; and **black-box attribution** for models that are only reachable th
   draws the score against random parts of the same number; switched-off parts are crossed out on the map. On GPT-2's
   capital map, 12 top-credited parts take the score from 2.76 to -1.44 ("Rome" wins); 12 random parts leave 3.75, 1.00,
   2.70 (measured, `web/bundles/knockout.json`, `scripts/build_knockout.py`). `act:attn:L*s` / `act:mlp:L*s` scale a whole layer.
+- **Keep only / Let a reward find the circuit / Risk radar / Every map** (Map view): keep k parts clean and give every
+  other part its corrupted-prompt output. Over 16 maps (median, measured): the 24 most-credited parts restore 4% of the
+  answer, the 24 most-needed 67%; credit and measured need agree weakly (Spearman 0.00–0.39). A reward search
+  (restored − 0.02 per part; seeded from the need ranking, then add/drop moves, each a measured run) restores 90% with a
+  median of 20 parts, beating the need ranking at the same size by more than 10 points on 12 of 16 maps. The risk radar
+  lists single points of failure (10 of 16 maps have one), parts whose ×4 or ×−1 output changes the top answer (58 and
+  98 of 173), and massive activations. `scripts/build_circuit_lab.py`, `scripts/build_circuit_search.py`,
+  `web/bundles/circuitlab.json`, `web/bundles/circuitsearch.json`.
+- **One download, many experiments** (`prism/batched.py`): for models larger than memory, each layer is streamed once
+  and every experiment is a row of the same batch. On Qwen2.5-0.5B it matches the stored per-part results to 2e-4;
+  `scripts/build_big_circuit.py` maps Qwen2.5-72B's 160 blocks in two downloads.
 - **Ask**: `prism ask "why does the agent call send_email?"` (or the `prism_ask` MCP tool, or the Ask box on the page)
   answers from the stored studies only, with every number labelled exact, measured, read or estimate.
 - **One interface**: every method is a `prism.core.Study` subclass that tells its result as a `Story`;
