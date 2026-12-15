@@ -26,8 +26,11 @@ def test_circuit_search_bundle():
         for t in T:
             assert abs(t["reward"] - (t["restored"] - lam * len(t["parts"]))) < 2e-3, (sid, t["step"])
         # seed steps are the lab's measured needed-order curve; every search move raises the reward
-        seed = [t for t in T if t["action"] == "seed"]
+        seed = [t for t in T if t["action"] in ("seed", "seed_blocks")]
         for t in seed:
+            if t["action"] == "seed_blocks":       # started from the block-first circuit
+                assert t["parts"] == m["coarse"]["circuit"] and Q["seed"] == "block-first search", sid
+                continue
             assert t["parts"] == L["keep_needed"][len(t["parts"])]["parts"], sid
             assert abs(t["restored"] - L["keep_needed"][len(t["parts"])]["restored"]) < 1e-6, sid
         moves = T[1 + len(seed):]

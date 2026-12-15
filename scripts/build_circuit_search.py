@@ -101,18 +101,21 @@ def one(sid: str, lab: dict):
                          reward=M.r(reward(KN[k]["restored"], k)), top=KN[k]["top"][0]["token"], top_prob=KN[k]["top"][0]["prob"]))
     S, cur = list(KN[k0]["parts"]), reward(KN[k0]["restored"], k0)
     # then the reward drives: each move tries every add (from the candidates) and every drop, takes the best one
-    for _ in range(ROUNDS):
-        best = None
-        moves = [("add", p, S + [p]) for p in cands if p not in S and len(S) < MAX] + [("drop", p, [q for q in S if q != p]) for p in S]
-        for act, p, T in moves:
-            r = run(keep_hooks(T))
-            rw = reward(restored(r["metric"]), len(T))
-            if best is None or rw > best[0]:
-                best = (rw, act, p, T, r)
-        if best is None or best[0] <= cur + 1e-4:
-            break
-        cur, act, p, S, r = best
-        traj.append(dict(step=len(traj), action=act, part=p, parts=list(S), restored=M.r(restored(r["metric"])), reward=M.r(cur), top=r["top"], top_prob=r["top_prob"]))
+    def local(S, cur, traj, pool_=None):
+        for _ in range(ROUNDS):
+            best = None
+            moves = [("add", p, S + [p]) for p in (pool_ or cands) if p not in S and len(S) < MAX] + [("drop", p, [q for q in S if q != p]) for p in S]
+            for act, p, T in moves:
+                r = run(keep_hooks(T))
+                rw = reward(restored(r["metric"]), len(T))
+                if best is None or rw > best[0]:
+                    best = (rw, act, p, T, r)
+            if best is None or best[0] <= cur + 1e-4:
+                break
+            cur, act, p, S, r = best
+            traj.append(dict(step=len(traj), action=act, part=p, parts=list(S), restored=M.r(restored(r["metric"])), reward=M.r(cur), top=r["top"], top_prob=r["top_prob"]))
+        return S, cur, traj
+    S, cur, traj = local(S, cur, traj)
     final = run(keep_hooks(S))
     search_runs = runs[0] + k0                # the seed curve's k0 runs were measured in the lab
     fine_runs = search_runs + len(pool)       # plus every part corrupted alone (circuitlab: noised)
@@ -150,8 +153,19 @@ def one(sid: str, lab: dict):
         if not changed:
             break
     cfin = run(keep_hooks(CSET))
-    coarse = dict(blocks=BS, circuit=CSET, restored=M.r(restored(cfin["metric"])), reward_value=M.r(ccur), runs=runs[0] - r0,
-                  score_runs=len(blocks), search_runs=runs[0] - r0 - len(blocks), fine_score_runs=len(pool), fine_search_runs=search_runs,
+    coarse_runs = runs[0] - r0
+    seed_from = "needed ranking"
+    if ccur > cur + 1e-4:   # block-first found a better circuit: refine it part by part and keep whichever ends higher
+        t2 = [traj[0], dict(step=1, action="seed_blocks", part=None, parts=list(CSET), restored=M.r(restored(cfin["metric"])), reward=M.r(ccur),
+                            top=cfin["top"], top_prob=cfin["top_prob"])]
+        S2, c2, t2 = local(list(CSET), ccur, t2, list(dict.fromkeys(cands + CSET)))
+        if c2 > cur:
+            S, cur, traj, seed_from = S2, c2, t2, "block-first search"
+            final = run(keep_hooks(S))
+            search_runs = runs[0] + k0            # includes the block-first runs it started from
+            fine_runs = search_runs + len(pool)
+    coarse = dict(blocks=BS, circuit=CSET, restored=M.r(restored(cfin["metric"])), reward_value=M.r(ccur), runs=coarse_runs,
+                  score_runs=len(blocks), search_runs=coarse_runs - len(blocks), fine_score_runs=len(pool), fine_search_runs=search_runs,
                   fine_runs=fine_runs, top=cfin["top"], top_prob=cfin["top_prob"])
     # same size, chosen by credit and by need alone (from the lab's stored curves), for comparison
     n = len(S)
@@ -181,7 +195,7 @@ def one(sid: str, lab: dict):
           f"on {worst['token']!r}; coarse-to-fine {len(coarse['circuit'])} parts restore {coarse['restored']} in {coarse['runs']} runs vs fine {fine_runs}; {runs[0]} runs, {time.time() - t0:.0f}s", flush=True)
     return dict(sweep=sid, model=name, prompt=b["prompt"], corrupt_prompt=b["corrupt_prompt"], layers=L, heads=H,
                 clean_top=m.tok.decode([clean_top]), clean_metric=hi,
-                search=dict(reward=f"restored - {LAMBDA} * parts", lam=LAMBDA, max_parts=MAX, candidates=len(cands),
+                search=dict(reward=f"restored - {LAMBDA} * parts", lam=LAMBDA, seed=seed_from, max_parts=MAX, candidates=len(cands),
                             circuit=S, restored=M.r(restored(final["metric"])), reward_value=M.r(cur), top=final["top"], top_prob=final["top_prob"],
                             same_size_by_credit=by_credit, same_size_by_need=by_need, trajectory=traj, runs=fine_runs),
                 coarse=coarse,
