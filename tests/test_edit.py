@@ -98,3 +98,25 @@ def test_stored_knockout_bundle():
     cap = d["maps"]["capital"]
     assert cap["ranked"][-1]["metric"] < 0 < cap["ranked"][0]["metric"]
     assert all(cap["ranked"][-1]["metric"] < r["metric"][-1] for r in cap["random"])
+
+
+def test_stored_circuit_lab_bundle():
+    """Keep-only (sufficiency) and every-part knockout runs: internally consistent, and on GPT-2's capital map the parts
+    the model needs restore far more of the answer than the parts the map credits."""
+    import json, pathlib
+    d = json.loads((pathlib.Path(__file__).resolve().parents[1] / "web" / "bundles" / "circuitlab.json").read_text())
+    assert d["kind"] == "circuitlab" and d["maps"]
+    for sid, x in d["maps"].items():
+        assert abs(x["clean"]["metric"] - x["metric_stored"]) < 1e-3, sid
+        lo, hi = x["none_kept"]["metric"], x["clean"]["metric"]
+        for curve in (x["keep"], x["keep_needed"]):
+            assert curve[0]["restored"] == 0 and all(c["parts"] == curve[-1]["parts"][:c["k"]] for c in curve), sid
+            for c in curve[1:]:
+                assert abs(c["restored"] - (c["metric"] - lo) / (hi - lo)) < 2e-3, sid
+        assert len(x["single"]) == x["parts"] and all(len(r["restored"]) == len(x["keep"]) for r in x["random"]), sid
+        need = [p for p in sorted(x["single"], key=lambda p: x["single"][p]["noised"])][:len(x["keep_needed"]) - 1]
+        assert [x["single"][p]["noised"] for p in need] == [x["single"][p]["noised"] for p in x["keep_needed"][-1]["parts"]], sid
+    cap = d["maps"]["capital"]
+    assert abs(cap["none_kept"]["metric"] - cap["corrupted_run"]) < 1e-3   # every head and MLP corrupted = the corrupted run
+    assert cap["keep_needed"][-1]["restored"] > 0.5 > 0.1 > cap["keep"][-1]["restored"]
+    assert all(cap["keep_needed"][-1]["restored"] > r["restored"][-1] for r in cap["random"])
