@@ -79,9 +79,14 @@ def sweep(sm, clean: list, corrupt: list, variants: list, a: int, b: int, say=pr
         mlp = getattr(layer, "mlp", None) or getattr(layer, "feed_forward", None)
         handles += [attn.register_forward_hook(edit("A", l)), mlp.register_forward_hook(edit("M", l))]
     t0, b0 = time.time(), sm.src.bytes_read
+    massive = []
     try:
         nxt = threading.Thread(target=_fetch_layer, args=(sm, 0)); nxt.start()
         for l in range(L):
+            x = h[0].float().abs()                         # massive activations: the clean row's largest entry vs typical
+            v, i = x.flatten().max(0)
+            massive.append(dict(layer=l, ratio=round(float(v / x.median().clamp_min(1e-9)), 1), value=round(float(v), 1),
+                                pos=int(i) // x.shape[1], dim=int(i) % x.shape[1]))
             nxt.join()
             nxt = threading.Thread(target=_fetch_layer, args=(sm, l + 1)); nxt.start()
             out = sm.layers[l](h, attention_mask=mask, position_embeddings=pe, position_ids=pos)
@@ -115,5 +120,5 @@ def sweep(sm, clean: list, corrupt: list, variants: list, a: int, b: int, say=pr
     rms = hl[0].pow(2).mean().add(getattr(sm.base.norm, "variance_epsilon", 1e-6)).sqrt()
     d = (ua - ub) * w / rms
     credit = {f"{k}{l}": float(v @ d) for (k, l), v in last.items()}
-    return dict(score=score.tolist(), top=best_i.tolist(), top_prob=(best_v - lse).exp().tolist(), credit=credit,
+    return dict(score=score.tolist(), top=best_i.tolist(), top_prob=(best_v - lse).exp().tolist(), credit=credit, massive=massive,
                 bytes=sm.src.bytes_read - b0, seconds=time.time() - t0, rows=B, tokens=T)
