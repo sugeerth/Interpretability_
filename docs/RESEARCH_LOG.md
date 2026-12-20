@@ -3,6 +3,38 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-20, later (newest models) — three uncensored releases, three different cuts
+
+Same method as the entry below: each release against its stated base, read over HTTP range requests, no model run
+(`scripts/newest/dec20/{unbound,ds41,dsrouter,kimi,kscreen,ulens,dslens,uncensor}.py`, outputs in
+`scripts/newest/out_dec20/`, section `uncensor` of `web/bundles/newest_dec20.json`, pinned in
+`tests/test_newest_dec20.py`). Nothing here says how well any of them refuses; it says what was cut and where.
+
+- **nokeepai/Qwen4-35B-A3B-Unbound** (full checkpoint; its card says the refusal behaviour was found and edited out
+  directly). Layers 10–28 moved 2.8–3.7% with up to 37% of a layer's update inside the 2-D plane the Heretic adapter
+  edits (chance 0.1%); all other layers moved about 1% with nothing in the plane beyond chance. Router change exactly 0
+  in 40 of 40 layers. The update's strongest direction (23% of its energy) has 47% of itself in the Heretic plane and
+  reads at one end as " prohibited", "有害", " harmful", " dangerous", "禁止", "危害". Two separately released edits,
+  one plane. Read.
+- **0xSero/DeepSeek-V4.1-Flash-1214-Obliterated** (FP8 attention/shared experts, MXFP4 experts, compared in native
+  format; 8 of 384 experts per layer). Layers 0–1 are bit-for-bit the base. From layer 2 the edit is concentrated in one
+  direction per layer (up to 59% of the attention update), and that direction turns with depth: neighbouring layers
+  share it, layers 15+ apart are nearly orthogonal (|cos| < 0.35). The router weights moved 1.7–4.6% in a rank-1/2
+  update whose input side contains ≥ 80% of the layer's cut direction in **26 of 38** edited layers; the balancing
+  bias is unchanged. Only 22–36% of FP8 codes changed (small edits round to the same code). A global direction reads as
+  " unethical", " unacceptable", " illicit", " harmful", " illegal". Read.
+- **OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED** against **MoonshotAI/Kimi-K3.1-Pro** (2.8T, 93 layers, 896 experts;
+  identical formats). Only the three stream-writing matrices change (attention output 2.2–4.9%, shared-expert down
+  2.2–5.5%, the routed-expert up-projection 1.9–3.8%; 24 layers sampled). Router, bias, q_proj, norms and expert 0's
+  MXFP4 codes are bit-for-bit the base's in every layer screened (first 64 rows). The up-projection update is low-rank
+  (median 8 directions for half, 18 for 90%); the others add a full-rank remainder consistent with per-row rescaling.
+  Layers 20+ apart still share 35% of their top-8 cut subspace (chance 0.1%). Read through Kimi's own head (with the
+  final-norm gain), one end of the main direction is " refused", " refuse", " refusal", " malicious", " harmful",
+  " prohibited"; the second reads " unethical", " illegally", " unlawful", " forbidden". Read.
+- Comparison: the same two concepts (refuse, harm/illegal) come out of all four edits on three model families, but the
+  geometry differs — one plane for every layer (Qwen4, twice), a direction that turns with depth and is also removed
+  from the router's input (DeepSeek), a shared ~10-direction subspace that spares routers and experts (Kimi).
+
 ## 2026-12-20 (newest models) — weight forensics: an abliteration in two directions, RL that never touched the router bias
 
 Four comparisons, all read from the published weights over HTTP range requests; no model was loaded and no repository

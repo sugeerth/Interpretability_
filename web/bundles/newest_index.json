@@ -132,6 +132,24 @@
      "bundle": "newest_dec20",
      "finding": "updates from the base share direction: cosine 0.44-0.75 between any two post-trains",
      "measured": false
+    },
+    {
+     "model": "nokeepai/Qwen4-35B-A3B-Unbound",
+     "bundle": "newest_dec20",
+     "finding": "full fine-tune edits the Heretic adapter's refusal/harm plane: up to 37% of a layer's update in layers 10-28 (chance 0.1%); router unchanged in 40 of 40 layers",
+     "measured": false
+    },
+    {
+     "model": "0xSero/DeepSeek-V4.1-Flash-1214-Obliterated",
+     "bundle": "newest_dec20",
+     "finding": "one cut direction per layer that turns with depth; router change aimed at it in 26 of 38 edited layers; layers 0-1 bit-for-bit unchanged",
+     "measured": false
+    },
+    {
+     "model": "OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED",
+     "bundle": "newest_dec20",
+     "finding": "only the 3 stream-writing matrices change (1.9-5.5%); router, bias and expert codes bit-for-bit unchanged; main direction reads ' refused', ' refusal', ' harmful'",
+     "measured": false
     }
    ]
   }
