@@ -68,6 +68,7 @@ details summary{cursor:pointer;font-weight:600}
 .step em{font-style:normal;font-family:"JetBrains Mono",monospace;font-size:13px;color:var(--blue)}
 footer{font-size:13px;color:var(--mut)}
 .note{font-size:14px;color:var(--mut)}
+code{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -140,7 +141,7 @@ prism frontier openai/gpt-oss-120b "..." --cairn http://127.0.0.1:8000 --reasone
 <script>
 {
 const D = window.PRISM_DATA || {};
-const RUNS = ["frontier_gptoss120b_trace", "frontier_gptoss20b_trace", "frontier_qwen3_30b_trace", "frontier_gptoss120b_paris", "frontier_gptoss120b_cairn", "frontier_gptoss20b_cairn"];
+const RUNS = ["frontier_gptoss120b_trace", "frontier_gptoss20b_trace", "frontier_deepseekv4flash_trace", "frontier_qwen3_30b_trace", "frontier_gptoss120b_paris", "frontier_gptoss120b_cairn", "frontier_gptoss20b_cairn"];
 const names = [];
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

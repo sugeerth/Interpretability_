@@ -58,7 +58,7 @@ def test_stored_newer_methods_bundle_is_consistent():
     from pathlib import Path
     root = Path(__file__).resolve().parents[1] / "web" / "bundles"
     d = json.loads((root / "newer_methods.json").read_text())
-    sweeps = {x["id"] for x in json.loads((root / "index.json").read_text()) if x["kind"] == "sweep"}
+    sweeps = {x["id"] for x in json.loads((root / "index.json").read_text()) if x["kind"] == "sweep" and not x.get("gpu")}
     assert {x["id"] for x in d["examples"]} == sweeps                 # every stored example is graded
     fewer = 0
     for x in d["examples"]:

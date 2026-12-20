@@ -3,6 +3,39 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-20 (newest models) — weight forensics: an abliteration in two directions, RL that never touched the router bias
+
+Four comparisons, all read from the published weights over HTTP range requests; no model was loaded and no repository
+code was run (`scripts/newest/dec20/`, `scripts/newest/out_dec20/`, `web/bundles/newest_dec20.json`). Changes are
+‖W−W₀‖/‖W₀‖ per tensor. None is an intervention.
+
+- **nchapman/Qwen4-35B-A3B-Heretic-LoRA** (rank-2 abliteration of Qwen4-35B-A3B; 6 Pareto trials, 69–93 modules each,
+  including all 256 routed experts' `down_proj` per layer). Stacking every module's output directions, **3 of 6** trials
+  put 100% of the edit in one 2-D plane; the 3 stronger ones (default: 5 of 100 refusals left, KL 0.2245, the author's
+  numbers) keep 72–76% there and add two more directions. The planes of all trials overlap the default's at 0.81–0.98.
+  Read against Qwen4's `lm_head` (no final-norm gain: the model merges 4 hyper-connection streams first), one end of
+  one direction is refusal wording in many languages (" cannot", "不可以", "严禁", " нельзя") and one end of the other
+  is harm vocabulary (" victim", " violates", " weapon", "危害", "违反"); the opposite ends read as noise. Read.
+- **PrimeIntellect/INTELLECT-4** against **deepseek-ai/DeepSeek-V4-Flash-Base** (284B). The expert-balancing bias is
+  bit-for-bit the base's in **40 of 40** biased layers (the other 3 are hash-routed). Routers moved 2.3–5.9% (every row
+  keeps cosine ≥ 0.991); 64 sampled expert matrices moved 4.3–7.3% (median 5.3%). The format changed (FP8 with 128×128
+  float32 block scales → MXFP8), but re-quantizing the base to MXFP8 changes it by exactly 0 (its scales are powers of
+  two), so the change is training, not format. Read.
+- **nvidia/Nemotron-Labs-Cascade-3-30B-A3B** against its stated base (hybrid Mamba MoE, 52 layers, all tensors; 5 of
+  128 experts per MoE layer). Routed experts moved a median **49.9%**, shared experts 46–47%, Mamba `in_proj`/`out_proj`
+  38%/33%, attention 25–38%; the Mamba decay `A_log` only 1.9% and step `dt_bias` 0.36%. The routing bias rose by a
+  constant 7.4–19.8 per layer (which cannot change top-k), while its pattern across experts was redrawn (correlation
+  with the base −0.03 to 0.45, median 0.18). Updates are full rank (median participation 1274 directions). Read.
+- **One base, four post-trains** (Nemotron 3 Nano base, Nano, Cascade 2, Cascade 3, Nano Omni Reasoning; 45 sampled
+  tensors). Updates from the base point the same way: cosine **0.44–0.75** between any two (Nano–Omni highest). Most
+  pairs sit closer to each other than to the base. Whether the shared part is a common checkpoint or common data cannot
+  be told from weights. Read.
+- Also restored this cycle: the Dec 17 views and bundles (Tool patterns, Dec 17 newest cards, the activation atlas, the
+  DeepSeek-V4-Flash frontier trace, the Qwen3-8B GPU sweep and merged bundles). The commits that held them were never
+  pushed and were lost with a container; `web/index.html` and the bundles were recovered byte-for-byte from the published
+  artifact (the build is a reversible strip of the document header). The Python behind them (`prism/actpatterns.py`'s
+  direction test and its tests, the `merge_big` GPU flag, `scripts/newest/newest_dec17.py`) was not recoverable.
+
 ## 2026-12-13 (newest models) — a skip expert that can never be picked, and "untrained" tokens that training shaped
 
 New since Dec 9 with a new architecture: two models. The rest of the trending list was fine-tunes, quantized copies

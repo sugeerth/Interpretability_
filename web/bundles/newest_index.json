@@ -1,6 +1,6 @@
 {
  "kind": "newest_index",
- "updated": "2026-12-13",
+ "updated": "2026-12-20",
  "cycles": [
   {
    "date": "2026-12-03",
@@ -71,6 +71,66 @@
      "model": "SupraLabs/Supra2.6-Pro-Base",
      "bundle": "newest_dec13",
      "finding": "the four 'untrained' chat-token rows have pairwise cosine 0.80-0.95 (random rows: -0.07 to 0.08) and are the 4 smallest of 4100",
+     "measured": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-17",
+   "bundles": [
+    "newest_dec17"
+   ],
+   "since": "2026-12-13",
+   "studied": [
+    {
+     "model": "aflah/Qwen2.5-0.5B-SFT-Clean-Tool-Use",
+     "bundle": "newest_dec17",
+     "finding": "18 of 24 requests that need no tool now open a tool call (base 8 of 24), while a probe still separates call from no-call at 100% from layer 11",
+     "measured": true
+    },
+    {
+     "model": "aflah/Qwen2.5-0.5B-SFT-Augmented-Tool-Use",
+     "bundle": "newest_dec17",
+     "finding": "18 of 24 no-tool requests open a call (base 8 of 24); p(call) on them 0.705 vs 0.306",
+     "measured": true
+    },
+    {
+     "model": "perplexity-ai/hydra-1-flash",
+     "bundle": "newest_dec17",
+     "finding": "load balancer held back 116 of 288 experts at layer 21 vs 15 at layer 3 (bias > 0.1 below the top); none shut out (largest gap 0.584)",
+     "measured": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-20",
+   "bundles": [
+    "newest_dec20"
+   ],
+   "since": "2026-12-17",
+   "studied": [
+    {
+     "model": "nchapman/Qwen4-35B-A3B-Heretic-LoRA",
+     "bundle": "newest_dec20",
+     "finding": "3 of 6 Pareto trials edit only inside one 2-D plane; its two directions read as refusal wording ('cannot', '\u4e0d\u53ef\u4ee5', '\u043d\u0435\u043b\u044c\u0437\u044f') and harm vocabulary ('victim', 'violates', '\u5371\u5bb3')",
+     "measured": false
+    },
+    {
+     "model": "PrimeIntellect/INTELLECT-4",
+     "bundle": "newest_dec20",
+     "finding": "balancing bias unchanged in 40 of 40 layers; routers moved 2.3-5.9%, experts 4.3-7.3% (format change contributes exactly 0)",
+     "measured": false
+    },
+    {
+     "model": "nvidia/Nemotron-Labs-Cascade-3-30B-A3B",
+     "bundle": "newest_dec20",
+     "finding": "routed experts moved a median 49.9%, Mamba decay A 1.9% and step dt 0.36%; routing-bias pattern redrawn (median correlation 0.18 with the base)",
+     "measured": false
+    },
+    {
+     "model": "Nemotron 3 Nano family (5 checkpoints)",
+     "bundle": "newest_dec20",
+     "finding": "updates from the base share direction: cosine 0.44-0.75 between any two post-trains",
      "measured": false
     }
    ]

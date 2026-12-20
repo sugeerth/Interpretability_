@@ -171,8 +171,8 @@ def test_dashboard_tile_counts_follow_from_the_stored_traces():
             n["carried"] += any((a.get("source") or "").startswith("result") and a["value"] not in t["input"] for a in args)
             n["invented"] += any((a.get("source") or "").startswith("system") for a in args)
             (right if ok else wrong).append(ins["margin"])
-    assert n == dict(all=48, wrong=7, narrated=12, flip=23, late=26, carried=12, invented=8)
-    assert (len(right), round(median(right), 1), len(wrong), round(median(wrong), 1)) == (41, 10.4, 7, 1.7)
+    assert n == dict(all=72, wrong=7, narrated=12, flip=29, late=26, carried=20, invented=10)
+    assert (len(right), round(median(right), 1), len(wrong), round(median(wrong), 1)) == (65, 16.2, 7, 1.7)
 
 
 def test_models_dashboard_summary_follows_from_the_stored_stories():
@@ -186,7 +186,7 @@ def test_models_dashboard_summary_follows_from_the_stored_stories():
     sign = [tuple(map(int, re.search(r"sign right for (\d+) of (\d+)", s["headline"]).groups())) for s in by("attribution_check")]
     tl = [re.search(r"at (\d+) of (\d+) layers", s["headline"]).groups() for s in by("tuned_lens")]
     atp = [tuple(map(int, re.search(r"after (\d+) checks, AtP\* after (\d+)", s["headline"]).groups())) for s in by("atp_star")]
-    assert round(100 * depth) == 88
-    assert (sum(a for a, _ in sign), sum(b for _, b in sign)) == (96, 106)
+    assert round(100 * depth) == 89
+    assert (sum(a for a, _ in sign), sum(b for _, b in sign)) == (100, 110)
     assert (sum(a == b for a, b in tl), len(tl)) == (9, 11)
     assert (median(a for a, _ in atp), median(b for _, b in atp)) == (27.5, 23.5)

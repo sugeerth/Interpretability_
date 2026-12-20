@@ -113,6 +113,13 @@
   "analyst": true
  },
  {
+  "id": "big-qwen3-8b",
+  "title": "Qwen3-8B-Base \u00b7 indirect object (GPU)",
+  "kind": "sweep",
+  "model": "Qwen/Qwen3-8B-Base",
+  "gpu": true
+ },
+ {
   "id": "atlas",
   "title": "Head roles",
   "kind": "atlas"
@@ -331,9 +338,24 @@
   "kind": "newest_dec13"
  },
  {
+  "id": "newest_dec17",
+  "title": "Tool-use fine-tunes of Qwen2.5-0.5B (measured) and hydra-1-flash routers (read)",
+  "kind": "newest_dec17"
+ },
+ {
+  "id": "newest_dec20",
+  "title": "Qwen4 abliteration LoRA, INTELLECT-4, Nemotron Cascade 3 and its family: read from the weights",
+  "kind": "newest_dec20"
+ },
+ {
   "id": "geometry_tools",
   "title": "Geometry of the tool decision \u00b7 Qwen2.5-0.5B-Instruct, Qwen3-0.6B",
   "kind": "geometry",
   "model": "Qwen/Qwen2.5-0.5B-Instruct"
+ },
+ {
+  "id": "big",
+  "title": "Big models",
+  "kind": "big"
  }
 ]
