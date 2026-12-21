@@ -3,6 +3,31 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-21 (newest models) — Mistral's three residual streams, a 22-matrix factuality fix, a merge recipe read back
+
+All read from published weights over HTTP range requests; no model was run and no repository code executed
+(`scripts/newest/dec21/`, `scripts/newest/out_dec21/`, `web/bundles/newest_dec21.json`, pinned in `tests/test_newest_dec21.py`).
+Search found no interpretability method from the last two weeks that could be confirmed; the newest found,
+adversarial parameter decomposition (VPD, arXiv 2610.20748), needs training on the model and was not run.
+
+- **mistralai/NemoChonk-Nano-95B-A7B-Preview** (Mistral 5 Nano, with NVIDIA; and **NemoChonk-Flash-422B-A24B**). 72
+  blocks: 32 gated-delta linear attention (3 Householder steps), 8 sparse attention (DSA, top-2048 indexer; the `sharing`
+  list only marks these 8), 28 MoE (512 experts, top-10, in a 768-wide latent), 4 dense; a "wide residual" of 3 streams
+  with learned read, write and retention logits per block. From those stored logits: 28 of 33 first-half blocks read
+  mainly from one stream, and the final readout gives that stream its lowest logit (−2.84 vs 1.27 and 0.08; softmax
+  1.2%). The 422B model repeats it with the streams relabelled (35 of 43; −3.83, 0.2%). Under forget =
+  0.1·σ(logit) (which reproduces the stated init 0.999), a second stream leaks about 4% per block in the first half.
+  Softmax and the forget formula are assumptions; the logits are not. Read.
+- **LoyalAI/Pack-of-Pups** (Qwen4-35B-A3B with ternary experts, 8-bit attention, an n-gram lookup layer). Its card says
+  the revision updates 22 attention projections to fix refusals on history questions. Against Qwen4 with a
+  re-quantization floor: 18 attention output matrices match the floor within 2.3%; exactly 22 (layers 16–18, 20–38)
+  moved 1.4–14.4%. At most 0.49% of any edit lies in the Heretic refusal/harm plane (floor 0.13%; Unbound: up to 37%).
+  Read.
+- **SlayerLab/Wrobel-1.7B-Base** (LFM3-1.7B-Base merged with Wrobel-1.7B-Preview, then 60M tokens of long-context
+  training). Projecting each of 49 matrices' change onto the parents' difference recovers the stated tapered weights:
+  0.600 (embeddings), 0.500, 0.300–0.301, 0.099–0.101 (card: 0.6/0.5/0.3/0.1). The training on top changed each matrix
+  by 0.17–0.35% (median 0.23%), against a 4.9% median gap between the parents. Read.
+
 ## 2026-12-20, later (newest models) — three uncensored releases, three different cuts
 
 Same method as the entry below: each release against its stated base, read over HTTP range requests, no model run

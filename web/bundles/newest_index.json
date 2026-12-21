@@ -1,6 +1,6 @@
 {
  "kind": "newest_index",
- "updated": "2026-12-20",
+ "updated": "2026-12-21",
  "cycles": [
   {
    "date": "2026-12-03",
@@ -149,6 +149,33 @@
      "model": "OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED",
      "bundle": "newest_dec20",
      "finding": "only the 3 stream-writing matrices change (1.9-5.5%); router, bias and expert codes bit-for-bit unchanged; main direction reads ' refused', ' refusal', ' harmful'",
+     "measured": false
+    }
+   ]
+  },
+  {
+   "date": "2026-12-21",
+   "bundles": [
+    "newest_dec21"
+   ],
+   "since": "2026-12-20",
+   "studied": [
+    {
+     "model": "mistralai/NemoChonk-Nano-95B-A7B-Preview",
+     "bundle": "newest_dec21",
+     "finding": "3 residual streams: 28 of 33 first-half blocks read mainly from one stream, which the final readout weighs lowest (logit -2.84, softmax 1.2%); the 422B Flash sibling repeats it (35 of 43, 0.2%)",
+     "measured": false
+    },
+    {
+     "model": "LoyalAI/Pack-of-Pups",
+     "bundle": "newest_dec21",
+     "finding": "exactly 22 of 40 attention output matrices differ from Qwen4 beyond re-quantization (1.4-14.4%); at most 0.49% of the change lies in the Heretic refusal plane (noise floor 0.13%)",
+     "measured": false
+    },
+    {
+     "model": "SlayerLab/Wrobel-1.7B-Base",
+     "bundle": "newest_dec21",
+     "finding": "merge weights read back from the weights: 0.600 / 0.500 / 0.300-0.301 / 0.099-0.101 (card: 0.6/0.5/0.3/0.1); long-context training added a median 0.23%",
      "measured": false
     }
    ]
