@@ -3301,6 +3301,66 @@ function viewNewest() {
     const hf = m => el("a", { href: "https://huggingface.co/" + m, target: "_blank", rel: "noopener" }, m);
     const lab = t => el("div", { class: "sub", style: "font-weight:600;color:var(--ink)" }, t);
     const sm = v => { const m = Math.max(...v), e = v.map(x => Math.exp(x - m)), s = e.reduce((a, b) => a + b, 0); return e.map(x => x / s); };
+    // 0. Wiring map: three residual streams as horizontal wires, blocks as nodes, read/write taps as vertical wires
+    const wireMap = () => { const FL = D21.flow; if (!FL) return null;
+      const st = { m: "nano", sel: null, pin: false, thr: 0.12 }, host = el("div", { style: "display:flex;flex-direction:column;gap:8px;min-width:0" });
+      const TY = { "gated-delta": "#5aa9e6", "sparse attention": "#c05ccf", "MoE": "#2c7a7b", "dense FFN": "#4a5568", "MoE shortcut read": "#6b5bd6" };
+      const draw = () => { host.replaceChildren();
+        const F = FL[st.m], B = F.blocks, S = F.summary, A = NC.models[st.m === "nano" ? 0 : 1], n = B.length, cw = 9, x0 = 112, W = x0 + n * cw + 120;
+        const nm = s => s === S.out ? "output stream" : s === S.work ? "work stream" : "third stream", SC = s => s === S.out ? "#e07a3f" : s === S.work ? "#38a169" : "#a0aec0";
+        const Y = {}; Y[S.out] = 34; Y[S.third] = 78; Y[S.work] = 122; const yN = 160, H = 206, cx = i => x0 + i * cw + cw / 2, xe = x0 + n * cw;
+        const relay = new Map(S.top_relays.map((r, k) => [r.i, k]));
+        const svg = sv("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": `Wiring map of ${A.name}: three residual streams across ${n} blocks`, style: "display:block;width:100%;height:auto;min-width:760px;font:11px ui-monospace,monospace" });
+        const g = sv("g"), on = i => st.sel === null || st.sel === i;
+        // stream wires: each segment's opacity = share of what sits in the stream there that survives to the readout
+        [0, 1, 2].forEach(s => { svg.append(sv("text", { x: 6, y: Y[s] + 4, fill: SC(s), "font-weight": 700 }, nm(s)));
+          B.forEach((b, i) => { const sur = b.survive ? b.survive[s] : (B.slice(i).find(c => c.survive) || { survive: [1, 1, 1] }).survive[s];
+            g.append(sv("line", { x1: x0 + i * cw, x2: x0 + (i + 1) * cw, y1: Y[s], y2: Y[s], stroke: SC(s), "stroke-width": 3, "stroke-opacity": (0.12 + 0.88 * sur).toFixed(3) })); }); });
+        // readout bus: vertical drops from each stream, width = readout share
+        [0, 1, 2].forEach(s => { const w = Math.max(0.8, 10 * F.readout[s]);
+          g.append(sv("line", { x1: xe, x2: xe + 22 + 8 * s, y1: Y[s], y2: Y[s], stroke: SC(s), "stroke-width": w }));
+          g.append(sv("line", { x1: xe + 22 + 8 * s, x2: xe + 22 + 8 * s, y1: Y[s], y2: yN, stroke: SC(s), "stroke-width": w }));
+          g.append(sv("text", { x: xe + 50, y: Y[s] + 4, fill: SC(s) }, (100 * F.readout[s]).toFixed(1) + "%")); });
+        g.append(sv("rect", { x: xe + 14, y: yN, width: 46, height: 16, rx: 3, fill: "#1a202c" })); g.append(sv("text", { x: xe + 37, y: yN + 12, fill: "#fff", "text-anchor": "middle" }, "readout"));
+        // taps
+        B.forEach((b, i) => { const op = on(i) ? 1 : 0.13;
+          [0, 1, 2].forEach(s => { if (b.read && b.read[s] > st.thr) g.append(sv("line", { x1: cx(i) - 1.8, x2: cx(i) - 1.8, y1: Y[s], y2: yN, stroke: SC(s), "stroke-width": (0.6 + 2.2 * b.read[s]).toFixed(2), "stroke-dasharray": "2 1.5", opacity: op }));
+            if (b.write && b.write[s] > st.thr) g.append(sv("line", { x1: cx(i) + 1.8, x2: cx(i) + 1.8, y1: Y[s], y2: yN, stroke: SC(s), "stroke-width": (0.6 + 2.2 * b.write[s]).toFixed(2), opacity: op }));
+            if (st.sel === i && ((b.read && b.read[s] > st.thr) || (b.write && b.write[s] > st.thr))) g.append(sv("circle", { cx: cx(i), cy: Y[s], r: 3.2, fill: SC(s) })); }); });
+        // nodes
+        const srcs = st.sel !== null && B[st.sel].top_sources ? new Set(B[st.sel].top_sources.map(t => t.i)) : new Set();
+        B.forEach((b, i) => { const r = relay.has(i);
+          g.append(sv("rect", { x: x0 + i * cw + 1, y: yN, width: cw - 2, height: 12, rx: 1.5, fill: TY[b.type] || "#888", opacity: on(i) || srcs.has(i) ? 1 : 0.3, stroke: srcs.has(i) ? "var(--ink)" : r ? "#e07a3f" : "none", "stroke-width": 1.6 }));
+          if (r && relay.get(i) < 4) g.append(sv("text", { x: cx(i), y: relay.get(i) % 2 ? 12 : 22, "text-anchor": "middle", fill: "#e07a3f", "font-weight": 700 }, "L" + b.layer)); });
+        // depth ticks
+        for (let L = 0; L < F.pattern.length; L += 8) { const i = B.findIndex(b => b.layer === L); if (i >= 0) g.append(sv("text", { x: cx(i), y: H - 4, fill: "var(--muted)", "text-anchor": "middle" }, "L" + L)); }
+        // signal: from the work stream into the strongest relay, up to the output stream, along it to the readout
+        const r0 = S.top_relays[0].i, red = matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!red && st.sel === null) { const d = `M${x0},${Y[S.work]} H${cx(r0) - 1.8} V${yN} H${cx(r0) + 1.8} V${Y[S.out]} H${xe + 22 + 8 * S.out} V${yN}`;
+          g.append(sv("path", { d, fill: "none", stroke: "var(--ink)", "stroke-width": 1, "stroke-dasharray": "1 3", opacity: .55 }));
+          const dot = sv("circle", { r: 4, fill: "var(--ink)" }); dot.append(sv("animateMotion", { dur: "5s", repeatCount: "indefinite", path: d })); g.append(dot); }
+        // hit areas
+        B.forEach((b, i) => { const h = sv("rect", { x: x0 + i * cw, y: 20, width: cw, height: yN - 2, fill: "transparent", style: "cursor:pointer" });
+          h.addEventListener("mouseenter", () => { if (!st.pin) { st.sel = i; draw(); } });
+          h.addEventListener("click", () => { st.pin = !(st.pin && st.sel === i); st.sel = st.pin ? i : null; draw(); }); g.append(h); });
+        svg.addEventListener("mouseleave", () => { if (!st.pin && st.sel !== null) { st.sel = null; draw(); } });
+        svg.append(g);
+        // controls
+        const btn = (k, t) => el("button", { "aria-pressed": String(st.m === k), onclick: () => { st.m = k; st.sel = null; st.pin = false; draw(); } }, t);
+        host.append(el("div", { style: "display:flex;gap:8px;flex-wrap:wrap;align-items:center" }, el("span", { class: "seg" }, btn("nano", "95B Nano · 72 layers"), btn("flash", "422B Flash · 92 layers")),
+          el("span", { class: "sub" }, "hover a column for its wiring · click to pin"),
+          el("span", { style: "display:flex;gap:10px;flex-wrap:wrap;margin-left:auto" }, Object.entries(TY).map(([k, c]) => el("span", { class: "sub", style: "display:inline-flex;align-items:center;gap:4px" }, el("i", { style: `display:inline-block;width:10px;height:10px;border-radius:2px;background:${c}` }), k)))));
+        host.append(el("div", { style: "overflow-x:auto;border:1px solid var(--line);border-radius:8px;padding:6px 0" }, svg));
+        // details on demand
+        const pct = v => (100 * v).toFixed(0) + "%", S3 = v => v ? [0, 1, 2].map(s => `${nm(s).split(" ")[0]} ${pct(v[s])}`).join(" · ") : "–";
+        const b = st.sel !== null ? B[st.sel] : B[r0];
+        host.append(el("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;font-size:12.5px;line-height:1.5" },
+          el("div", {}, el("b", {}, `${st.sel === null ? "Strongest relay: " : ""}layer ${b.layer} · ${b.type}`), el("br"), "reads (dashed): " + S3(b.read), el("br"), "writes (solid): " + S3(b.write), el("br"), "keeps per block: " + (b.ret ? [0, 1, 2].map(s => `${nm(s).split(" ")[0]} ${b.ret[s].toFixed(3)}`).join(" · ") : "–")),
+          el("div", {}, b.direct !== undefined ? [`straight to the readout: ${b.direct.toFixed(3)}`, el("br"), `of its write, reaching the end: ${S3(b.survive)}`] : "reads only (shortcut router input)", el("br"),
+            b.top_sources ? "fed most by: " + b.top_sources.map(t => `L${t.layer} ${t.kind === "attention" ? "mixer" : "ffn"} (${t.reach.toFixed(2)})`).join(", ") : ""),
+          el("div", { class: "sub" }, `Relay = reads the work stream × writes the output stream × survives to the end. Half of all relay strength sits in ${S.relay_half_blocks} blocks; top: ${S.top_relays.slice(0, 4).map(r => "L" + r.layer + " " + r.relay.toFixed(2)).join(", ")}. First-half blocks carry ${pct(S.first_half_direct_share)} of the direct reach to the output.`)));
+      };
+      draw(); return host; };
     // 1. NemoChonk: which residual stream each block reads
     const streamMap = (R, A) => { const B = R.blocks.filter(b => b.read && b.kind !== "shortcut"), w = R.work_stream, cols = ["var(--accent)", "var(--good)", "#d69e2e"];
       const order = [w, ...[0, 1, 2].filter(i => i !== w)], nm = i => i === w ? "work stream" : sm(R.readout_logit)[i] === Math.max(...sm(R.readout_logit)) ? "output stream" : "third stream";
@@ -3310,6 +3370,17 @@ function viewNewest() {
             el("span", { class: "mono", style: "text-align:right", title: "final readout: softmax of the stored logits" }, (100 * sm(R.readout_logit)[i]).toFixed(1) + "%")]))),
         el("div", { class: "sub" }, `Depth left → right. Right column: how much the final readout takes from each stream. ${R.first_half_dominant_read[w]} of ${R.n_first_half} first-half blocks read mainly from the work stream; the readout's logit for it is ${R.readout_logit[w].toFixed(2)} (the others ${R.readout_logit.filter((_, i) => i !== w).map(x => x.toFixed(2)).join(" and ")}).`)); };
     const [AN, AF] = NC.models, RN = NC.roles.nano, RF = NC.roles.flash;
+    if (D21.flow) { const SN = D21.flow.nano.summary, SF = D21.flow.flash.summary;
+      d21.push(card(`Wiring map · NemoChonk-Nano-95B-A7B and Flash-422B-A24B · ${D21.date}`, "Read straight from the weights, the wiring shows where Mistral's models hand work to the output: a few late blocks",
+        `${SN.relay_half_blocks} blocks`, `carry half of the 95B model's work-to-output handoff (422B: ${SF.relay_half_blocks}); the strongest is layer ${SN.top_relays[0].layer}, a ${SN.top_relays[0].type} block`, "read",
+        `Each connection in these models is three fixed numbers per block, with no matrix that depends on the input, so the whole stream wiring can be drawn from the checkpoint without running it. Dashed taps are reads, solid taps writes; thickness is the gate; a wire fades where little of what it carries survives to the readout. A linear model of the gates (softmax reads, sigmoid writes, retention 1 − 0.1·sigmoid; our reading of the tensor names, Mistral's code not run) ranks every block by how much it moves from the work stream into the output stream. The moving dot traces that route.`,
+        wireMap(),
+        el("details", {}, el("summary", { class: "sub", style: "cursor:pointer" }, "Who else uses more than one residual stream (newest open weights)"),
+          el("div", { style: "overflow-x:auto" }, el("table", { class: "tbl" }, el("thead", {}, el("tr", {}, ["family", "streams", "evidence", "source"].map(h => el("th", {}, h)))),
+            el("tbody", {}, D21.census.map(c => el("tr", {}, el("td", {}, c.family), el("td", { class: "mono" }, c.streams), el("td", {}, c.evidence), el("td", { class: "sub" }, c.src))))))),
+        el("div", { class: "sub" }, "scripts/newest/dec21/flow.py · out_dec21/flow.json · a linear reachability model of fixed gates; what the blocks compute is not modelled")));
+      d21[d21.length - 1].style.gridColumn = "1 / -1";
+    }
     d21.push(card(`Mistral 5 Nano · NemoChonk-Nano-95B-A7B and Flash-422B-A24B · ${D21.date}`, "Mistral's new models keep three residual streams, and the first half of each model works in the one the output barely reads",
       `${RN.first_half_dominant_read[RN.work_stream]} of ${RN.n_first_half}`, `first-half blocks of the 95B model read mainly from one stream, which the final readout weighs at ${pc1(RN.readout_softmax[RN.work_stream])} (422B: ${RF.first_half_dominant_read[RF.work_stream]} of ${RF.n_first_half}, ${pc1(RF.readout_softmax[RF.work_stream])})`, "read",
       `Mistral and NVIDIA's NemoChonk family (released Dec 16) mixes ${AN.gated_delta} gated-delta linear-attention blocks (${AN.householder} Householder steps), ${AN.sparse_attention} sparse-attention blocks with a top-${AN.indexer_topk} indexer, ${AN.moe} mixture-of-experts blocks (${AN.experts} experts, top-${AN.top_k}, run in a ${AN.expert_latent}-wide latent) and ${AN.dense} dense blocks, in the 95B model. Instead of one residual stream it keeps ${AN.streams}: every block learns how much to read from each, how much to write into each, and how much each stream keeps (initialised at ${AN.retention_init}, forgetting at most ${AN.max_forget}). We read those stored logits for all blocks of both models. In both, the first half of the network reads almost only one stream, and the final readout gives exactly that stream its lowest weight: early computation happens in a stream the output does not see directly and must be copied out by later blocks. A second stream is the leaky one (keeps a median ${RN.retention_first_half[2 === RN.work_stream ? 1 : 2].toFixed(3)} per block in the 95B model's first half, if forgetting is max_forget·σ(logit)). The logits are stored values; turning them into shares uses our assumed softmax, and stream numbers are arbitrary.`,

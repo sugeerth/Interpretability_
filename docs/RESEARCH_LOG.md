@@ -3,6 +3,14 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-22, NemoChonk wiring map
+
+- NemoChonk's stream connections are only 3-number logit vectors per block (read, write, retention), with no projection matrix: the wiring is fixed and readable from the checkpoint (read).
+- Linear flow model of those gates (softmax reads, sigmoid writes, retention 1 − 0.1·sigmoid; assumed semantics, Mistral's code not run), `scripts/newest/dec21/flow.py` → `out_dec21/flow.json`.
+- Handoff from the work stream to the output stream (read[work] × write[out] × survival): 95B Nano, half of it in 4 blocks (L64 sparse attention 0.69, L57 0.44, L61 0.31, L63 0.26); 422B Flash, half in 9 blocks (L83 0.62, L81 0.48, L77 0.47, L79 0.47). First-half blocks hold 9% (Nano) and 15% (Flash) of direct reach to the readout (estimates under the model).
+- Census of multi-stream designs from configs: DeepSeek-V4/V4.1 and INTELLECT-4 use 4 hyper-connection streams (hc_mult 4, 20 Sinkhorn steps); Qwen4 4; Kimi K3.1 attention residuals (block 12); Cascade-3 one stream.
+- Interactive wiring map in the Newest view. Test: `test_nemochonk_flow_map`.
+
 ## 2026-12-21 (newest models) — Mistral's three residual streams, a 22-matrix factuality fix, a merge recipe read back
 
 All read from published weights over HTTP range requests; no model was run and no repository code executed

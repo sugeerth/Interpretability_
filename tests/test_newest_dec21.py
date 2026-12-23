@@ -32,3 +32,22 @@ def test_wrobel_merge_schedule_matches_its_card():
     for s in B["wrobel"]["schedule"]:
         assert abs(s["lo"] - s["stated"]) < 0.002 and abs(s["hi"] - s["stated"]) < 0.002
     assert B["wrobel"]["resid"][2] < 0.004
+
+
+def test_nemochonk_flow_map():
+    """The wiring-map flow model is stored, internally consistent and summarised in the bundle."""
+    import json, math
+    d = json.load(open(os.path.join(ROOT, "web/bundles/newest_dec21.json")))
+    for k, nb, nw, half in (("nano", 100, 72, 4), ("flash", 128, 92, 9)):
+        F = d["flow"][k]; B = F["blocks"]; S = F["summary"]
+        assert len(B) == nb and sum(1 for b in B if b["write"]) == nw
+        assert abs(sum(F["readout"]) - 1) < 1e-3 and S["out"] == max(range(3), key=lambda s: F["readout"][s])
+        for b in B:
+            if b["read"]: assert abs(sum(b["read"]) - 1) < 2e-3
+            if b["write"]: assert all(0 <= x <= 1 for x in b["write"]) and all(0.9 <= r <= 1 for r in b["ret"])
+        r0 = S["top_relays"][0]; b = B[r0["i"]]
+        assert math.isclose(r0["relay"], b["read"][S["work"]] * b["write"][S["out"]] * b["survive"][S["out"]], abs_tol=2e-3)
+        assert S["relay_half_blocks"] == half
+    assert d["flow"]["nano"]["summary"]["top_relays"][0]["layer"] == 64
+    assert d["flow"]["flash"]["summary"]["top_relays"][0]["layer"] == 83
+    assert d["census"][0]["streams"] == "3"
