@@ -3321,7 +3321,7 @@ function viewNewest() {
           g.append(sv("line", { x1: xe, x2: xe + 22 + 8 * s, y1: Y[s], y2: Y[s], stroke: SC(s), "stroke-width": w }));
           g.append(sv("line", { x1: xe + 22 + 8 * s, x2: xe + 22 + 8 * s, y1: Y[s], y2: yN, stroke: SC(s), "stroke-width": w }));
           g.append(sv("text", { x: xe + 50, y: Y[s] + 4, fill: SC(s) }, (100 * F.readout[s]).toFixed(1) + "%")); });
-        g.append(sv("rect", { x: xe + 14, y: yN, width: 46, height: 16, rx: 3, fill: "#1a202c" })); g.append(sv("text", { x: xe + 37, y: yN + 12, fill: "#fff", "text-anchor": "middle" }, "readout"));
+        g.append(sv("rect", { x: xe + 14, y: yN, width: 46, height: 16, rx: 3, fill: "#1a202c" })); g.append(sv("text", { x: xe + 37, y: yN + 12, style: "fill:#fff", "text-anchor": "middle" }, "readout"));
         // taps
         B.forEach((b, i) => { const op = on(i) ? 1 : 0.13;
           [0, 1, 2].forEach(s => { if (b.read && b.read[s] > st.thr) g.append(sv("line", { x1: cx(i) - 1.8, x2: cx(i) - 1.8, y1: Y[s], y2: yN, stroke: SC(s), "stroke-width": (0.6 + 2.2 * b.read[s]).toFixed(2), "stroke-dasharray": "2 1.5", opacity: op }));
