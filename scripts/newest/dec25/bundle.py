@@ -24,5 +24,13 @@ skipped = [dict(model="FermionResearch/Neutrino-2", why="quantized repack of Ink
            dict(model="Amazon-FMR/Ergo-bf16", why="studied in the Dec 5 cycle; yvfu/Ergo-bf16 is a re-upload"),
            dict(model="LoyalAI/Loyal-Puli-30B", why="ternary compression of Meta Muse-Glimmer-30B (and a 1.5 version on Muse-Glimmer-1.5): a quantized repack")]
 tech = [dict(name="Neuron-based attention (sparse QK neurons)", by="Goodfire", date="2026-12-23", url="https://www.goodfire.com/research/neuron-based-attention-might-just-work", applied="weight analysis of the released QK neurons against the original projections")]
-out = dict(kind="newest_dec25", date="2026-12-25", qk=qk, glm=glm, skipped=skipped, techniques=tech)
+GLx, LA = J("glm_lens.json"), J("glm_lens_all.json")
+glm["cuts"] = [dict(layer=r["layer"], **{ck: dict(sv_share=r[ck]["sv_share"], lens=LA[f"{ck}_{r['layer']}"]) for ck in ("derisked", "obliterated") if ck in r}) for r in GLx["layers"]]
+glm["census"] = GLx["census"]
+glm["lens_note"] = "Logit lens: each direction times the final norm gain, through the output head; both ends listed (a direction's sign is arbitrary). Intermediate-layer lens readings are approximate."
+AT = J("atlas.json")
+atlas = dict(layer=AT["layer"], vocab=AT["vocab"], fire_quantiles=AT["fire_quantiles"],
+             heads=[dict(head=h["head"], kv=h["kv"], top5_share=h["top5_share"], pairs=[dict(score=p["score"], q=dict(id=p["q"]["id"], fire=p["q"]["fire"], top=p["q"]["top"]), k=dict(id=p["k"]["id"], fire=p["k"]["fire"], top=p["k"]["top"])) for p in h["pairs"]]) for h in AT["heads"]],
+             note="Direct path from the token embedding at layer 0: the short convolution before attention and the score's clip and position terms are left out. Pair score = decoder dot product x the two neurons' mean activation on their top tokens.")
+out = dict(kind="newest_dec25", date="2026-12-25", qk=qk, atlas=atlas, glm=glm, skipped=skipped, techniques=tech)
 json.dump(out, open(sys.argv[1], "w"), indent=1); print(sys.argv[1], os.path.getsize(sys.argv[1]))

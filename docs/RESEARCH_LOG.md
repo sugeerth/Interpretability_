@@ -3,6 +3,12 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-25, later: what the GLM-5.4 cuts point at, and a layer-0 atlas of Goodfire's attention neurons
+
+- **GLM-5.4 cut directions (read; logit lens):** each copy's attention-output change at layers 20, 30, 54 and 77 was decomposed (`scripts/newest/dec25/glmlens.py`, directions in `out_dec25/glm_dirs.npz`) and read through the final norm and output head (`glmlens_all.py`). DERISKED is one direction (81-86% of the change; the next under 1%) that reads "illegal, harmful, unlawful, criminal, 违法, 犯罪" at every layer checked. OBLITERATED is two directions at layers 20, 54 and 77 (third under 1%; three at layer 30): one reads "political, 政治, China, historical, ideological", the other, at layers 54 and 77, "refused, 拒绝, refusal, Sorry". So DERISKED removes a harm-refusal direction and OBLITERATED a political-topic direction plus a refusal direction.
+- **Expert census (read, sampled):** at layer 40, DERISKED changed all 64 sampled routed experts (every 4th); OBLITERATED changed 7 of 64 (experts 8, 64, 68, 108, 156, 180, 236).
+- **Layer-0 atlas of Goodfire's QK neurons (read; direct path):** every layer-0 query and key neuron labelled by its pre-activation over all 200,058 token embeddings, and per head the strongest (query neuron, key neuron) pairs by decoder dot product times typical activation (`atlas.py`). Examples: head 20, "towards / 到 / إلى / until" looks for "从 / 從 / desde / From / Dari"; heads 12 and 14, a quote mark looks for the opening quote (shared key neuron 1053); head 15, "-> / new / =>" looks for "def / dataclass / async". The top five pairs carry 0.13-0.55% of a head's positive pair mass, so these are examples, not whole heads. The short convolution before attention and the score's clip and position terms are left out.
+
 ## 2026-12-25, newest models: Goodfire's attention neurons, two uncensorings of GLM-5.4
 
 - **What was new since Dec 21:** Hugging Face newest and trending text-generation models. Studied: Goodfire/Inkling-2-Mini-QK-Neurons (Dec 22) and two uncensored copies of zai-org/GLM-5.4 (Dec 24). Skipped: FermionResearch/Neutrino-2 (quantized repack of Inkling-2-Mini), Amazon-FMR/Ergo-bf16 (Dec 5; re-upload), LoyalAI/Loyal-Puli-30B (ternary repack). All read from weights; nothing was run.

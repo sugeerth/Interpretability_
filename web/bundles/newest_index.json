@@ -196,7 +196,7 @@
     {
      "model": "Blackfrost-Research/GLM-5.4-DERISKED vs OBLITERATUS/GLM-5.4-OBLITERATED",
      "bundle": "newest_dec25",
-     "finding": "both edit only residual-stream writers; DERISKED layers 30-77, a near rank-one cut (63-86% in one direction, 3.3-4.5% change); OBLITERATED layers 12-77, about three directions (top three 66-87%, 2.1-8.5% change); their top directions |cos| 0.03-0.12 (chance 0.013)",
+     "finding": "both edit only residual-stream writers; DERISKED layers 30-77, a near rank-one cut (63-86% in one direction, 3.3-4.5% change); OBLITERATED layers 12-77, about three directions (top three 66-87%, 2.1-8.5% change); their top directions |cos| 0.03-0.12 (chance 0.013); read through the output head, DERISKED's single cut points at 'illegal, harmful, criminal', OBLITERATED's two at 'political, \u653f\u6cbb, China' and 'refused, \u62d2\u7edd, Sorry'",
      "measured": false
     }
    ],
