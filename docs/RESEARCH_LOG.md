@@ -3,6 +3,14 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2026-12-25, newest models: Goodfire's attention neurons, two uncensorings of GLM-5.4
+
+- **What was new since Dec 21:** Hugging Face newest and trending text-generation models. Studied: Goodfire/Inkling-2-Mini-QK-Neurons (Dec 22) and two uncensored copies of zai-org/GLM-5.4 (Dec 24). Skipped: FermionResearch/Neutrino-2 (quantized repack of Inkling-2-Mini), Amazon-FMR/Ergo-bf16 (Dec 5; re-upload), LoyalAI/Loyal-Puli-30B (ternary repack). All read from weights; nothing was run.
+- **Technique:** Goodfire's neuron-based attention (Dec 23): query and key projections replaced by 256 sparse ReLU neurons per head, initialised as +/- copies of ICA directions. Applied as a weight analysis of the release against the original projections (`scripts/newest/dec25/qkneurons.py`).
+- **Inkling-2-Mini-QK-Neurons (read):** 0 of 768 heads keep the +/- mirror pairs (median most-opposite partner cosine -0.25 for query neurons). The 256 neurons' input weights span 36% (query) and 43% (key) of the original head's input matrix (layer medians 30-41% and 37-49%; best head 54%; chance 11%). The neurons compute a different query, held close in output by distillation (card: KL 0.0485). Weight space only.
+- **GLM-5.4 DERISKED vs OBLITERATED (read):** 78 layers (prelude 26, loop 28 x2, coda 24), 256 experts top-8, FP8 with an E8M0 scale per 32 inputs. Shard hashes overcount (re-serialised shards); byte samples per tensor show both edit only residual writers. DERISKED: layers 30-77, both sampled routed experts in every layer, attention-output change 3.3-4.5% and 63-86% in one direction. OBLITERATED: layers 12-77, sampled routed experts in only 10 and 8 layers, change 2.1-8.5% over about three directions (top three 66-87%). Top directions |cos| 0.03-0.12 (chance 0.013); DERISKED's direction at most 5.7% inside OBLITERATED's top-3 subspace. `scripts/newest/dec25/glm.py`.
+- Tests: `tests/test_newest_dec25.py`.
+
 ## 2026-12-22, NemoChonk wiring map
 
 - NemoChonk's stream connections are only 3-number logit vectors per block (read, write, retention), with no projection matrix: the wiring is fixed and readable from the checkpoint (read).

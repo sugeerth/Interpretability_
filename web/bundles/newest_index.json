@@ -1,6 +1,6 @@
 {
  "kind": "newest_index",
- "updated": "2026-12-21",
+ "updated": "2026-12-25",
  "cycles": [
   {
    "date": "2026-12-03",
@@ -178,6 +178,32 @@
      "finding": "merge weights read back from the weights: 0.600 / 0.500 / 0.300-0.301 / 0.099-0.101 (card: 0.6/0.5/0.3/0.1); long-context training added a median 0.23%",
      "measured": false
     }
+   ]
+  },
+  {
+   "date": "2026-12-25",
+   "bundles": [
+    "newest_dec25"
+   ],
+   "since": "2026-12-21",
+   "studied": [
+    {
+     "model": "Goodfire/Inkling-2-Mini-QK-Neurons",
+     "bundle": "newest_dec25",
+     "finding": "0 of 768 attention heads keep the mirror-image (+/-) neuron pairs they were initialised with (median most-opposite partner cosine -0.25); the 256 neurons per head span 36% (query) and 43% (key) of the original projection's input matrix (best head 54%, chance 11%)",
+     "measured": false
+    },
+    {
+     "model": "Blackfrost-Research/GLM-5.4-DERISKED vs OBLITERATUS/GLM-5.4-OBLITERATED",
+     "bundle": "newest_dec25",
+     "finding": "both edit only residual-stream writers; DERISKED layers 30-77, a near rank-one cut (63-86% in one direction, 3.3-4.5% change); OBLITERATED layers 12-77, about three directions (top three 66-87%, 2.1-8.5% change); their top directions |cos| 0.03-0.12 (chance 0.013)",
+     "measured": false
+    }
+   ],
+   "skipped": [
+    "FermionResearch/Neutrino-2 (quantized repack)",
+    "Amazon-FMR/Ergo-bf16 (studied Dec 5; re-upload)",
+    "LoyalAI/Loyal-Puli-30B (ternary repack)"
    ]
   }
  ]
