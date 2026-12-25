@@ -1,0 +1,8881 @@
+{
+ "kind": "newest_dec25",
+ "date": "2026-12-25",
+ "qk": {
+  "model": "Goodfire/Inkling-2-Mini-QK-Neurons",
+  "base": "thinkingmachines/Inkling-2-Mini",
+  "released": "2026-12-22",
+  "hidden": 2304,
+  "head_dim": 128,
+  "neurons_per_head": 256,
+  "layers": [
+   {
+    "layer": 0,
+    "local": true,
+    "looped": false,
+    "q_cover": 0.2963,
+    "k_cover": 0.3998,
+    "q_pair": -0.1076,
+    "k_pair": -0.1657,
+    "q_in_span": 0.1879,
+    "k_in_span": 0.2695,
+    "q_bias": -1.457
+   },
+   {
+    "layer": 1,
+    "local": true,
+    "looped": false,
+    "q_cover": 0.3233,
+    "k_cover": 0.3986,
+    "q_pair": -0.1742,
+    "k_pair": -0.1672,
+    "q_in_span": 0.2752,
+    "k_in_span": 0.3579,
+    "q_bias": -2.0078
+   },
+   {
+    "layer": 2,
+    "local": true,
+    "looped": false,
+    "q_cover": 0.3655,
+    "k_cover": 0.4264,
+    "q_pair": -0.2268,
+    "k_pair": -0.1917,
+    "q_in_span": 0.3556,
+    "k_in_span": 0.3616,
+    "q_bias": -2.2266
+   },
+   {
+    "layer": 3,
+    "local": true,
+    "looped": false,
+    "q_cover": 0.3395,
+    "k_cover": 0.408,
+    "q_pair": -0.1923,
+    "k_pair": -0.1776,
+    "q_in_span": 0.3157,
+    "k_in_span": 0.3507,
+    "q_bias": -1.7227
+   },
+   {
+    "layer": 4,
+    "local": true,
+    "looped": false,
+    "q_cover": 0.362,
+    "k_cover": 0.4164,
+    "q_pair": -0.1884,
+    "k_pair": -0.181,
+    "q_in_span": 0.3094,
+    "k_in_span": 0.3401,
+    "q_bias": -1.3984
+   },
+   {
+    "layer": 5,
+    "local": false,
+    "looped": false,
+    "q_cover": 0.3477,
+    "k_cover": 0.4445,
+    "q_pair": -0.1697,
+    "k_pair": -0.1501,
+    "q_in_span": 0.2975,
+    "k_in_span": 0.3534,
+    "q_bias": -1.4375
+   },
+   {
+    "layer": 6,
+    "local": true,
+    "looped": true,
+    "q_cover": 0.3445,
+    "k_cover": 0.4329,
+    "q_pair": -0.2691,
+    "k_pair": -0.3169,
+    "q_in_span": 0.3234,
+    "k_in_span": 0.4742,
+    "q_bias": -1.0273
+   },
+   {
+    "layer": 7,
+    "local": true,
+    "looped": true,
+    "q_cover": 0.3694,
+    "k_cover": 0.4621,
+    "q_pair": -0.2843,
+    "k_pair": -0.2707,
+    "q_in_span": 0.4211,
+    "k_in_span": 0.4978,
+    "q_bias": -1.2539
+   },
+   {
+    "layer": 8,
+    "local": true,
+    "looped": true,
+    "q_cover": 0.3879,
+    "k_cover": 0.4206,
+    "q_pair": -0.298,
+    "k_pair": -0.2755,
+    "q_in_span": 0.4479,
+    "k_in_span": 0.4923,
+    "q_bias": -1.4414
+   },
+   {
+    "layer": 9,
+    "local": true,
+    "looped": true,
+    "q_cover": 0.4053,
+    "k_cover": 0.4155,
+    "q_pair": -0.2931,
+    "k_pair": -0.2483,
+    "q_in_span": 0.4715,
+    "k_in_span": 0.4848,
+    "q_bias": -1.3516
+   },
+   {
+    "layer": 10,
+    "local": true,
+    "looped": true,
+    "q_cover": 0.4075,
+    "k_cover": 0.4134,
+    "q_pair": -0.2889,
+    "k_pair": -0.2664,
+    "q_in_span": 0.4528,
+    "k_in_span": 0.4615,
+    "q_bias": -1.3047
+   },
+   {
+    "layer": 11,
+    "local": false,
+    "looped": true,
+    "q_cover": 0.3404,
+    "k_cover": 0.4116,
+    "q_pair": -0.2419,
+    "k_pair": -0.2027,
+    "q_in_span": 0.3638,
+    "k_in_span": 0.4072,
+    "q_bias": -1.1719
+   },
+   {
+    "layer": 12,
+    "local": true,
+    "looped": true,
+    "q_cover": 0.3374,
+    "k_cover": 0.3655,
+    "q_pair": -0.2754,
+    "k_pair": -0.2551,
+    "q_in_span": 0.326,
+    "k_in_span": 0.4129,
+    "q_bias": -1.0156
+   },
+   {
+    "layer": 13,
+    "local": true,
+    "looped": true,
+    "q_cover": 0.3932,
+    "k_cover": 0.4638,
+    "q_pair": -0.2941,
+    "k_pair": -0.27,
+    "q_in_span": 0.4455,
+    "k_in_span": 0.522,
+    "q_bias": -1.293
+   },
+   {
+    "layer": 14,
+    "local": true,
+    "looped": true,
+    "q_cover": 0.3797,
+    "k_cover": 0.4082,
+    "q_pair": -0.2983,
+    "k_pair": -0.2734,
+    "q_in_span": 0.4152,
+    "k_in_span": 0.4967,
+    "q_bias": -1.3359
+   },
+   {
+    "layer": 15,
+    "local": true,
+    "looped": true,
+    "q_cover": 0.4121,
+    "k_cover": 0.456,
+    "q_pair": -0.3091,
+    "k_pair": -0.2788,
+    "q_in_span": 0.4586,
+    "k_in_span": 0.5612,
+    "q_bias": -1.2031
+   },
+   {
+    "layer": 16,
+    "local": true,
+    "looped": true,
+    "q_cover": 0.41,
+    "k_cover": 0.4505,
+    "q_pair": -0.2695,
+    "k_pair": -0.2886,
+    "q_in_span": 0.4153,
+    "k_in_span": 0.5044,
+    "q_bias": -1.2305
+   },
+   {
+    "layer": 17,
+    "local": false,
+    "looped": true,
+    "q_cover": 0.4084,
+    "k_cover": 0.4261,
+    "q_pair": -0.2626,
+    "k_pair": -0.2159,
+    "q_in_span": 0.4168,
+    "k_in_span": 0.4359,
+    "q_bias": -1.4297
+   },
+   {
+    "layer": 18,
+    "local": true,
+    "looped": false,
+    "q_cover": 0.3064,
+    "k_cover": 0.413,
+    "q_pair": -0.1913,
+    "k_pair": -0.2623,
+    "q_in_span": 0.2778,
+    "k_in_span": 0.4427,
+    "q_bias": -0.9961
+   },
+   {
+    "layer": 19,
+    "local": true,
+    "looped": false,
+    "q_cover": 0.3554,
+    "k_cover": 0.4361,
+    "q_pair": -0.1897,
+    "k_pair": -0.2615,
+    "q_in_span": 0.2918,
+    "k_in_span": 0.4896,
+    "q_bias": -0.916
+   },
+   {
+    "layer": 20,
+    "local": true,
+    "looped": false,
+    "q_cover": 0.3585,
+    "k_cover": 0.4476,
+    "q_pair": -0.2248,
+    "k_pair": -0.2706,
+    "q_in_span": 0.3587,
+    "k_in_span": 0.5073,
+    "q_bias": -1.1602
+   },
+   {
+    "layer": 21,
+    "local": true,
+    "looped": false,
+    "q_cover": 0.383,
+    "k_cover": 0.4792,
+    "q_pair": -0.2378,
+    "k_pair": -0.2863,
+    "q_in_span": 0.3913,
+    "k_in_span": 0.5202,
+    "q_bias": -1.5078
+   },
+   {
+    "layer": 22,
+    "local": true,
+    "looped": false,
+    "q_cover": 0.3545,
+    "k_cover": 0.4929,
+    "q_pair": -0.2513,
+    "k_pair": -0.2831,
+    "q_in_span": 0.4114,
+    "k_in_span": 0.5629,
+    "q_bias": -1.5391
+   },
+   {
+    "layer": 23,
+    "local": false,
+    "looped": false,
+    "q_cover": 0.3665,
+    "k_cover": 0.4502,
+    "q_pair": -0.161,
+    "k_pair": -0.2165,
+    "q_in_span": 0.2996,
+    "k_in_span": 0.4135,
+    "q_bias": -0.8633
+   }
+  ],
+  "summary": {
+   "q": {
+    "heads": 576,
+    "pair_w": [
+     -0.3091,
+     -0.2466,
+     -0.1076
+    ],
+    "pair_d": [
+     -0.5286,
+     -0.3964,
+     -0.2863
+    ],
+    "in_span": [
+     0.1879,
+     0.3613,
+     0.4715
+    ],
+    "cover": [
+     0.2963,
+     0.3638,
+     0.4121
+    ],
+    "max_head_cover": 0.5089,
+    "mirror_heads": 0,
+    "bias": [
+     -2.2266,
+     -1.3203,
+     -0.8633
+    ]
+   },
+   "k": {
+    "heads": 192,
+    "pair_w": [
+     -0.3169,
+     -0.2619,
+     -0.1501
+    ],
+    "pair_d": [
+     -0.447,
+     -0.3371,
+     -0.2774
+    ],
+    "in_span": [
+     0.2695,
+     0.4678,
+     0.5629
+    ],
+    "cover": [
+     0.3655,
+     0.4263,
+     0.4929
+    ],
+    "max_head_cover": 0.538,
+    "mirror_heads": 0,
+    "bias": [
+     -1.8594,
+     -1.4766,
+     -1.0781
+    ]
+   }
+  },
+  "chance_in_span": 0.0556,
+  "chance_cover": 0.1111,
+  "layer0_k_partner": 0.8047,
+  "card": {
+   "kl_512": 0.0485,
+   "firing_q": 0.0499,
+   "firing_k": 0.0617,
+   "alive_q": 0.9883,
+   "extra_params": "251.9M"
+  },
+  "note": "Weight-space comparison only: how much of the original head's input matrix the neurons' input weights span, and whether each neuron's mirror copy from the split-sign initialisation survives. It does not say how the neurons behave on real activations."
+ },
+ "atlas": {
+  "layer": 0,
+  "vocab": 200058,
+  "fire_quantiles": {
+   "q": [
+    0.0003,
+    0.0769,
+    0.1726
+   ],
+   "k": [
+    0.0072,
+    0.0886,
+    0.2057
+   ]
+  },
+  "heads": [
+   {
+    "head": 0,
+    "kv": 0,
+    "top5_share": 0.0029,
+    "pairs": [
+     {
+      "score": 78.817,
+      "q": {
+       "id": 36,
+       "fire": 0.00776,
+       "top": [
+        "N",
+        "T",
+        "J",
+        "C",
+        "G",
+        "B",
+        "V",
+        " N",
+        "F",
+        " T",
+        "D",
+        "E"
+       ]
+      },
+      "k": {
+       "id": 36,
+       "fire": 0.01384,
+       "top": [
+        " \u0410",
+        " N",
+        "\u0410",
+        " H",
+        " M",
+        "H",
+        "E",
+        " E",
+        "M",
+        " A",
+        " D",
+        " R"
+       ]
+      }
+     },
+     {
+      "score": 67.383,
+      "q": {
+       "id": 245,
+       "fire": 0.18927,
+       "top": [
+        "aproximadamente",
+        " characterization",
+        " responsibilities",
+        " recommendations",
+        " backpropagation",
+        "classification",
+        " representations",
+        " transformations",
+        " aproximadamente",
+        "recommendations",
+        " suppl\u00e9mentaires",
+        " recommandations"
+       ]
+      },
+      "k": {
+       "id": 68,
+       "fire": 0.0003,
+       "top": [
+        "\n",
+        "\r\n",
+        "\n\n",
+        " \n",
+        " \n\n",
+        "\n\n\n",
+        "  \n",
+        "\r\n\r\n",
+        "    \n",
+        "  \n\n",
+        "\t\n",
+        " \r\n"
+       ]
+      }
+     },
+     {
+      "score": 58.776,
+      "q": {
+       "id": 36,
+       "fire": 0.00776,
+       "top": [
+        "N",
+        "T",
+        "J",
+        "C",
+        "G",
+        "B",
+        "V",
+        " N",
+        "F",
+        " T",
+        "D",
+        "E"
+       ]
+      },
+      "k": {
+       "id": 134,
+       "fire": 0.12109,
+       "top": [
+        "OTU",
+        "HEIGHT",
+        "TW",
+        "HG",
+        "XO",
+        " ING",
+        "AGA",
+        "\u041b\u0423",
+        " SO",
+        "\u0413\u0423",
+        " CHF",
+        " ESG"
+       ]
+      }
+     },
+     {
+      "score": 53.442,
+      "q": {
+       "id": 1,
+       "fire": 0.00564,
+       "top": [
+        "\n\n",
+        "\r\n\r\n",
+        "\n\n\n",
+        "\n\n\n\n",
+        " \n\n",
+        "\u2009",
+        "\u2018",
+        "\r\n\n",
+        "\u2019",
+        "\u2024",
+        "\ufffd",
+        "\r\n\r\n\r\n"
+       ]
+      },
+      "k": {
+       "id": 1,
+       "fire": 0.0744,
+       "top": [
+        "\ufb01",
+        " \ufb01",
+        "\ufb02",
+        "\ufffd",
+        "\ufffd",
+        "\ufffd",
+        "\u2002",
+        "\u2003",
+        "\ufffd",
+        " \u2013",
+        " de\ufb01",
+        "\u0163"
+       ]
+      }
+     },
+     {
+      "score": 44.442,
+      "q": {
+       "id": 245,
+       "fire": 0.18927,
+       "top": [
+        "aproximadamente",
+        " characterization",
+        " responsibilities",
+        " recommendations",
+        " backpropagation",
+        "classification",
+        " representations",
+        " transformations",
+        " aproximadamente",
+        "recommendations",
+        " suppl\u00e9mentaires",
+        " recommandations"
+       ]
+      },
+      "k": {
+       "id": 46,
+       "fire": 0.02684,
+       "top": [
+        "sep",
+        "Question",
+        "Prompt",
+        "##",
+        " WUd",
+        "Explain",
+        "cribe",
+        "Front",
+        "ipynb",
+        "Ask",
+        "\u041a\u0430\u043a",
+        " \u041a\u0430\u043a"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 1,
+    "kv": 0,
+    "top5_share": 0.003,
+    "pairs": [
+     {
+      "score": 82.201,
+      "q": {
+       "id": 283,
+       "fire": 0.19754,
+       "top": [
+        " q",
+        "q",
+        "Q",
+        " Q",
+        " sq",
+        "sq",
+        "\uff51",
+        "vq",
+        "SQ",
+        "Rq",
+        " SQ",
+        " kv"
+       ]
+      },
+      "k": {
+       "id": 27,
+       "fire": 0.1537,
+       "top": [
+        "qty",
+        "\u5173\u952e\u8bcd",
+        "\uff51",
+        " ptr",
+        "ptr",
+        "kwd",
+        " qo",
+        "\ud004",
+        "Q",
+        " SUB",
+        "qs",
+        "QUESTION"
+       ]
+      }
+     },
+     {
+      "score": 82.127,
+      "q": {
+       "id": 493,
+       "fire": 0.15792,
+       "top": [
+        "\\\\\\",
+        " \\\\\\",
+        "\u2588\u2588",
+        "268",
+        "26",
+        "Ack",
+        "130",
+        "530",
+        "832",
+        "132",
+        "133",
+        "\uc139"
+       ]
+      },
+      "k": {
+       "id": 237,
+       "fire": 0.2303,
+       "top": [
+        "\u2588\u2588\u2588\u2588",
+        "bedr",
+        " \u0395\u03ba",
+        "133",
+        " \u06a9\u062a",
+        " \u043a\u043b\u0430",
+        "\uc167",
+        " \u043f\u0440\u0435\u043a",
+        " Ak",
+        " \u0434\u0435\u043a",
+        "\u51ef",
+        "nucl"
+       ]
+      }
+     },
+     {
+      "score": 78.588,
+      "q": {
+       "id": 257,
+       "fire": 0.05633,
+       "top": [
+        "\u25c6",
+        " \u00f7",
+        "\ufffd",
+        "\r",
+        " \ufffd",
+        "\\\\\\\\",
+        "\ufffd",
+        "\u00f7",
+        "\ufffd",
+        "\u27e9",
+        "\u00c3",
+        "\ufffd"
+       ]
+      },
+      "k": {
+       "id": 1,
+       "fire": 0.0744,
+       "top": [
+        "\ufb01",
+        " \ufb01",
+        "\ufb02",
+        "\ufffd",
+        "\ufffd",
+        "\ufffd",
+        "\u2002",
+        "\u2003",
+        "\ufffd",
+        " \u2013",
+        " de\ufb01",
+        "\u0163"
+       ]
+      }
+     },
+     {
+      "score": 77.082,
+      "q": {
+       "id": 300,
+       "fire": 0.13436,
+       "top": [
+        " Non",
+        " non",
+        "Non",
+        " NON",
+        "non",
+        " socio",
+        " Psycho",
+        " \u03c3",
+        " sigma",
+        " Eco",
+        " Human",
+        " Sigma"
+       ]
+      },
+      "k": {
+       "id": 44,
+       "fire": 0.17464,
+       "top": [
+        "\u304c",
+        " \u062e\u0648\u062f",
+        "\u3066\u3082",
+        "\u5979",
+        "\u3082",
+        "\u81ea",
+        "\u4ed6",
+        "\u30c8",
+        "\u062e\u0648\u062f",
+        "\u3053",
+        "\u30b9",
+        "\u30fc\u30c9"
+       ]
+      }
+     },
+     {
+      "score": 76.374,
+      "q": {
+       "id": 354,
+       "fire": 0.21082,
+       "top": [
+        "issues",
+        " Argument",
+        " INFO",
+        " issue",
+        "Argument",
+        "quest\u00f5es",
+        " issues",
+        " arguments",
+        " about",
+        " ASSERT",
+        "arguments",
+        "INFO"
+       ]
+      },
+      "k": {
+       "id": 98,
+       "fire": 0.21219,
+       "top": [
+        "issues",
+        " \u0627\u062e\u0628\u0627\u0631",
+        "esclarec",
+        "INFO",
+        " INFO",
+        "circunstan",
+        " \u0412\u043e\u043f\u0440\u043e\u0441",
+        "FACT",
+        " Argument",
+        "inqui",
+        "Consid",
+        "\u062e\u0628\u0627\u0631"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 2,
+    "kv": 0,
+    "top5_share": 0.0018,
+    "pairs": [
+     {
+      "score": 60.067,
+      "q": {
+       "id": 751,
+       "fire": 0.29978,
+       "top": [
+        " \u0440\u0435\u0431\u0451\u043d",
+        " \u043e\u043f\u0440\u0435\u0434\u0435\u043b\u0451\u043d\u043d\u044b\u0439",
+        " \u043e\u043f\u0440\u0435\u0434\u0435\u043b\u0451\u043d",
+        " realise",
+        " recognised",
+        " centre",
+        " analysed",
+        "\u043f\u0435\u0440\u0451\u0434",
+        "metres",
+        "isation",
+        " \u0440\u0435\u0431\u0451\u043d\u043e\u043a",
+        " Centre"
+       ]
+      },
+      "k": {
+       "id": 163,
+       "fire": 0.18862,
+       "top": [
+        " \u0627\u06cc\u0631\u0627\u0646",
+        " realise",
+        " T\u00fcrkiye",
+        " centre",
+        " Toronto",
+        "Kerala",
+        " Delhi",
+        " Espa\u00f1a",
+        " whilst",
+        "Karachi",
+        "Filipin",
+        " India"
+       ]
+      }
+     },
+     {
+      "score": 55.127,
+      "q": {
+       "id": 700,
+       "fire": 0.10879,
+       "top": [
+        "\u306f",
+        "\u306b\u306f",
+        "\u306e",
+        "\u306b",
+        "\u3067",
+        "\u3082",
+        "\u307e\u3067",
+        "\uc5d0\ub294",
+        "\u3092",
+        "\uc740",
+        "\u3068",
+        "\u3067\u306f"
+       ]
+      },
+      "k": {
+       "id": 179,
+       "fire": 0.11693,
+       "top": [
+        "\u662f",
+        "\u201c",
+        " \u201c",
+        "\u0131lm\u0131\u015ft\u0131r",
+        "\u7684\u662f",
+        " \u044f\u0432\u043b\u044f\u044e\u0442\u0441\u044f",
+        "\u3044\u307e\u3059",
+        " \u0647\u0633\u062a\u0646\u062f",
+        "\u0623\u0647\u0645",
+        "\u044f\u0432\u043b\u044f\u0435\u0442\u0441\u044f",
+        " \u0634\u0648\u062f",
+        "\u0d2e\u0d3e\u0d23\u0d4d"
+       ]
+      }
+     },
+     {
+      "score": 49.29,
+      "q": {
+       "id": 734,
+       "fire": 0.09567,
+       "top": [
+        "\u6642",
+        "\u8aaa",
+        "\u986f",
+        "\u65f6",
+        "\u5f8c",
+        "\u570b",
+        "\u8bf4",
+        "\u5be6",
+        "\u6781",
+        "\u8fdb",
+        "\u7edf",
+        "\u5340"
+       ]
+      },
+      "k": {
+       "id": 190,
+       "fire": 0.15992,
+       "top": [
+        " Chinese",
+        "\u306a",
+        "Chinese",
+        "\u064a\u06a9",
+        "\u7576",
+        "\u062a\u0631\u064a\u0646",
+        "\u30fb",
+        "\u306b",
+        "\u89c4",
+        "\u307b",
+        "\u534e",
+        " Japanese"
+       ]
+      }
+     },
+     {
+      "score": 47.249,
+      "q": {
+       "id": 704,
+       "fire": 0.00208,
+       "top": [
+        " \u2013",
+        " ->",
+        "\u2013",
+        "\ufffd",
+        "\ufffd",
+        "\u2265",
+        " \u2265",
+        " \u00d0",
+        "\ud835\udc4b",
+        "\ufffd",
+        "\ufffd",
+        " \u2026"
+       ]
+      },
+      "k": {
+       "id": 48,
+       "fire": 0.0643,
+       "top": [
+        "\u2011",
+        "\u2003",
+        "\u2014",
+        "\u2015\u2015",
+        "\u2002",
+        "\u2013",
+        "\r",
+        "________",
+        "\u2223",
+        "\u2212",
+        " \u2014",
+        "\u2015"
+       ]
+      }
+     },
+     {
+      "score": 46.836,
+      "q": {
+       "id": 665,
+       "fire": 0.18936,
+       "top": [
+        "\uc885\uad50",
+        "\u575a\u6301",
+        "\u957f\u671f",
+        "\u9886\u5bfc",
+        "\u6301\u7eed",
+        "\u6b65\u9aa4",
+        "\u5347\u7ea7",
+        "\u7ee7\u7eed",
+        "\u8fd0\u7528",
+        "\u4e2d\u95f4",
+        "\ud45c\ud604",
+        "\u7075\u6d3b"
+       ]
+      },
+      "k": {
+       "id": 189,
+       "fire": 0.14724,
+       "top": [
+        " dans",
+        " \u062f\u0631",
+        " \u0432",
+        " untuk",
+        " \u0441",
+        " \u1edf",
+        " og",
+        " \u0434\u043b\u044f",
+        " variedad",
+        "Dans",
+        "IDAD",
+        " trong"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 3,
+    "kv": 1,
+    "top5_share": 0.0028,
+    "pairs": [
+     {
+      "score": 151.597,
+      "q": {
+       "id": 801,
+       "fire": 0.36026,
+       "top": [
+        "minul",
+        "\u0c38\u0c02\u0c35\u0c24\u0c4d\u0c38\u0c30",
+        "jednoduch",
+        "smuk",
+        "\u043f\u044a\u0440\u0432",
+        "dne\u0161",
+        "pracovn",
+        "\u0431\u0435\u043b\u0435\u0436",
+        "\u0445\u043e\u0440\u043e\u0448",
+        "jedni\u010d",
+        "\u0432\u0441\u0442\u0443\u043f",
+        "do\u0161l"
+       ]
+      },
+      "k": {
+       "id": 363,
+       "fire": 0.21469,
+       "top": [
+        "\u0435\u0446\u0446\u0430",
+        " \u043a\u043e\u0438\u0442\u043e",
+        "\u044f\u0432\u0430\u043d\u0435",
+        "\u06c8",
+        " \u043a\u043e\u044f\u0442\u043e",
+        "\u0443\u0432\u0430\u045a\u0435",
+        " \u043a\u043e\u0439\u0442\u043e",
+        "\u04af\u043d",
+        "\u0441\u043a\u0438\u043e\u0442",
+        "\u045c\u0435\u0440",
+        " \u062f\u0631",
+        "\u04b3\u043e\u0438"
+       ]
+      }
+     },
+     {
+      "score": 146.44,
+      "q": {
+       "id": 1013,
+       "fire": 0.20232,
+       "top": [
+        "\u0443\u043d",
+        "\u0b6f",
+        "\u064f\u0644",
+        "\ud835\udc36",
+        "\ud835\udc35",
+        "\u09c1\u09b2",
+        "\u0586",
+        "\ud835\udc41",
+        " \u0586",
+        "\u03c9\u03bd",
+        "\u043f\u0440\u0435\u043a",
+        "\u0bcd\u0b95"
+       ]
+      },
+      "k": {
+       "id": 363,
+       "fire": 0.21469,
+       "top": [
+        "\u0435\u0446\u0446\u0430",
+        " \u043a\u043e\u0438\u0442\u043e",
+        "\u044f\u0432\u0430\u043d\u0435",
+        "\u06c8",
+        " \u043a\u043e\u044f\u0442\u043e",
+        "\u0443\u0432\u0430\u045a\u0435",
+        " \u043a\u043e\u0439\u0442\u043e",
+        "\u04af\u043d",
+        "\u0441\u043a\u0438\u043e\u0442",
+        "\u045c\u0435\u0440",
+        " \u062f\u0631",
+        "\u04b3\u043e\u0438"
+       ]
+      }
+     },
+     {
+      "score": 136.077,
+      "q": {
+       "id": 875,
+       "fire": 0.00745,
+       "top": [
+        "\u0412",
+        " \u0412",
+        "\u0432",
+        "\u0c28",
+        "\u05de",
+        "\u041b",
+        " \u0413",
+        " \u0644",
+        "\u09b0",
+        "\u0413",
+        " \u043c",
+        "\u0930"
+       ]
+      },
+      "k": {
+       "id": 363,
+       "fire": 0.21469,
+       "top": [
+        "\u0435\u0446\u0446\u0430",
+        " \u043a\u043e\u0438\u0442\u043e",
+        "\u044f\u0432\u0430\u043d\u0435",
+        "\u06c8",
+        " \u043a\u043e\u044f\u0442\u043e",
+        "\u0443\u0432\u0430\u045a\u0435",
+        " \u043a\u043e\u0439\u0442\u043e",
+        "\u04af\u043d",
+        "\u0441\u043a\u0438\u043e\u0442",
+        "\u045c\u0435\u0440",
+        " \u062f\u0631",
+        "\u04b3\u043e\u0438"
+       ]
+      }
+     },
+     {
+      "score": 134.112,
+      "q": {
+       "id": 773,
+       "fire": 0.13107,
+       "top": [
+        "\u0627\u062a\u0631",
+        "\u0628\u0631\u0633",
+        " \u043c\u0430\u0440\u0442",
+        "\u041f\u0440\u0435\u0437",
+        "\u0645\u0648\u0633",
+        "\u0437\u0430\u0434",
+        "\u0935\u093e\u0926",
+        "\u0444\u0430\u043a\u0442",
+        "\u06a9\u0632",
+        "\u043e\u043c\u0435\u0442",
+        "\u043f\u0440\u0435\u0437",
+        "\u0906\u0938"
+       ]
+      },
+      "k": {
+       "id": 363,
+       "fire": 0.21469,
+       "top": [
+        "\u0435\u0446\u0446\u0430",
+        " \u043a\u043e\u0438\u0442\u043e",
+        "\u044f\u0432\u0430\u043d\u0435",
+        "\u06c8",
+        " \u043a\u043e\u044f\u0442\u043e",
+        "\u0443\u0432\u0430\u045a\u0435",
+        " \u043a\u043e\u0439\u0442\u043e",
+        "\u04af\u043d",
+        "\u0441\u043a\u0438\u043e\u0442",
+        "\u045c\u0435\u0440",
+        " \u062f\u0631",
+        "\u04b3\u043e\u0438"
+       ]
+      }
+     },
+     {
+      "score": 130.398,
+      "q": {
+       "id": 1020,
+       "fire": 0.09872,
+       "top": [
+        "\u0441\u043e\u0432",
+        "\u043d\u043e\u0432",
+        "\u0442\u043e\u0432",
+        "\u0937\u094d\u091f",
+        "\u0bb4",
+        "\u0437\u043e\u0432",
+        "\u0433\u043e\u0432",
+        "\u0632\u0647",
+        "\u0434\u043e\u0432",
+        "\u0938\u094d\u0924",
+        "\u0449",
+        "\u0633\u0647"
+       ]
+      },
+      "k": {
+       "id": 363,
+       "fire": 0.21469,
+       "top": [
+        "\u0435\u0446\u0446\u0430",
+        " \u043a\u043e\u0438\u0442\u043e",
+        "\u044f\u0432\u0430\u043d\u0435",
+        "\u06c8",
+        " \u043a\u043e\u044f\u0442\u043e",
+        "\u0443\u0432\u0430\u045a\u0435",
+        " \u043a\u043e\u0439\u0442\u043e",
+        "\u04af\u043d",
+        "\u0441\u043a\u0438\u043e\u0442",
+        "\u045c\u0435\u0440",
+        " \u062f\u0631",
+        "\u04b3\u043e\u0438"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 4,
+    "kv": 1,
+    "top5_share": 0.0024,
+    "pairs": [
+     {
+      "score": 79.547,
+      "q": {
+       "id": 1117,
+       "fire": 0.11386,
+       "top": [
+        "\ub7a5",
+        "\ud279",
+        "\ubaf7",
+        "\uc4b0",
+        "\ub037",
+        "\uc452",
+        "\uacc6",
+        "\uae7a",
+        "\ud847\uddba",
+        "\ud2b6",
+        "\uca39",
+        "\ub424"
+       ]
+      },
+      "k": {
+       "id": 363,
+       "fire": 0.21469,
+       "top": [
+        "\u0435\u0446\u0446\u0430",
+        " \u043a\u043e\u0438\u0442\u043e",
+        "\u044f\u0432\u0430\u043d\u0435",
+        "\u06c8",
+        " \u043a\u043e\u044f\u0442\u043e",
+        "\u0443\u0432\u0430\u045a\u0435",
+        " \u043a\u043e\u0439\u0442\u043e",
+        "\u04af\u043d",
+        "\u0441\u043a\u0438\u043e\u0442",
+        "\u045c\u0435\u0440",
+        " \u062f\u0631",
+        "\u04b3\u043e\u0438"
+       ]
+      }
+     },
+     {
+      "score": 59.739,
+      "q": {
+       "id": 1126,
+       "fire": 0.055,
+       "top": [
+        " \u0432",
+        " \u041f\u0440\u0438",
+        "\u0432",
+        " \u043d\u0430\u0434",
+        "\u041f\u0440\u0438",
+        " \u0412",
+        " \u043f\u0440\u0438",
+        " \u0418\u0437",
+        "\u0432\u0437",
+        "\u0418\u0437",
+        " \u0432\u0437",
+        "\u0412"
+       ]
+      },
+      "k": {
+       "id": 363,
+       "fire": 0.21469,
+       "top": [
+        "\u0435\u0446\u0446\u0430",
+        " \u043a\u043e\u0438\u0442\u043e",
+        "\u044f\u0432\u0430\u043d\u0435",
+        "\u06c8",
+        " \u043a\u043e\u044f\u0442\u043e",
+        "\u0443\u0432\u0430\u045a\u0435",
+        " \u043a\u043e\u0439\u0442\u043e",
+        "\u04af\u043d",
+        "\u0441\u043a\u0438\u043e\u0442",
+        "\u045c\u0435\u0440",
+        " \u062f\u0631",
+        "\u04b3\u043e\u0438"
+       ]
+      }
+     },
+     {
+      "score": 59.0,
+      "q": {
+       "id": 1065,
+       "fire": 0.03614,
+       "top": [
+        "DE",
+        "NO",
+        "SE",
+        "SO",
+        "SN",
+        "\u041f\u041e",
+        "AS",
+        "LO",
+        " AS",
+        "SEC",
+        "LN",
+        "\u042d\u0421"
+       ]
+      },
+      "k": {
+       "id": 326,
+       "fire": 0.1702,
+       "top": [
+        " \u00d0",
+        "\uff10\uff10",
+        "\u0652",
+        "\u00d0",
+        "\u00cb",
+        "\u00caN",
+        "\u00c2N",
+        "\u0104",
+        "\u00dcR",
+        "\u02c7",
+        "\u00b8",
+        "\u00dd"
+       ]
+      }
+     },
+     {
+      "score": 54.219,
+      "q": {
+       "id": 1190,
+       "fire": 0.13953,
+       "top": [
+        "ovou",
+        "ickou",
+        "ick\u00fdch",
+        "ische",
+        "owanej",
+        "ovan\u00fd",
+        "\u043e\u0432\u0438\u0439",
+        "\u0430\u043d\u043d\u043e\u0439",
+        "n\u00e9ho",
+        "ick\u00e9",
+        "\u0447\u0435\u0441\u043a\u043e\u0435",
+        "\u0435\u043c\u043e\u0435"
+       ]
+      },
+      "k": {
+       "id": 363,
+       "fire": 0.21469,
+       "top": [
+        "\u0435\u0446\u0446\u0430",
+        " \u043a\u043e\u0438\u0442\u043e",
+        "\u044f\u0432\u0430\u043d\u0435",
+        "\u06c8",
+        " \u043a\u043e\u044f\u0442\u043e",
+        "\u0443\u0432\u0430\u045a\u0435",
+        " \u043a\u043e\u0439\u0442\u043e",
+        "\u04af\u043d",
+        "\u0441\u043a\u0438\u043e\u0442",
+        "\u045c\u0435\u0440",
+        " \u062f\u0631",
+        "\u04b3\u043e\u0438"
+       ]
+      }
+     },
+     {
+      "score": 53.237,
+      "q": {
+       "id": 1194,
+       "fire": 0.08015,
+       "top": [
+        "\u043d\u0435",
+        "\u0442\u044c",
+        "sten",
+        "hen",
+        "nen",
+        "fen",
+        "ften",
+        "igen",
+        "\u0448\u0435\u043d",
+        "\u0449",
+        "llen",
+        "mien"
+       ]
+      },
+      "k": {
+       "id": 363,
+       "fire": 0.21469,
+       "top": [
+        "\u0435\u0446\u0446\u0430",
+        " \u043a\u043e\u0438\u0442\u043e",
+        "\u044f\u0432\u0430\u043d\u0435",
+        "\u06c8",
+        " \u043a\u043e\u044f\u0442\u043e",
+        "\u0443\u0432\u0430\u045a\u0435",
+        " \u043a\u043e\u0439\u0442\u043e",
+        "\u04af\u043d",
+        "\u0441\u043a\u0438\u043e\u0442",
+        "\u045c\u0435\u0440",
+        " \u062f\u0631",
+        "\u04b3\u043e\u0438"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 5,
+    "kv": 1,
+    "top5_share": 0.0055,
+    "pairs": [
+     {
+      "score": 160.992,
+      "q": {
+       "id": 1495,
+       "fire": 0.12039,
+       "top": [
+        " AN",
+        "An",
+        " An",
+        " ph\u00e2n",
+        " an",
+        "\u0985",
+        " \u0905\u0928\u0941",
+        " v\u00fd",
+        " \u0b05",
+        "ph\u00e2n",
+        " \u0410\u043d",
+        " Aan"
+       ]
+      },
+      "k": {
+       "id": 471,
+       "fire": 0.22486,
+       "top": [
+        " ph\u00e2n",
+        " Ph\u00e2n",
+        " \u03b1\u03bd\u03b1",
+        "Ph\u00e2n",
+        " Aussch",
+        " \u10d2\u10d0\u10dc",
+        " \u0c05\u0c35",
+        " \u0985",
+        "ph\u00e2n",
+        " \u0c85\u0cb5",
+        " \u03b1\u03bd",
+        " \u0c05"
+       ]
+      }
+     },
+     {
+      "score": 156.835,
+      "q": {
+       "id": 1328,
+       "fire": 0.08064,
+       "top": [
+        "Into",
+        " into",
+        " Into",
+        " intake",
+        " raise",
+        "v\u00e0o",
+        " onto",
+        "rightarrow",
+        "into",
+        "\u0647\u0627\u0649",
+        "\u8fdb\u53bb",
+        "\u65bc"
+       ]
+      },
+      "k": {
+       "id": 304,
+       "fire": 0.15197,
+       "top": [
+        "\u043d\u044c\u043e\u0433\u043e",
+        "\u044e\u0449\u0435\u0433\u043e",
+        "\u044e\u0449\u0438\u0439",
+        "\u043d\u043e\u0457",
+        "\u043d\u043e\u0439",
+        "\u044e\u0442\u044c",
+        "\u043e\u0432\u0430\u0442\u044c",
+        "\u043d\u0456\u0441\u0442\u044c",
+        "\u044e\u0449\u0430\u044f",
+        "\u043d\u043e\u044e",
+        "\u044e\u0449\u0435\u0439",
+        "\u0456\u0441\u0442\u044c"
+       ]
+      }
+     },
+     {
+      "score": 156.46,
+      "q": {
+       "id": 1360,
+       "fire": 0.14164,
+       "top": [
+        " resp",
+        " Resp",
+        "Resp",
+        " RESP",
+        "Resposta",
+        "RESP",
+        "response",
+        " respon",
+        " \u0432\u0456\u0434\u043f\u043e\u0432\u0456",
+        "resp",
+        "respons",
+        " response"
+       ]
+      },
+      "k": {
+       "id": 336,
+       "fire": 0.14365,
+       "top": [
+        " resp",
+        " respon",
+        " Resp",
+        " RESP",
+        "Resp",
+        "RESPON",
+        "Resposta",
+        "respons",
+        "resp",
+        " \u043e\u043f\u0438",
+        "respon",
+        " \u0432\u0456\u0434\u043f\u043e\u0432\u0456\u0434"
+       ]
+      }
+     },
+     {
+      "score": 145.736,
+      "q": {
+       "id": 1348,
+       "fire": 0.00035,
+       "top": [
+        "\"",
+        "\u201d",
+        " \u201d",
+        "\u201c",
+        " \"",
+        " \u201c",
+        "\uff02",
+        "\u300c",
+        " \u201e",
+        "\u300d",
+        " \u00ab",
+        " \u300c"
+       ]
+      },
+      "k": {
+       "id": 324,
+       "fire": 0.00109,
+       "top": [
+        "\"",
+        " \"",
+        "\u201c",
+        "'",
+        " '",
+        "\u201d",
+        " \u201c",
+        "\uff02",
+        "\u2018",
+        "\u300c",
+        "\u00bb",
+        " \u201d"
+       ]
+      }
+     },
+     {
+      "score": 144.916,
+      "q": {
+       "id": 1453,
+       "fire": 0.16718,
+       "top": [
+        " \u099c\u09bf",
+        "\u0e08\u0e34",
+        " GI",
+        "Zi",
+        "\u093f",
+        " zi",
+        "\u091f\u093f",
+        " \u091c\u093f",
+        "\u9f4b",
+        "ZI",
+        "\u091c\u093c\u093f",
+        "\u091a\u093f"
+       ]
+      },
+      "k": {
+       "id": 429,
+       "fire": 0.21629,
+       "top": [
+        " \u099c\u09bf",
+        " \u091c\u093f",
+        "\u091c\u093c\u093f",
+        "\u0917\u093f",
+        "\u091c\u093f",
+        " \u092a\u093f",
+        "\u0e08\u0e34",
+        "\u093f",
+        "\u092a\u093f",
+        "\u0c2c\u0c3f",
+        "\u091f\u093f",
+        "\u1785\u17b7"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 6,
+    "kv": 2,
+    "top5_share": 0.0017,
+    "pairs": [
+     {
+      "score": 54.632,
+      "q": {
+       "id": 1778,
+       "fire": 0.1245,
+       "top": [
+        " for",
+        " f\u00fcr",
+        "for",
+        " voor",
+        " For",
+        "For",
+        " FOR",
+        " \u0437\u0430",
+        " para",
+        " \u0434\u043b\u044f",
+        " f\u00f6r",
+        " F\u00fcr"
+       ]
+      },
+      "k": {
+       "id": 754,
+       "fire": 0.20719,
+       "top": [
+        " waarsch",
+        " suficientemente",
+        "enthusiasm",
+        " \u0645\u062a\u062d\u0645\u0633",
+        "\u0438\u0437\u0432\u0438\u043d\u0438\u0442\u0435",
+        " \u0909\u0926\u093e\u0939\u0930\u0923",
+        " raz\u00f5es",
+        " apolog",
+        " advocate",
+        "interessieren",
+        "sigli",
+        " \u062a\u0644\u0627\u0634"
+       ]
+      }
+     },
+     {
+      "score": 51.946,
+      "q": {
+       "id": 1755,
+       "fire": 0.12958,
+       "top": [
+        " on",
+        " \u0639\u0644\u0649",
+        "On",
+        " On",
+        " \u05e2\u05dc",
+        " \u043d\u0430",
+        "\u0639\u0644\u0649",
+        " ON",
+        " auf",
+        " pada",
+        " na",
+        " p\u00e5"
+       ]
+      },
+      "k": {
+       "id": 753,
+       "fire": 0.18076,
+       "top": [
+        " z\u00e1vis",
+        " \u092f\u0939\u093e\u0901",
+        " verzichten",
+        " pozwala",
+        "uitzonder",
+        " \u0443\u043c\u043d\u043e",
+        "konzentrier",
+        " \u062a\u0623\u062b\u06cc\u0631",
+        "\u062a\u0623\u062b\u064a\u0631",
+        "t\u00e6t",
+        "orbereitung",
+        " \u09a8\u09bf\u09b0\u09cd\u09ad\u09b0"
+       ]
+      }
+     },
+     {
+      "score": 49.452,
+      "q": {
+       "id": 1693,
+       "fire": 0.00783,
+       "top": [
+        " from",
+        "from",
+        " From",
+        "From",
+        " dari",
+        "token",
+        "Token",
+        " \u03b1\u03c0\u03cc",
+        " FROM",
+        " \u0627\u0632",
+        " \u043e\u0442",
+        " \u0438\u0437"
+       ]
+      },
+      "k": {
+       "id": 725,
+       "fire": 0.16505,
+       "top": [
+        "\u062a\u0645\u0643\u0646\u062a",
+        "\u05db\u05ea\u05d5\u05e6\u05d0\u05d4",
+        "\u062a\u0645\u0643\u0646",
+        " \u05d1\u05d9\u05e7\u05e9",
+        " vient",
+        "\u0645\u0639\u0627\u0646\u0627\u0629",
+        " accuse",
+        "\u062d\u0630\u0631",
+        " diperoleh",
+        " receber",
+        " receives",
+        " selezion"
+       ]
+      }
+     },
+     {
+      "score": 42.369,
+      "q": {
+       "id": 1614,
+       "fire": 0.14189,
+       "top": [
+        "Errorf",
+        " esfuerzo",
+        " changes",
+        " Changes",
+        "\u8d21\u732e",
+        " Aussagen",
+        " esfuerzos",
+        " aumentar",
+        " adjustments",
+        " purchases",
+        " work",
+        " impacts"
+       ]
+      },
+      "k": {
+       "id": 590,
+       "fire": 0.11891,
+       "top": [
+        " made",
+        " make",
+        " making",
+        " makes",
+        " Make",
+        "make",
+        " Making",
+        " maakt",
+        "Making",
+        "makes",
+        " gjort",
+        " \u0441\u0434\u0435\u043b\u0430"
+       ]
+      }
+     },
+     {
+      "score": 36.305,
+      "q": {
+       "id": 1741,
+       "fire": 0.11766,
+       "top": [
+        " as",
+        " As",
+        "As",
+        " como",
+        " jako",
+        "comme",
+        " comme",
+        " check",
+        " nh\u01b0",
+        "check",
+        " \u03c9\u03c2",
+        "nh\u01b0"
+       ]
+      },
+      "k": {
+       "id": 717,
+       "fire": 0.1169,
+       "top": [
+        " consid\u00e8re",
+        " consid\u00e9",
+        " Regard",
+        " consid\u00e9r\u00e9",
+        "consid\u00e9",
+        " considerare",
+        " consid",
+        " consider",
+        " perceive",
+        " considers",
+        " recordar",
+        " considera"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 7,
+    "kv": 2,
+    "top5_share": 0.0015,
+    "pairs": [
+     {
+      "score": 30.005,
+      "q": {
+       "id": 1978,
+       "fire": 0.01368,
+       "top": [
+        "..",
+        " ..",
+        " \u2013",
+        "\u2026",
+        "\u2013",
+        "\uff0e\uff0e",
+        "--",
+        "\u00b7\u00b7",
+        " \u2014",
+        "\u2019\u2019",
+        " -",
+        "\uff0d\uff0d"
+       ]
+      },
+      "k": {
+       "id": 604,
+       "fire": 0.08522,
+       "top": [
+        "\u0e21",
+        "\u0dc3",
+        "\u306e",
+        "\u1010\u103a",
+        "\u3066",
+        "\u0aae",
+        "\u0c2e\u0c41",
+        "\u09f1",
+        "\u0c28\u0c3f",
+        "\u0645",
+        "\u597d",
+        "\u0a28"
+       ]
+      }
+     },
+     {
+      "score": 29.675,
+      "q": {
+       "id": 2039,
+       "fire": 0.0469,
+       "top": [
+        " should",
+        " could",
+        " would",
+        " will",
+        " must",
+        "could",
+        " can",
+        " may",
+        "should",
+        " Should",
+        "would",
+        "Need"
+       ]
+      },
+      "k": {
+       "id": 572,
+       "fire": 0.13776,
+       "top": [
+        " might",
+        " \u043c\u043e\u0436\u0435\u0442",
+        " may",
+        " possono",
+        " pueden",
+        " possiamo",
+        " puede",
+        " could",
+        " pourrait",
+        " possam",
+        "powinn",
+        " peut"
+       ]
+      }
+     },
+     {
+      "score": 25.661,
+      "q": {
+       "id": 1978,
+       "fire": 0.01368,
+       "top": [
+        "..",
+        " ..",
+        " \u2013",
+        "\u2026",
+        "\u2013",
+        "\uff0e\uff0e",
+        "--",
+        "\u00b7\u00b7",
+        " \u2014",
+        "\u2019\u2019",
+        " -",
+        "\uff0d\uff0d"
+       ]
+      },
+      "k": {
+       "id": 574,
+       "fire": 0.04595,
+       "top": [
+        " of",
+        "\u0e02\u0e2d\u0e07",
+        " \u0639\u0644\u0649",
+        "\uc758",
+        "\u06cc",
+        " \u06a9\u06d2",
+        "\u4e86",
+        " c\u1ee7a",
+        " \u0641\u064a",
+        "\u0f42\u0f72",
+        "\u304b",
+        "\ub9ac\uc758"
+       ]
+      }
+     },
+     {
+      "score": 25.627,
+      "q": {
+       "id": 1863,
+       "fire": 0.00134,
+       "top": [
+        " the",
+        " The",
+        "the",
+        "The",
+        " THE",
+        "THE",
+        " your",
+        " which",
+        " how",
+        "Your",
+        " Your",
+        " these"
+       ]
+      },
+      "k": {
+       "id": 583,
+       "fire": 0.09552,
+       "top": [
+        "\ub77c\ub294",
+        " this",
+        " finns",
+        "\u0b9a\u0bc1\u0ba4\u0bcd\u0ba4\u0bae\u0bcd",
+        "\u0645\u062c\u06be",
+        "\u0f61\u0f7c\u0f51",
+        "\u3068\u3044\u3046",
+        " \u092f\u0939",
+        "\u8fd9",
+        " THIS",
+        "This",
+        "\u092f\u0939"
+       ]
+      }
+     },
+     {
+      "score": 25.229,
+      "q": {
+       "id": 1827,
+       "fire": 0.02054,
+       "top": [
+        "========",
+        "........",
+        "--------",
+        "********",
+        "======",
+        "^^^^^^^^",
+        "\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7",
+        "!!!!!!!!",
+        "~~~~~~~~",
+        "\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026",
+        ";;;;;;;;",
+        "\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501"
+       ]
+      },
+      "k": {
+       "id": 530,
+       "fire": 0.06982,
+       "top": [
+        " be",
+        "\u3042\u308a\u307e\u3059",
+        "\u3044\u307e\u3059",
+        "\u3067\u3059",
+        " \u0939\u0948",
+        "\u307e\u3059",
+        "\u308c\u307e\u3059",
+        " \u0a9b\u0ac7",
+        "\u3081\u307e\u3059",
+        " \u0431\u044b\u0442\u044c",
+        "\u304c\u3042\u308a\u307e\u3059",
+        "\ub429\ub2c8\ub2e4"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 8,
+    "kv": 2,
+    "top5_share": 0.0026,
+    "pairs": [
+     {
+      "score": 59.645,
+      "q": {
+       "id": 2158,
+       "fire": 0.10022,
+       "top": [
+        "8",
+        " eight",
+        "158",
+        "\u516b",
+        "\u096e",
+        "\uff18",
+        "58",
+        "28",
+        "\u0668",
+        "08",
+        "38",
+        "208"
+       ]
+      },
+      "k": {
+       "id": 622,
+       "fire": 0.15064,
+       "top": [
+        "7",
+        "\u0435\u043d\u0438\u0435\u0442\u043e",
+        "67",
+        "\u0b85\u0bb5\u0bb3\u0bcd",
+        "207",
+        "227",
+        "Tahiti",
+        "597",
+        "\uff17",
+        "567",
+        "\u096d",
+        "367"
+       ]
+      }
+     },
+     {
+      "score": 56.341,
+      "q": {
+       "id": 2139,
+       "fire": 0.00018,
+       "top": [
+        "\n",
+        "\n\n",
+        "\\",
+        " \\",
+        " \n",
+        "\u00a0",
+        ".",
+        "\r\n",
+        " \n\n",
+        "\n\n\n",
+        " .",
+        "\r\n\r\n"
+       ]
+      },
+      "k": {
+       "id": 649,
+       "fire": 0.04245,
+       "top": [
+        " ##",
+        " ``",
+        "####",
+        " ####",
+        "###",
+        " ###",
+        "##",
+        "``",
+        "******",
+        " $$",
+        "^^^^^^^^",
+        "%%"
+       ]
+      }
+     },
+     {
+      "score": 51.544,
+      "q": {
+       "id": 2139,
+       "fire": 0.00018,
+       "top": [
+        "\n",
+        "\n\n",
+        "\\",
+        " \\",
+        " \n",
+        "\u00a0",
+        ".",
+        "\r\n",
+        " \n\n",
+        "\n\n\n",
+        " .",
+        "\r\n\r\n"
+       ]
+      },
+      "k": {
+       "id": 602,
+       "fire": 0.00073,
+       "top": [
+        "\"",
+        " $",
+        "\uff02",
+        "'",
+        "$",
+        "\u201d",
+        "$$",
+        "\u300d",
+        "\u0640",
+        "\uff07",
+        " -",
+        "\ufffd"
+       ]
+      }
+     },
+     {
+      "score": 50.621,
+      "q": {
+       "id": 2095,
+       "fire": 0.11339,
+       "top": [
+        "3",
+        "\u2083",
+        "\u00b3",
+        "03",
+        "\u2462",
+        "\uff13",
+        " third",
+        "III",
+        "333",
+        " III",
+        "\u0663",
+        " iii"
+       ]
+      },
+      "k": {
+       "id": 559,
+       "fire": 0.00513,
+       "top": [
+        "\u06f2",
+        "\uff12",
+        "\u0662",
+        "2",
+        "\u2082",
+        "\u0968",
+        "212",
+        "52",
+        "332",
+        "262",
+        "312",
+        "192"
+       ]
+      }
+     },
+     {
+      "score": 50.447,
+      "q": {
+       "id": 2077,
+       "fire": 0.18463,
+       "top": [
+        "5",
+        " five",
+        "05",
+        "005",
+        " Five",
+        "\u06f5",
+        "\u0665",
+        " fifth",
+        "55",
+        "\uff15",
+        "405",
+        "905"
+       ]
+      },
+      "k": {
+       "id": 541,
+       "fire": 0.07176,
+       "top": [
+        "\u06f4",
+        "\uff14",
+        "4",
+        "\u2463",
+        "04",
+        "004",
+        "544",
+        "564",
+        "224",
+        "364",
+        "404",
+        "\u096a"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 9,
+    "kv": 3,
+    "top5_share": 0.0013,
+    "pairs": [
+     {
+      "score": 35.604,
+      "q": {
+       "id": 2350,
+       "fire": 0.00238,
+       "top": [
+        " \n\n",
+        "<<<<",
+        "##",
+        "  \n",
+        "  \n\n",
+        ">>>>",
+        "@@",
+        "\n\n",
+        "            \n\n",
+        "        \n\n",
+        " \n\n\n",
+        " \r\n"
+       ]
+      },
+      "k": {
+       "id": 847,
+       "fire": 0.0595,
+       "top": [
+        "@@",
+        "'''",
+        "+++",
+        "\"\"\"",
+        " @@",
+        " \n\n\n\n\n\n",
+        "\u2033",
+        " ...",
+        "\r\n\n",
+        " ;;",
+        "\"\"",
+        "%%"
+       ]
+      }
+     },
+     {
+      "score": 31.53,
+      "q": {
+       "id": 2414,
+       "fire": 0.22391,
+       "top": [
+        "Burton",
+        "Simmon",
+        "Holm",
+        "Dorn",
+        "Hughes",
+        "Rodger",
+        "Taylor",
+        "Donovan",
+        "Humphrey",
+        "Carroll",
+        "Blake",
+        "Sherr"
+       ]
+      },
+      "k": {
+       "id": 941,
+       "fire": 0.33799,
+       "top": [
+        "\u09b8\u09ae\u09cd\u09ae\u09c7",
+        " marav",
+        " \u0434\u043e\u0441\u0442\u0438",
+        " revol",
+        " promul",
+        " manifie",
+        " r\u00e9pon",
+        " \u0627\u062c\u062a\u0645\u0627",
+        " consid",
+        " \u0441\u0442\u0440\u0443\u043a\u0442\u0443",
+        "\u0438\u043d\u0441\u0442\u0438",
+        "\u062a\u063a\u064a"
+       ]
+      }
+     },
+     {
+      "score": 29.755,
+      "q": {
+       "id": 2409,
+       "fire": 0.00243,
+       "top": [
+        "\n",
+        "\n\n",
+        "\n\n\n",
+        " \n",
+        "\r\n",
+        "\n\n\n\n",
+        "                \n",
+        "        \n",
+        " \n\n\n",
+        "            \n",
+        "  \n",
+        "   \n"
+       ]
+      },
+      "k": {
+       "id": 847,
+       "fire": 0.0595,
+       "top": [
+        "@@",
+        "'''",
+        "+++",
+        "\"\"\"",
+        " @@",
+        " \n\n\n\n\n\n",
+        "\u2033",
+        " ...",
+        "\r\n\n",
+        " ;;",
+        "\"\"",
+        "%%"
+       ]
+      }
+     },
+     {
+      "score": 28.512,
+      "q": {
+       "id": 2409,
+       "fire": 0.00243,
+       "top": [
+        "\n",
+        "\n\n",
+        "\n\n\n",
+        " \n",
+        "\r\n",
+        "\n\n\n\n",
+        "                \n",
+        "        \n",
+        " \n\n\n",
+        "            \n",
+        "  \n",
+        "   \n"
+       ]
+      },
+      "k": {
+       "id": 833,
+       "fire": 0.12675,
+       "top": [
+        "COMMIT",
+        "\u0427\u0438\u0442",
+        "Comments",
+        "@@",
+        " Flashcards",
+        " Filed",
+        "Frequently",
+        "\u041e\u0442\u0432\u0435\u0442\u044b",
+        "\u6765\u6e90",
+        "viernes",
+        "\u0627\u062f\u0627\u0645\u0647",
+        "Cite"
+       ]
+      }
+     },
+     {
+      "score": 27.022,
+      "q": {
+       "id": 2331,
+       "fire": 0.06156,
+       "top": [
+        " jedan",
+        " beberapa",
+        " \u0915\u0908",
+        " several",
+        " \u043d\u0435\u0441\u043a\u043e\u043b\u044c\u043a\u0438\u0445",
+        " uma",
+        " three",
+        " algumas",
+        " alguna",
+        " some",
+        " varias",
+        " alg\u00fan"
+       ]
+      },
+      "k": {
+       "id": 795,
+       "fire": 0.05154,
+       "top": [
+        "\u4ec5",
+        "\u50c5",
+        "\u53ea\u6709",
+        " not",
+        " nicht",
+        "\u4e0d\u4f46",
+        "terr",
+        " Only",
+        "not",
+        " niet",
+        "\u3048\u306a\u3044",
+        "\u3057\u304f\u306a\u3044"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 10,
+    "kv": 3,
+    "top5_share": 0.0015,
+    "pairs": [
+     {
+      "score": 47.173,
+      "q": {
+       "id": 2659,
+       "fire": 0.01389,
+       "top": [
+        " w",
+        " s",
+        " h",
+        " b",
+        " v",
+        " n",
+        " r",
+        " \u0437",
+        " z",
+        " \u0442",
+        " j",
+        " u"
+       ]
+      },
+      "k": {
+       "id": 867,
+       "fire": 0.06101,
+       "top": [
+        " \u06af",
+        " \u0c24\u0c46",
+        " \u0921",
+        "\u0e44",
+        " f",
+        " \u0b1f",
+        " \u0442",
+        "\u5f17",
+        " \u0a21",
+        " \u0905\u0928",
+        "\ufffd",
+        " m"
+       ]
+      }
+     },
+     {
+      "score": 46.757,
+      "q": {
+       "id": 2620,
+       "fire": 0.01025,
+       "top": [
+        " P",
+        " H",
+        " F",
+        "P",
+        " S",
+        " D",
+        "H",
+        " B",
+        " K",
+        " G",
+        " R",
+        " N"
+       ]
+      },
+      "k": {
+       "id": 828,
+       "fire": 0.0202,
+       "top": [
+        " F",
+        "\u30b9",
+        " M",
+        " \u0627\u0644\u0645",
+        " \u0417",
+        "F",
+        " L",
+        " \u0422",
+        "\u0e32\u0e2a",
+        " J",
+        " \u0421",
+        "\u30a8"
+       ]
+      }
+     },
+     {
+      "score": 44.707,
+      "q": {
+       "id": 2629,
+       "fire": 0.03371,
+       "top": [
+        " \u2713",
+        "\u00b1",
+        "\u25cf",
+        "\u2191",
+        "\u2022",
+        "\u2713",
+        "\u25a0",
+        "\u00b7",
+        "\u2020",
+        "\u201c",
+        "\u2460",
+        " \u2022"
+       ]
+      },
+      "k": {
+       "id": 837,
+       "fire": 0.02588,
+       "top": [
+        "mathrm",
+        "********",
+        "========",
+        "........",
+        "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500",
+        "\uff0e\uff0e\uff0e\uff0e\uff0e\uff0e\uff0e\uff0e",
+        "--------",
+        "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550",
+        "\u0acd",
+        "\u0a72",
+        "https",
+        " ......"
+       ]
+      }
+     },
+     {
+      "score": 39.444,
+      "q": {
+       "id": 2813,
+       "fire": 0.04253,
+       "top": [
+        "\u30ec",
+        "\u30b3",
+        "\ub808",
+        "\u30cd",
+        "\u30d5\u30a9",
+        "\u30d0",
+        "\u30d8",
+        "\u30c7",
+        "\u30b1",
+        "\u30e9",
+        "\uba54",
+        "\u30b7"
+       ]
+      },
+      "k": {
+       "id": 927,
+       "fire": 0.07557,
+       "top": [
+        "\u30fc\u30d7",
+        "\u30d7",
+        "\u30fc\u30bf",
+        "\u30b0",
+        "\u30bf\u30fc",
+        "\u30fc\u30eb",
+        "\u30d0\u30fc",
+        "\u30fc\u30b9",
+        "\u30dd\u30fc\u30c8",
+        " QR",
+        "\u30fc\u30e0",
+        "\u30eb"
+       ]
+      }
+     },
+     {
+      "score": 37.521,
+      "q": {
+       "id": 2565,
+       "fire": 0.0096,
+       "top": [
+        "\\\\",
+        "\\",
+        "........",
+        " *",
+        "\u2026",
+        "!",
+        "?",
+        "*",
+        "********",
+        "\\\\\\\\",
+        "________",
+        "========"
+       ]
+      },
+      "k": {
+       "id": 986,
+       "fire": 0.00372,
+       "top": [
+        "\u060c",
+        ",",
+        "\uff0c",
+        "\u3001",
+        "\uc218\ub294",
+        " ,",
+        " \u060c",
+        " alue",
+        "\u3044\u306f",
+        " \uff0c",
+        "\uc2a4\ub294",
+        "\ud859\udc69"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 11,
+    "kv": 3,
+    "top5_share": 0.0019,
+    "pairs": [
+     {
+      "score": 49.554,
+      "q": {
+       "id": 2921,
+       "fire": 0.00219,
+       "top": [
+        "\n\n",
+        "\n",
+        "\n\n\n",
+        "\r\n\r\n",
+        " ...",
+        ":",
+        "\r\n",
+        " \n\n",
+        "...",
+        "\n\n\n\n",
+        " \u2022",
+        "\uff1a"
+       ]
+      },
+      "k": {
+       "id": 1016,
+       "fire": 0.17975,
+       "top": [
+        "CATED",
+        "IVED",
+        "\u23bf",
+        "Posty",
+        "\u8f2f",
+        "Reviewed",
+        "Wikimedia",
+        "Wiktionary",
+        "Transcript",
+        " s\u1ebb",
+        " similaires",
+        "Replies"
+       ]
+      }
+     },
+     {
+      "score": 47.206,
+      "q": {
+       "id": 2906,
+       "fire": 0.03778,
+       "top": [
+        "432",
+        "888",
+        "72",
+        "89",
+        "768",
+        "456",
+        "864",
+        "567",
+        "789",
+        "168",
+        "48",
+        "288"
+       ]
+      },
+      "k": {
+       "id": 858,
+       "fire": 0.1057,
+       "top": [
+        "321",
+        "Burton",
+        "184",
+        "76",
+        "828",
+        "654",
+        "378",
+        "807",
+        "457",
+        "Warhol",
+        "814",
+        "888"
+       ]
+      }
+     },
+     {
+      "score": 46.682,
+      "q": {
+       "id": 3067,
+       "fire": 0.09011,
+       "top": [
+        " Energy",
+        " Supply",
+        " Files",
+        " Books",
+        " Housing",
+        " Film",
+        "Energy",
+        " Programming",
+        " Input",
+        " Life",
+        " Amount",
+        " Zone"
+       ]
+      },
+      "k": {
+       "id": 913,
+       "fire": 0.08074,
+       "top": [
+        " Rule",
+        " Front",
+        " Type",
+        " Spring",
+        " Train",
+        " Manual",
+        " Big",
+        " Produ",
+        " Double",
+        " Hyper",
+        " Coordinate",
+        " Associ"
+       ]
+      }
+     },
+     {
+      "score": 45.797,
+      "q": {
+       "id": 2921,
+       "fire": 0.00219,
+       "top": [
+        "\n\n",
+        "\n",
+        "\n\n\n",
+        "\r\n\r\n",
+        " ...",
+        ":",
+        "\r\n",
+        " \n\n",
+        "...",
+        "\n\n\n\n",
+        " \u2022",
+        "\uff1a"
+       ]
+      },
+      "k": {
+       "id": 906,
+       "fire": 0.17695,
+       "top": [
+        " \u043e\u0446\u0435\u043d",
+        "\u043c\u043e\u0442\u0440",
+        "\uc870\ud68c",
+        "\u043c\u043e\u0433\u0430",
+        "\u043c\u043e\u0436\u0435\u043c",
+        "\u094d\u0930\u094b\u0924",
+        "Prev",
+        "pisy",
+        "Uplo",
+        "Wiktionary",
+        "b\u00fcch",
+        "Posty"
+       ]
+      }
+     },
+     {
+      "score": 43.112,
+      "q": {
+       "id": 2915,
+       "fire": 0.02465,
+       "top": [
+        " r",
+        " i",
+        " o",
+        " d",
+        " y",
+        " R",
+        " e",
+        " u",
+        " Y",
+        " \u0639",
+        " b",
+        " v"
+       ]
+      },
+      "k": {
+       "id": 867,
+       "fire": 0.06101,
+       "top": [
+        " \u06af",
+        " \u0c24\u0c46",
+        " \u0921",
+        "\u0e44",
+        " f",
+        " \u0b1f",
+        " \u0442",
+        "\u5f17",
+        " \u0a21",
+        " \u0905\u0928",
+        "\ufffd",
+        " m"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 12,
+    "kv": 4,
+    "top5_share": 0.002,
+    "pairs": [
+     {
+      "score": 82.747,
+      "q": {
+       "id": 3101,
+       "fire": 0.00895,
+       "top": [
+        "\"",
+        "\u201d",
+        "\uff02",
+        "\u00bb",
+        "\u300d",
+        " \"",
+        "\u201c",
+        "\u05f4",
+        " \u00bb",
+        " \u201d",
+        "\"\"",
+        "\u00ab"
+       ]
+      },
+      "k": {
+       "id": 1053,
+       "fire": 0.00813,
+       "top": [
+        " \u201d",
+        "\"",
+        " \"",
+        "\u201c",
+        " '",
+        " \u300c",
+        "\u300c",
+        "\u300d",
+        "\u201d",
+        "``",
+        " \u201e",
+        "\u00bb"
+       ]
+      }
+     },
+     {
+      "score": 77.608,
+      "q": {
+       "id": 3156,
+       "fire": 0.11642,
+       "top": [
+        " their",
+        " they",
+        " They",
+        " them",
+        "They",
+        "their",
+        " Their",
+        "they",
+        " him",
+        " his",
+        " he",
+        "Their"
+       ]
+      },
+      "k": {
+       "id": 1096,
+       "fire": 0.0949,
+       "top": [
+        " ni\u00f1o",
+        " Students",
+        "\u5de5\u4eba",
+        " students",
+        "clientes",
+        " ni\u00f1a",
+        " estudiante",
+        "estudiante",
+        " kad\u0131n",
+        "Frau",
+        " employee",
+        " estudiantes"
+       ]
+      }
+     },
+     {
+      "score": 76.203,
+      "q": {
+       "id": 3272,
+       "fire": 0.0425,
+       "top": [
+        "``",
+        "$$",
+        " $$",
+        "\r",
+        " ///",
+        " ``",
+        ">>",
+        "\u202c",
+        "\u2003",
+        "///",
+        "\u200b",
+        "\u202b"
+       ]
+      },
+      "k": {
+       "id": 1032,
+       "fire": 0.21535,
+       "top": [
+        "\u278d",
+        "\u0442\u0451\u043f\u043b\u044b\u0439",
+        "\u0451\u0442\u0441\u044f",
+        "\u0435\u0451",
+        "\u0661",
+        "\u0442\u0451\u043f\u043b",
+        "\ud83d\udcca",
+        "\u0447\u0451\u0440\u043d\u044b\u0439",
+        "\ud83c\udf31",
+        " \u0442\u0451\u043f\u043b\u044b\u0439",
+        " \u043e\u043f\u0440\u0435\u0434\u0435\u043b\u0451\u043d\u043d\u044b\u0439",
+        "\u0661\u0669"
+       ]
+      }
+     },
+     {
+      "score": 70.326,
+      "q": {
+       "id": 3186,
+       "fire": 0.04474,
+       "top": [
+        "'",
+        " '",
+        "\u2019",
+        "\uff07",
+        "\u2018",
+        "'''",
+        "''",
+        " ''",
+        "\u2019\u2019",
+        "\u2032",
+        "\u05f3",
+        "\u02bc"
+       ]
+      },
+      "k": {
+       "id": 1138,
+       "fire": 0.00829,
+       "top": [
+        "\u2018",
+        "'",
+        " \u2018",
+        " '",
+        "\u2019",
+        "\uff07",
+        "''''",
+        " \u2019",
+        "\u2032",
+        "\u5c04",
+        "prime",
+        "\u0aa8\u0abf"
+       ]
+      }
+     },
+     {
+      "score": 64.814,
+      "q": {
+       "id": 3152,
+       "fire": 0.04283,
+       "top": [
+        "`",
+        " `",
+        "``",
+        " ``",
+        " $$",
+        "```",
+        " ```",
+        "\u300b",
+        "\uff40",
+        "\u064b\u0627",
+        "rangle",
+        "~"
+       ]
+      },
+      "k": {
+       "id": 1104,
+       "fire": 0.08617,
+       "top": [
+        " Acta",
+        " \u09b8\u09be\u09b9\u09bf\u09a4\u09cd\u09af",
+        " trabalhos",
+        " \u0641\u0639\u0627\u0644\u06cc\u062a",
+        "\u6587\u5316",
+        " \u09aa\u09cd\u09b0\u0995\u09c3\u09a4\u09bf",
+        " dzia\u0142",
+        " \u0915\u093e\u0930\u094d\u092f",
+        " \u0432\u0456\u0439\u0441\u044c",
+        " budaya",
+        " profess",
+        " acting"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 13,
+    "kv": 4,
+    "top5_share": 0.0019,
+    "pairs": [
+     {
+      "score": 208.898,
+      "q": {
+       "id": 3487,
+       "fire": 0.27337,
+       "top": [
+        " Haushalt",
+        "\u00f6\u011fret",
+        "kr\u00e6ft",
+        "\u092d\u0930\u094d\u0924\u0940",
+        "nift",
+        "hj\u00e4lp",
+        "elut",
+        "v\u1ec1",
+        "h\u00e4uf",
+        "Uart",
+        "flytt",
+        "c\u0103tre"
+       ]
+      },
+      "k": {
+       "id": 1183,
+       "fire": 0.29506,
+       "top": [
+        "nift",
+        "soggett",
+        "c\u0103tre",
+        "h\u00e4lft",
+        "\u00f6\u011fret",
+        "h\u00e4uf",
+        "v\u1ec1",
+        "\u05e9\u05d1\u05d4",
+        "Altr",
+        "\u092d\u0930\u094d\u0924\u0940",
+        "kr\u00e6ft",
+        "elut"
+       ]
+      }
+     },
+     {
+      "score": 207.376,
+      "q": {
+       "id": 3393,
+       "fire": 0.2529,
+       "top": [
+        "\u2024",
+        "\u2025",
+        "\uff0e\uff0e\uff0e",
+        "\uff0e\uff0e",
+        "\uff1c",
+        "ICk",
+        "\u092a\u095d",
+        "\u1361\u1361",
+        "\uff04",
+        "babi",
+        "\uff0d\uff0d",
+        "\u095d"
+       ]
+      },
+      "k": {
+       "id": 1089,
+       "fire": 0.28684,
+       "top": [
+        "\u2024",
+        "\u3000\n",
+        "\u2025",
+        "Busy",
+        "\uff1c",
+        "\uff0e\uff0e\uff0e",
+        "\uff0e\uff0e",
+        "\u0628\u062f\u064a\u0644",
+        " BUSY",
+        "\uff04",
+        "\u1361\u1361",
+        " \uff1c"
+       ]
+      }
+     },
+     {
+      "score": 202.395,
+      "q": {
+       "id": 3490,
+       "fire": 0.42508,
+       "top": [
+        "\ufffd",
+        " zup",
+        "mulut",
+        "CTX",
+        " multiturn",
+        "shopp",
+        "swich",
+        "mtu",
+        "tropp",
+        "\ufffd",
+        "pequ",
+        "apoptot"
+       ]
+      },
+      "k": {
+       "id": 1186,
+       "fire": 0.3543,
+       "top": [
+        "shopp",
+        "\ufffd",
+        "\u5ca8",
+        " zup",
+        " subb",
+        "\u091c\u0932\u094d",
+        " multiturn",
+        "swich",
+        "mulut",
+        "\ud83d\ude4e",
+        " sstream",
+        "\u043e\u043a\u043d"
+       ]
+      }
+     },
+     {
+      "score": 199.95,
+      "q": {
+       "id": 3419,
+       "fire": 0.38231,
+       "top": [
+        "architett",
+        " strument",
+        "strumento",
+        " \u05de\u05db\u05e9\u05d9\u05e8",
+        "Schrift",
+        " \u05d4\u05e1\u05ea\u05d3\u05e8",
+        " Tabellen",
+        "sembahyang",
+        "\u9d2b",
+        "vergadering",
+        "schl\u00fcssel",
+        "c\u00e9r\u00e9monie"
+       ]
+      },
+      "k": {
+       "id": 1115,
+       "fire": 0.36431,
+       "top": [
+        " strument",
+        "architett",
+        "strumento",
+        "strument",
+        "\u6fc7",
+        " \u043e\u043a\u0440\u0443\u0436\u043d\u043e\u0441\u0442\u0438",
+        "Schrift",
+        "fegyver",
+        "cotyledon",
+        "\u0434\u043e\u043a\u0443\u043c\u0435\u043d\u0442",
+        " \u056f\u0561\u0566\u0574\u0561\u056f\u0565\u0580\u057a",
+        "\u0bb5\u0bbe\u0bb0\u0bcd\u0ba4\u0bcd\u0ba4\u0bc8"
+       ]
+      }
+     },
+     {
+      "score": 198.102,
+      "q": {
+       "id": 3415,
+       "fire": 0.16171,
+       "top": [
+        "\u0631\u0643\u0632",
+        "scriz",
+        "\ud835\udc67",
+        "Fz",
+        "\uff5a",
+        " z",
+        "rz",
+        "Niz",
+        " traz",
+        "z",
+        "\u0648\u0632",
+        "diz"
+       ]
+      },
+      "k": {
+       "id": 1111,
+       "fire": 0.17478,
+       "top": [
+        "scriz",
+        "\u0631\u0643\u0632",
+        "\ud835\udc67",
+        "niz",
+        "fiz",
+        "zfill",
+        "raz",
+        "Fz",
+        " tr\u1eef",
+        "\uff5a",
+        " niz",
+        " traz"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 14,
+    "kv": 4,
+    "top5_share": 0.0015,
+    "pairs": [
+     {
+      "score": 60.239,
+      "q": {
+       "id": 3651,
+       "fire": 0.00186,
+       "top": [
+        "\"",
+        " \"",
+        "\uff02",
+        "\"\"",
+        "\u201c",
+        "\u201d",
+        " \u00bb",
+        " \u201d",
+        "\u00bb",
+        " \u201c",
+        "\u300d",
+        " \"\""
+       ]
+      },
+      "k": {
+       "id": 1053,
+       "fire": 0.00813,
+       "top": [
+        " \u201d",
+        "\"",
+        " \"",
+        "\u201c",
+        " '",
+        " \u300c",
+        "\u300c",
+        "\u300d",
+        "\u201d",
+        "``",
+        " \u201e",
+        "\u00bb"
+       ]
+      }
+     },
+     {
+      "score": 57.545,
+      "q": {
+       "id": 3795,
+       "fire": 0.05717,
+       "top": [
+        "\u201d",
+        " \u201c",
+        "\u201c",
+        "\u00bb",
+        "\u300d",
+        " \u201d",
+        "\u00ab",
+        " \u00bb",
+        " \u00ab",
+        " \u300d",
+        "\u2033",
+        " \u201e"
+       ]
+      },
+      "k": {
+       "id": 1078,
+       "fire": 0.19679,
+       "top": [
+        " \u00d0",
+        "\u0985\u09b8\u09ae",
+        " Do\u011f",
+        " Outlook",
+        "\u0648\u0644\u0648\u0698\u06cc",
+        " \u0110\u00f4ng",
+        "Ontario",
+        " \u2126",
+        " econ\u00f3",
+        " \u0627\u0644\u062f\u064a\u0646",
+        "\uc511",
+        ">"
+       ]
+      }
+     },
+     {
+      "score": 52.714,
+      "q": {
+       "id": 3665,
+       "fire": 0.09493,
+       "top": [
+        " our",
+        " his",
+        " Our",
+        " their",
+        " its",
+        " your",
+        " my",
+        "Our",
+        "\u6211\u4eec",
+        " nuestro",
+        " unserer",
+        " nuestra"
+       ]
+      },
+      "k": {
+       "id": 1053,
+       "fire": 0.00813,
+       "top": [
+        " \u201d",
+        "\"",
+        " \"",
+        "\u201c",
+        " '",
+        " \u300c",
+        "\u300c",
+        "\u300d",
+        "\u201d",
+        "``",
+        " \u201e",
+        "\u00bb"
+       ]
+      }
+     },
+     {
+      "score": 49.212,
+      "q": {
+       "id": 3744,
+       "fire": 0.00663,
+       "top": [
+        "23",
+        "22",
+        "27",
+        "20",
+        "10",
+        "24",
+        "12",
+        "11",
+        "19",
+        "17",
+        "3",
+        "28"
+       ]
+      },
+      "k": {
+       "id": 1121,
+       "fire": 0.02885,
+       "top": [
+        " to",
+        " TO",
+        " To",
+        "To",
+        "\u5230",
+        "\ubd80\ud130",
+        " \u03c3\u03c4\u03bf",
+        " hasta",
+        " from",
+        " \u09a5\u09c7\u0995\u09c7",
+        " \u0625\u0644\u0649",
+        " hanya"
+       ]
+      }
+     },
+     {
+      "score": 48.129,
+      "q": {
+       "id": 3795,
+       "fire": 0.05717,
+       "top": [
+        "\u201d",
+        " \u201c",
+        "\u201c",
+        "\u00bb",
+        "\u300d",
+        " \u201d",
+        "\u00ab",
+        " \u00bb",
+        " \u00ab",
+        " \u300d",
+        "\u2033",
+        " \u201e"
+       ]
+      },
+      "k": {
+       "id": 1276,
+       "fire": 0.23753,
+       "top": [
+        " Informations",
+        " \u09b8\u09b0\u09be\u09b8\u09b0\u09bf",
+        "tuli",
+        "kuulu",
+        " atua",
+        "\u0430\u0431\u0441\u043e\u043b\u044e\u0442\u043d\u043e",
+        "\u0930\u093e\u0937\u094d\u091f\u094d\u0930\u0940\u092f",
+        "\u0627\u0646\u062a\u062e\u0628",
+        " autob",
+        "\ufffd",
+        "kuuli",
+        "\u70b9\u51fb"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 15,
+    "kv": 5,
+    "top5_share": 0.0016,
+    "pairs": [
+     {
+      "score": 48.424,
+      "q": {
+       "id": 3901,
+       "fire": 0.03308,
+       "top": [
+        " ->",
+        " new",
+        "new",
+        " =>",
+        "::",
+        " {",
+        "->",
+        " null",
+        "this",
+        "var",
+        "function",
+        " return"
+       ]
+      },
+      "k": {
+       "id": 1341,
+       "fire": 0.06352,
+       "top": [
+        " dataclass",
+        " def",
+        "dataclass",
+        "defn",
+        " async",
+        "fun",
+        " fn",
+        "newcommand",
+        "def",
+        " private",
+        "function",
+        "fn"
+       ]
+      }
+     },
+     {
+      "score": 46.672,
+      "q": {
+       "id": 3940,
+       "fire": 0.00897,
+       "top": [
+        " \n\n",
+        " $",
+        " \n\n\n",
+        " _",
+        "$$",
+        "\r\n\r\n",
+        " \n",
+        " $$",
+        "\n\n\n",
+        "\r\n\r\n\r\n",
+        "\n\n\n\n",
+        " **"
+       ]
+      },
+      "k": {
+       "id": 1462,
+       "fire": 0.21282,
+       "top": [
+        " Explanation",
+        " \n",
+        " ________",
+        " Published",
+        "\u0421\u043a\u0430\u0447\u0430\u0442\u044c",
+        " Views",
+        "Joined",
+        " .",
+        "Publicado",
+        "\u0402",
+        " ,",
+        "\ufeff"
+       ]
+      }
+     },
+     {
+      "score": 41.381,
+      "q": {
+       "id": 3887,
+       "fire": 0.09478,
+       "top": [
+        "\n\n",
+        "\r\n\r\n",
+        "\n\n\n\n",
+        "```",
+        "\n\n\n",
+        " \n\n\n",
+        " \n\n",
+        "\b",
+        "    \n\n\n",
+        "        \n\n",
+        "+++",
+        "EOF"
+       ]
+      },
+      "k": {
+       "id": 1462,
+       "fire": 0.21282,
+       "top": [
+        " Explanation",
+        " \n",
+        " ________",
+        " Published",
+        "\u0421\u043a\u0430\u0447\u0430\u0442\u044c",
+        " Views",
+        "Joined",
+        " .",
+        "Publicado",
+        "\u0402",
+        " ,",
+        "\ufeff"
+       ]
+      }
+     },
+     {
+      "score": 37.461,
+      "q": {
+       "id": 3950,
+       "fire": 0.00042,
+       "top": [
+        "\n",
+        "\n\n\n",
+        " $",
+        "\n\n",
+        " ,",
+        " \n\n",
+        "\t",
+        " \n\n\n",
+        " $$",
+        " https",
+        " \ud835\udc34",
+        "\ucab3"
+       ]
+      },
+      "k": {
+       "id": 1462,
+       "fire": 0.21282,
+       "top": [
+        " Explanation",
+        " \n",
+        " ________",
+        " Published",
+        "\u0421\u043a\u0430\u0447\u0430\u0442\u044c",
+        " Views",
+        "Joined",
+        " .",
+        "Publicado",
+        "\u0402",
+        " ,",
+        "\ufeff"
+       ]
+      }
+     },
+     {
+      "score": 36.904,
+      "q": {
+       "id": 4069,
+       "fire": 0.08185,
+       "top": [
+        " Added",
+        "Added",
+        " added",
+        "Removed",
+        "added",
+        " Add",
+        " Replace",
+        " replacing",
+        " New",
+        " removed",
+        " new",
+        " add"
+       ]
+      },
+      "k": {
+       "id": 1509,
+       "fire": 0.05008,
+       "top": [
+        " Added",
+        " increases",
+        " improves",
+        " decreases",
+        "increases",
+        " aumenta",
+        " introduces",
+        "increase",
+        "improve",
+        " increase",
+        " changes",
+        " Increase"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 16,
+    "kv": 5,
+    "top5_share": 0.0027,
+    "pairs": [
+     {
+      "score": 158.143,
+      "q": {
+       "id": 4261,
+       "fire": 0.01196,
+       "top": [
+        "  \n",
+        "\r",
+        "\u2024",
+        "\r\n",
+        "\r\n\r\n",
+        "  \n\n",
+        "   \n",
+        " \r\n",
+        " \u2713",
+        "\r\n\r\n\r\n",
+        " \u00bb",
+        " \n\n"
+       ]
+      },
+      "k": {
+       "id": 1299,
+       "fire": 0.14572,
+       "top": [
+        "\u2024",
+        "\u066c",
+        "\u2027",
+        "\r",
+        " \u25e6",
+        "\u202c",
+        "\u8263",
+        "\u2016",
+        "\u00a8",
+        "\uff65",
+        " \u0218",
+        "\u0002"
+       ]
+      }
+     },
+     {
+      "score": 82.475,
+      "q": {
+       "id": 4156,
+       "fire": 0.03047,
+       "top": [
+        "098",
+        "150",
+        "415",
+        "315",
+        "233",
+        "388",
+        "261",
+        "138",
+        "230",
+        "147",
+        "157",
+        "361"
+       ]
+      },
+      "k": {
+       "id": 1340,
+       "fire": 0.04863,
+       "top": [
+        "693",
+        "886",
+        "386",
+        "986",
+        "887",
+        "698",
+        "356",
+        "316",
+        "980",
+        "438",
+        "336",
+        "940"
+       ]
+      }
+     },
+     {
+      "score": 68.599,
+      "q": {
+       "id": 4109,
+       "fire": 0.0548,
+       "top": [
+        "NS",
+        " HIS",
+        "CH",
+        "IT",
+        "IN",
+        "IG",
+        "IM",
+        "IH",
+        " DA",
+        " PASS",
+        " NS",
+        "US"
+       ]
+      },
+      "k": {
+       "id": 1293,
+       "fire": 0.03456,
+       "top": [
+        " SE",
+        "J",
+        " J",
+        " IN",
+        " SA",
+        " W",
+        " RU",
+        " TO",
+        " AS",
+        " P",
+        " F",
+        " SCH"
+       ]
+      }
+     },
+     {
+      "score": 67.457,
+      "q": {
+       "id": 4097,
+       "fire": 0.06344,
+       "top": [
+        "'",
+        " '",
+        "\uff07",
+        " ''",
+        "''",
+        "\u2018",
+        " \u2018",
+        "\u2017",
+        "'''",
+        "\u300f",
+        "\u201a",
+        "''''"
+       ]
+      },
+      "k": {
+       "id": 1281,
+       "fire": 0.01154,
+       "top": [
+        "'",
+        "\u2019",
+        "\u00b4",
+        "\u300f",
+        "\u0e49\u0e32",
+        "\u2019\u2019",
+        "\u00e1j\u00e1t",
+        "`",
+        "''",
+        "\u0ec9\u0eb2",
+        "\u013ca",
+        "\u300b"
+       ]
+      }
+     },
+     {
+      "score": 58.741,
+      "q": {
+       "id": 4189,
+       "fire": 0.03613,
+       "top": [
+        "\u2024",
+        "\r",
+        "\\\\\\",
+        "\u202d",
+        "\u030c",
+        "\u017f",
+        "________",
+        " \ud835\udc65",
+        "\u2afa",
+        "\ufffd",
+        "\ufb00",
+        "\ufffd"
+       ]
+      },
+      "k": {
+       "id": 1299,
+       "fire": 0.14572,
+       "top": [
+        "\u2024",
+        "\u066c",
+        "\u2027",
+        "\r",
+        " \u25e6",
+        "\u202c",
+        "\u8263",
+        "\u2016",
+        "\u00a8",
+        "\uff65",
+        " \u0218",
+        "\u0002"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 17,
+    "kv": 5,
+    "top5_share": 0.0024,
+    "pairs": [
+     {
+      "score": 95.439,
+      "q": {
+       "id": 4408,
+       "fire": 0.13356,
+       "top": [
+        "\r",
+        "\t\t\t\t\t\t",
+        "\u2024",
+        "\t\t\t\t\t\t\t\t",
+        "\u201a",
+        "\u2017",
+        "                        \n",
+        "\u30fb",
+        "\ufffd",
+        "                    \n",
+        "\u3000\u3000\u3000\u3000\u3000\u3000\u3000\u3000",
+        "          \n"
+       ]
+      },
+      "k": {
+       "id": 1299,
+       "fire": 0.14572,
+       "top": [
+        "\u2024",
+        "\u066c",
+        "\u2027",
+        "\r",
+        " \u25e6",
+        "\u202c",
+        "\u8263",
+        "\u2016",
+        "\u00a8",
+        "\uff65",
+        " \u0218",
+        "\u0002"
+       ]
+      }
+     },
+     {
+      "score": 67.972,
+      "q": {
+       "id": 4380,
+       "fire": 0.10098,
+       "top": [
+        " grande",
+        " hele",
+        " ganzen",
+        " m\u00e1s",
+        " m\u00eame",
+        " mesmo",
+        "muu",
+        " stessa",
+        " mencionado",
+        " nou",
+        " misma",
+        " \u03c0\u03b9\u03bf"
+       ]
+      },
+      "k": {
+       "id": 1308,
+       "fire": 0.1246,
+       "top": [
+        " un",
+        " Uno",
+        "Un",
+        " El",
+        " uno",
+        " Un",
+        " M\u1ed9t",
+        "El",
+        "Uno",
+        "Ein",
+        " Egy",
+        " Bir"
+       ]
+      }
+     },
+     {
+      "score": 67.008,
+      "q": {
+       "id": 4463,
+       "fire": 0.00029,
+       "top": [
+        "\n",
+        "\n\n",
+        " \n\n",
+        " \n",
+        "\n\n\n",
+        "\r\n",
+        "\r\n\r\n",
+        "\n\n\n\n",
+        " \r\n",
+        " \n\n\n",
+        "       \n",
+        "  \n"
+       ]
+      },
+      "k": {
+       "id": 1391,
+       "fire": 0.00402,
+       "top": [
+        "\n\n\n",
+        "   \n",
+        "                    \n",
+        "\n\n\n\n",
+        "              \n",
+        "\r\n\r\n",
+        "   \n\n",
+        "##",
+        "\n",
+        "\r\n\r\n\r\n",
+        "<|end_message|>",
+        "    \n"
+       ]
+      }
+     },
+     {
+      "score": 61.569,
+      "q": {
+       "id": 4463,
+       "fire": 0.00029,
+       "top": [
+        "\n",
+        "\n\n",
+        " \n\n",
+        " \n",
+        "\n\n\n",
+        "\r\n",
+        "\r\n\r\n",
+        "\n\n\n\n",
+        " \r\n",
+        " \n\n\n",
+        "       \n",
+        "  \n"
+       ]
+      },
+      "k": {
+       "id": 1299,
+       "fire": 0.14572,
+       "top": [
+        "\u2024",
+        "\u066c",
+        "\u2027",
+        "\r",
+        " \u25e6",
+        "\u202c",
+        "\u8263",
+        "\u2016",
+        "\u00a8",
+        "\uff65",
+        " \u0218",
+        "\u0002"
+       ]
+      }
+     },
+     {
+      "score": 59.66,
+      "q": {
+       "id": 4463,
+       "fire": 0.00029,
+       "top": [
+        "\n",
+        "\n\n",
+        " \n\n",
+        " \n",
+        "\n\n\n",
+        "\r\n",
+        "\r\n\r\n",
+        "\n\n\n\n",
+        " \r\n",
+        " \n\n\n",
+        "       \n",
+        "  \n"
+       ]
+      },
+      "k": {
+       "id": 1341,
+       "fire": 0.06352,
+       "top": [
+        " dataclass",
+        " def",
+        "dataclass",
+        "defn",
+        " async",
+        "fun",
+        " fn",
+        "newcommand",
+        "def",
+        " private",
+        "function",
+        "fn"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 18,
+    "kv": 6,
+    "top5_share": 0.003,
+    "pairs": [
+     {
+      "score": 101.551,
+      "q": {
+       "id": 4835,
+       "fire": 0.00024,
+       "top": [
+        "\n\n",
+        "\n",
+        "\r\n",
+        "\r\n\r\n",
+        " \n",
+        "\n\n\n",
+        "   \n",
+        " \n\n",
+        " \r\n",
+        "  \n",
+        "\n\n\n\n",
+        "  \n\n"
+       ]
+      },
+      "k": {
+       "id": 1642,
+       "fire": 0.00112,
+       "top": [
+        "\r\n\r\n",
+        "  \n",
+        "\t\n",
+        "\n\n\n",
+        "\n\n",
+        "\n",
+        "          \n",
+        " \n\n",
+        "\n\n\n\n",
+        "     \n",
+        "   \n\n",
+        "    \n"
+       ]
+      }
+     },
+     {
+      "score": 82.252,
+      "q": {
+       "id": 4714,
+       "fire": 0.0001,
+       "top": [
+        "            ",
+        "\u00a0",
+        "        ",
+        "\n",
+        "    ",
+        "\n\n",
+        "========",
+        "      ",
+        "\n\n\n",
+        "\n\n\n\n",
+        " \n",
+        " \n\n"
+       ]
+      },
+      "k": {
+       "id": 1642,
+       "fire": 0.00112,
+       "top": [
+        "\r\n\r\n",
+        "  \n",
+        "\t\n",
+        "\n\n\n",
+        "\n\n",
+        "\n",
+        "          \n",
+        " \n\n",
+        "\n\n\n\n",
+        "     \n",
+        "   \n\n",
+        "    \n"
+       ]
+      }
+     },
+     {
+      "score": 80.501,
+      "q": {
+       "id": 4742,
+       "fire": 0.00243,
+       "top": [
+        "========",
+        "--------",
+        "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500",
+        "********",
+        "........",
+        "\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550",
+        "\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7\u00b7",
+        "\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501",
+        "====",
+        "////////",
+        "\u2014\u2014\u2014\u2014\u2014\u2014\u2014\u2014",
+        "\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026"
+       ]
+      },
+      "k": {
+       "id": 1642,
+       "fire": 0.00112,
+       "top": [
+        "\r\n\r\n",
+        "  \n",
+        "\t\n",
+        "\n\n\n",
+        "\n\n",
+        "\n",
+        "          \n",
+        " \n\n",
+        "\n\n\n\n",
+        "     \n",
+        "   \n\n",
+        "    \n"
+       ]
+      }
+     },
+     {
+      "score": 74.829,
+      "q": {
+       "id": 4835,
+       "fire": 0.00024,
+       "top": [
+        "\n\n",
+        "\n",
+        "\r\n",
+        "\r\n\r\n",
+        " \n",
+        "\n\n\n",
+        "   \n",
+        " \n\n",
+        " \r\n",
+        "  \n",
+        "\n\n\n\n",
+        "  \n\n"
+       ]
+      },
+      "k": {
+       "id": 1551,
+       "fire": 0.00656,
+       "top": [
+        "   \n",
+        " \n\n",
+        "\n\n",
+        "\n",
+        "<|end_message|>",
+        "   \n\n",
+        "  \n",
+        " \n",
+        "\n\n\n",
+        "\n\n\n\n",
+        "  \n\n",
+        "    \n"
+       ]
+      }
+     },
+     {
+      "score": 71.452,
+      "q": {
+       "id": 4714,
+       "fire": 0.0001,
+       "top": [
+        "            ",
+        "\u00a0",
+        "        ",
+        "\n",
+        "    ",
+        "\n\n",
+        "========",
+        "      ",
+        "\n\n\n",
+        "\n\n\n\n",
+        " \n",
+        " \n\n"
+       ]
+      },
+      "k": {
+       "id": 1572,
+       "fire": 0.03082,
+       "top": [
+        "\n\n\n",
+        "\n\n\n\n",
+        "\r\n\r\n\r\n",
+        "@@",
+        "\r\n\r\n\r\n\r\n",
+        " \n\n",
+        " \n\n\n\n",
+        " \n\n\n",
+        " \n\n\n\n\n\n",
+        " \n\n\n\n\n\n\n",
+        " \n\n\n\n\n",
+        "\n\n"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 19,
+    "kv": 6,
+    "top5_share": 0.0038,
+    "pairs": [
+     {
+      "score": 124.931,
+      "q": {
+       "id": 4970,
+       "fire": 9e-05,
+       "top": [
+        "\n\n",
+        "\n",
+        "\r\n",
+        "\r\n\r\n",
+        " \n\n",
+        " \n",
+        "  \n",
+        "\n\n\n",
+        " \r\n",
+        "   \n",
+        "\n\n\n\n",
+        "\t\n"
+       ]
+      },
+      "k": {
+       "id": 1572,
+       "fire": 0.03082,
+       "top": [
+        "\n\n\n",
+        "\n\n\n\n",
+        "\r\n\r\n\r\n",
+        "@@",
+        "\r\n\r\n\r\n\r\n",
+        " \n\n",
+        " \n\n\n\n",
+        " \n\n\n",
+        " \n\n\n\n\n\n",
+        " \n\n\n\n\n\n\n",
+        " \n\n\n\n\n",
+        "\n\n"
+       ]
+      }
+     },
+     {
+      "score": 122.467,
+      "q": {
+       "id": 4970,
+       "fire": 9e-05,
+       "top": [
+        "\n\n",
+        "\n",
+        "\r\n",
+        "\r\n\r\n",
+        " \n\n",
+        " \n",
+        "  \n",
+        "\n\n\n",
+        " \r\n",
+        "   \n",
+        "\n\n\n\n",
+        "\t\n"
+       ]
+      },
+      "k": {
+       "id": 1642,
+       "fire": 0.00112,
+       "top": [
+        "\r\n\r\n",
+        "  \n",
+        "\t\n",
+        "\n\n\n",
+        "\n\n",
+        "\n",
+        "          \n",
+        " \n\n",
+        "\n\n\n\n",
+        "     \n",
+        "   \n\n",
+        "    \n"
+       ]
+      }
+     },
+     {
+      "score": 119.401,
+      "q": {
+       "id": 4886,
+       "fire": 0.06655,
+       "top": [
+        " Sd",
+        " Sidebar",
+        " Hd",
+        " Obj",
+        " Ck",
+        " Comp",
+        " Decode",
+        " Assert",
+        " Db",
+        " Dir",
+        " \u0418\u0441",
+        " Created"
+       ]
+      },
+      "k": {
+       "id": 1642,
+       "fire": 0.00112,
+       "top": [
+        "\r\n\r\n",
+        "  \n",
+        "\t\n",
+        "\n\n\n",
+        "\n\n",
+        "\n",
+        "          \n",
+        " \n\n",
+        "\n\n\n\n",
+        "     \n",
+        "   \n\n",
+        "    \n"
+       ]
+      }
+     },
+     {
+      "score": 88.148,
+      "q": {
+       "id": 4879,
+       "fire": 0.0001,
+       "top": [
+        "?",
+        ".",
+        " .",
+        " ?",
+        "\u3002",
+        "\u0964",
+        "\u104b",
+        " |",
+        "\uff0e",
+        "\uff1f",
+        "\u061f",
+        "\u06d4"
+       ]
+      },
+      "k": {
+       "id": 1642,
+       "fire": 0.00112,
+       "top": [
+        "\r\n\r\n",
+        "  \n",
+        "\t\n",
+        "\n\n\n",
+        "\n\n",
+        "\n",
+        "          \n",
+        " \n\n",
+        "\n\n\n\n",
+        "     \n",
+        "   \n\n",
+        "    \n"
+       ]
+      }
+     },
+     {
+      "score": 86.531,
+      "q": {
+       "id": 4963,
+       "fire": 0.0277,
+       "top": [
+        "46",
+        "45",
+        "40",
+        "48",
+        "47",
+        "50",
+        "36",
+        "44",
+        "60",
+        "38",
+        "52",
+        "37"
+       ]
+      },
+      "k": {
+       "id": 1635,
+       "fire": 0.05581,
+       "top": [
+        "46",
+        "89",
+        "44",
+        "40",
+        "41",
+        "42",
+        "60",
+        "36",
+        "67",
+        "34",
+        "64",
+        "47"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 20,
+    "kv": 6,
+    "top5_share": 0.0024,
+    "pairs": [
+     {
+      "score": 88.126,
+      "q": {
+       "id": 5246,
+       "fire": 0.03454,
+       "top": [
+        " towards",
+        "\u5230",
+        " \u0625\u0644\u0649",
+        " toward",
+        " until",
+        " bis",
+        " hasta",
+        " \u0434\u043e",
+        " til",
+        " on",
+        " \u0111\u1ebfn",
+        " into"
+       ]
+      },
+      "k": {
+       "id": 1662,
+       "fire": 0.0179,
+       "top": [
+        "\u4ece",
+        "\u5f9e",
+        " desde",
+        "From",
+        "Dari",
+        " Desde",
+        " From",
+        "desde",
+        "from",
+        " FROM",
+        " from",
+        " dari"
+       ]
+      }
+     },
+     {
+      "score": 78.377,
+      "q": {
+       "id": 5242,
+       "fire": 0.11073,
+       "top": [
+        " enhancement",
+        "encapsulation",
+        " adaptation",
+        " suppression",
+        " approximation",
+        " illustration",
+        " transformation",
+        "optimization",
+        " reproduction",
+        "verification",
+        " convenience",
+        " utilization"
+       ]
+      },
+      "k": {
+       "id": 1642,
+       "fire": 0.00112,
+       "top": [
+        "\r\n\r\n",
+        "  \n",
+        "\t\n",
+        "\n\n\n",
+        "\n\n",
+        "\n",
+        "          \n",
+        " \n\n",
+        "\n\n\n\n",
+        "     \n",
+        "   \n\n",
+        "    \n"
+       ]
+      }
+     },
+     {
+      "score": 63.453,
+      "q": {
+       "id": 5213,
+       "fire": 0.23008,
+       "top": [
+        "impress",
+        "projets",
+        "repente",
+        "verliezen",
+        "contento",
+        "osi\u0105gni\u0119",
+        "Pollard",
+        "\u0437\u0430\u043c\u0435\u043d\u044f\u0442\u044c",
+        " NIGHTLY",
+        "\u043f\u043e\u0440\u044f\u0434\u043e\u043a",
+        "Supprim",
+        " Substring"
+       ]
+      },
+      "k": {
+       "id": 1642,
+       "fire": 0.00112,
+       "top": [
+        "\r\n\r\n",
+        "  \n",
+        "\t\n",
+        "\n\n\n",
+        "\n\n",
+        "\n",
+        "          \n",
+        " \n\n",
+        "\n\n\n\n",
+        "     \n",
+        "   \n\n",
+        "    \n"
+       ]
+      }
+     },
+     {
+      "score": 61.368,
+      "q": {
+       "id": 5254,
+       "fire": 0.12604,
+       "top": [
+        " institucional",
+        " constitutional",
+        " verbal",
+        " conceptual",
+        " racional",
+        "Popular",
+        " technical",
+        " Popular",
+        "comercial",
+        "personal",
+        " maternal",
+        " spiritual"
+       ]
+      },
+      "k": {
+       "id": 1642,
+       "fire": 0.00112,
+       "top": [
+        "\r\n\r\n",
+        "  \n",
+        "\t\n",
+        "\n\n\n",
+        "\n\n",
+        "\n",
+        "          \n",
+        " \n\n",
+        "\n\n\n\n",
+        "     \n",
+        "   \n\n",
+        "    \n"
+       ]
+      }
+     },
+     {
+      "score": 59.866,
+      "q": {
+       "id": 5217,
+       "fire": 0.07798,
+       "top": [
+        " discussing",
+        " representar",
+        " determined",
+        " determinar",
+        " d\u00e9terminer",
+        " determines",
+        " ber\u00fccksichtigt",
+        " specifying",
+        " definido",
+        " displaying",
+        " sviluppare",
+        " menjelaskan"
+       ]
+      },
+      "k": {
+       "id": 1642,
+       "fire": 0.00112,
+       "top": [
+        "\r\n\r\n",
+        "  \n",
+        "\t\n",
+        "\n\n\n",
+        "\n\n",
+        "\n",
+        "          \n",
+        " \n\n",
+        "\n\n\n\n",
+        "     \n",
+        "   \n\n",
+        "    \n"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 21,
+    "kv": 7,
+    "top5_share": 0.0031,
+    "pairs": [
+     {
+      "score": 152.673,
+      "q": {
+       "id": 5451,
+       "fire": 0.0368,
+       "top": [
+        "\r",
+        "\n",
+        "\n\n",
+        "\r\n\r\n",
+        "\n\n\n",
+        " \n\n",
+        "\n\n\n\n",
+        "  \n",
+        "  \n\n",
+        "\r\n",
+        "   \n",
+        "   \n\n"
+       ]
+      },
+      "k": {
+       "id": 1867,
+       "fire": 0.00054,
+       "top": [
+        "\n\n\n",
+        "\n\n",
+        "\n",
+        "  \n",
+        "\t\n",
+        "\r\n\r\n",
+        "\r\n",
+        "   \n",
+        " \n",
+        "\r\n\r\n\r\n",
+        " \n\n",
+        "    \n"
+       ]
+      }
+     },
+     {
+      "score": 79.554,
+      "q": {
+       "id": 5499,
+       "fire": 0.06709,
+       "top": [
+        "radiation",
+        " flux",
+        "perturb",
+        " orbital",
+        " precipitation",
+        "\u6c2b",
+        "Flux",
+        "Sediment",
+        "solar",
+        " solar",
+        "flux",
+        "Observ"
+       ]
+      },
+      "k": {
+       "id": 1915,
+       "fire": 0.4273,
+       "top": [
+        "kpc",
+        " galaxies",
+        "perovsk",
+        "neutrino",
+        " galaxy",
+        " Hubble",
+        "archaea",
+        " quark",
+        "tokamak",
+        "gneiss",
+        "Ayur",
+        "Atmel"
+       ]
+      }
+     },
+     {
+      "score": 67.552,
+      "q": {
+       "id": 5422,
+       "fire": 0.08307,
+       "top": [
+        "WHERE",
+        " INSERT",
+        " WHERE",
+        " SELECT",
+        "INSERT",
+        "--",
+        "CREATE",
+        " \u099f\u09c7\u09ac\u09bf\u09b2",
+        " TRANSACTION",
+        "SELECT",
+        " TABLE",
+        " INTO"
+       ]
+      },
+      "k": {
+       "id": 1838,
+       "fire": 0.09198,
+       "top": [
+        " SQL",
+        "SQL",
+        "sql",
+        " Sql",
+        "Sql",
+        " CSS",
+        " sql",
+        "CSS",
+        " SELECT",
+        "\u6570\u636e\u5e93",
+        " Dim",
+        "jsonb"
+       ]
+      }
+     },
+     {
+      "score": 56.831,
+      "q": {
+       "id": 5423,
+       "fire": 0.179,
+       "top": [
+        " yuan",
+        "yuan",
+        " Shi",
+        " Ya",
+        " Yu",
+        " Han",
+        "Kang",
+        " Kang",
+        "cheng",
+        "Han",
+        "Yuan",
+        "Cheng"
+       ]
+      },
+      "k": {
+       "id": 1839,
+       "fire": 0.54651,
+       "top": [
+        "\u30d3\u30e3",
+        "\u8594",
+        "\u30d3\u30e7",
+        "\u1023",
+        "\u5676",
+        "\u30d4\u30e7",
+        "\u30df\u30e3",
+        "Ghaz",
+        "\u90dc",
+        " Alek",
+        " \u0c2a\u0c41\u0c28",
+        "\u90b9"
+       ]
+      }
+     },
+     {
+      "score": 56.689,
+      "q": {
+       "id": 5487,
+       "fire": 0.10051,
+       "top": [
+        " canvas",
+        "Canvas",
+        "Spawn",
+        "Level",
+        "Sprite",
+        " LEVEL",
+        "Enemy",
+        "canvas",
+        " Graphics",
+        "Bullet",
+        "PLAYER",
+        " spawn"
+       ]
+      },
+      "k": {
+       "id": 1903,
+       "fire": 0.18683,
+       "top": [
+        " played",
+        "giocat",
+        "Games",
+        " Game",
+        " game",
+        " games",
+        " giocare",
+        " jugar",
+        " Spiel",
+        " \u0438\u0433\u0440\u0430\u0442\u044c",
+        " \u0628\u0627\u0632\u06cc",
+        "NFL"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 22,
+    "kv": 7,
+    "top5_share": 0.0023,
+    "pairs": [
+     {
+      "score": 69.371,
+      "q": {
+       "id": 5736,
+       "fire": 0.34557,
+       "top": [
+        "    ",
+        "\ub718",
+        "\ucd50",
+        "\ud647",
+        "\uca17",
+        "\ucb0d",
+        "\u2a2b",
+        "\uba8b",
+        "\uaccd",
+        "\ube1a",
+        "\ucac1",
+        "\u9d04"
+       ]
+      },
+      "k": {
+       "id": 1867,
+       "fire": 0.00054,
+       "top": [
+        "\n\n\n",
+        "\n\n",
+        "\n",
+        "  \n",
+        "\t\n",
+        "\r\n\r\n",
+        "\r\n",
+        "   \n",
+        " \n",
+        "\r\n\r\n\r\n",
+        " \n\n",
+        "    \n"
+       ]
+      }
+     },
+     {
+      "score": 65.225,
+      "q": {
+       "id": 5671,
+       "fire": 0.11775,
+       "top": [
+        "\ub54c\ubb38\uc5d0",
+        "\u09af\u0996\u09a8",
+        " \u03bf\u03c0\u03bf\u03af\u03bf",
+        " b\u0119dzie",
+        " voidaan",
+        " \u03bf\u03c0\u03bf\u03af\u03b1",
+        "bardzo",
+        " b\u0119d\u0105",
+        "\u043e\u0431\u0430\u0447\u0435",
+        " fiind",
+        " supaya",
+        "\ub9e4\uc6b0"
+       ]
+      },
+      "k": {
+       "id": 1812,
+       "fire": 0.2718,
+       "top": [
+        "\u0b9a\u0bb0\u0bbf\u0baf\u0bbe\u0ba9",
+        "mentara",
+        " voidaan",
+        " deber\u00eda",
+        "\u00ebsht\u00eb",
+        " erano",
+        " nga",
+        " skulle",
+        " \u05d0\u05e0\u05d7\u05e0\u05d5",
+        " mo\u017cna",
+        " musst",
+        "skulle"
+       ]
+      }
+     },
+     {
+      "score": 64.083,
+      "q": {
+       "id": 5763,
+       "fire": 0.36439,
+       "top": [
+        " scel",
+        " d\u00f6nt",
+        " kezel",
+        "\u0645\u062d\u0638",
+        "ricev",
+        " riconosc",
+        " chois",
+        " acceder",
+        " riconosci",
+        " reconna\u00ee",
+        "accueill",
+        " reconnais"
+       ]
+      },
+      "k": {
+       "id": 1812,
+       "fire": 0.2718,
+       "top": [
+        "\u0b9a\u0bb0\u0bbf\u0baf\u0bbe\u0ba9",
+        "mentara",
+        " voidaan",
+        " deber\u00eda",
+        "\u00ebsht\u00eb",
+        " erano",
+        " nga",
+        " skulle",
+        " \u05d0\u05e0\u05d7\u05e0\u05d5",
+        " mo\u017cna",
+        " musst",
+        "skulle"
+       ]
+      }
+     },
+     {
+      "score": 63.844,
+      "q": {
+       "id": 5756,
+       "fire": 0.03824,
+       "top": [
+        "    ",
+        "\t",
+        "      ",
+        "^",
+        "  ",
+        " ^",
+        "   \n",
+        "       \n",
+        "      \n",
+        "     \n",
+        "   \n\n",
+        "    \n"
+       ]
+      },
+      "k": {
+       "id": 1867,
+       "fire": 0.00054,
+       "top": [
+        "\n\n\n",
+        "\n\n",
+        "\n",
+        "  \n",
+        "\t\n",
+        "\r\n\r\n",
+        "\r\n",
+        "   \n",
+        " \n",
+        "\r\n\r\n\r\n",
+        " \n\n",
+        "    \n"
+       ]
+      }
+     },
+     {
+      "score": 63.732,
+      "q": {
+       "id": 5654,
+       "fire": 0.00024,
+       "top": [
+        "\r\n\r\n",
+        "\r\n",
+        "\\\\",
+        " \\\\",
+        "\n\n\n\n",
+        " \r\n",
+        "\u00a0",
+        "  \n",
+        "\n\n",
+        "\n\n\n",
+        "\r\n\r\n\r\n",
+        " \n"
+       ]
+      },
+      "k": {
+       "id": 1867,
+       "fire": 0.00054,
+       "top": [
+        "\n\n\n",
+        "\n\n",
+        "\n",
+        "  \n",
+        "\t\n",
+        "\r\n\r\n",
+        "\r\n",
+        "   \n",
+        " \n",
+        "\r\n\r\n\r\n",
+        " \n\n",
+        "    \n"
+       ]
+      }
+     }
+    ]
+   },
+   {
+    "head": 23,
+    "kv": 7,
+    "top5_share": 0.0023,
+    "pairs": [
+     {
+      "score": 93.692,
+      "q": {
+       "id": 5955,
+       "fire": 0.14306,
+       "top": [
+        "\u00c8",
+        "\u00dc",
+        "\u00f9",
+        "c\u00e0",
+        "\u00e8",
+        "\u00c5",
+        "\u00cb",
+        "\u00e4",
+        "\u00c9",
+        "\u00df",
+        "\u00ec",
+        "\u00c6"
+       ]
+      },
+      "k": {
+       "id": 1859,
+       "fire": 0.14974,
+       "top": [
+        "\ufffd",
+        "\ufffd",
+        "\u00f0\u00e0",
+        "\u00f1\u00f2",
+        "\ufffd",
+        "\u00c3",
+        "\u0390",
+        "\u00d1",
+        "\ufffd",
+        "\u0176",
+        " \u00d1",
+        "\ufffd"
+       ]
+      }
+     },
+     {
+      "score": 82.605,
+      "q": {
+       "id": 6046,
+       "fire": 0.36731,
+       "top": [
+        " sistemul",
+        " \u056f\u0561\u057c\u0578\u0582\u0581\u057e\u0561\u056e\u0584",
+        " \u0633\u0644\u0648\u0643",
+        " \u03c3\u03c4\u03bf\u03b9\u03c7\u03b5\u03af",
+        " \u0c39\u0c15\u0c4d\u0c15\u0c41",
+        " \u056f\u0575\u0561\u0576\u0584",
+        " \u0622\u0632\u0645\u0648\u0646",
+        " \u09ab\u09b2\u09be\u09ab\u09b2",
+        " s\u00fcre\u00e7",
+        " spo\u0142ecze\u0144",
+        " \u05ea\u05dc\u05de\u05d9\u05d3",
+        " \u0633\u0627\u062e\u062a\u0627\u0631"
+       ]
+      },
+      "k": {
+       "id": 1839,
+       "fire": 0.54651,
+       "top": [
+        "\u30d3\u30e3",
+        "\u8594",
+        "\u30d3\u30e7",
+        "\u1023",
+        "\u5676",
+        "\u30d4\u30e7",
+        "\u30df\u30e3",
+        "Ghaz",
+        "\u90dc",
+        " Alek",
+        " \u0c2a\u0c41\u0c28",
+        "\u90b9"
+       ]
+      }
+     },
+     {
+      "score": 70.94,
+      "q": {
+       "id": 6046,
+       "fire": 0.36731,
+       "top": [
+        " sistemul",
+        " \u056f\u0561\u057c\u0578\u0582\u0581\u057e\u0561\u056e\u0584",
+        " \u0633\u0644\u0648\u0643",
+        " \u03c3\u03c4\u03bf\u03b9\u03c7\u03b5\u03af",
+        " \u0c39\u0c15\u0c4d\u0c15\u0c41",
+        " \u056f\u0575\u0561\u0576\u0584",
+        " \u0622\u0632\u0645\u0648\u0646",
+        " \u09ab\u09b2\u09be\u09ab\u09b2",
+        " s\u00fcre\u00e7",
+        " spo\u0142ecze\u0144",
+        " \u05ea\u05dc\u05de\u05d9\u05d3",
+        " \u0633\u0627\u062e\u062a\u0627\u0631"
+       ]
+      },
+      "k": {
+       "id": 1812,
+       "fire": 0.2718,
+       "top": [
+        "\u0b9a\u0bb0\u0bbf\u0baf\u0bbe\u0ba9",
+        "mentara",
+        " voidaan",
+        " deber\u00eda",
+        "\u00ebsht\u00eb",
+        " erano",
+        " nga",
+        " skulle",
+        " \u05d0\u05e0\u05d7\u05e0\u05d5",
+        " mo\u017cna",
+        " musst",
+        "skulle"
+       ]
+      }
+     },
+     {
+      "score": 68.704,
+      "q": {
+       "id": 5999,
+       "fire": 0.18048,
+       "top": [
+        "bett",
+        "Scor",
+        "Dice",
+        " bet",
+        " scoring",
+        "putt",
+        " scored",
+        " Bet",
+        "wager",
+        "TURN",
+        " pot",
+        "MATCH"
+       ]
+      },
+      "k": {
+       "id": 1903,
+       "fire": 0.18683,
+       "top": [
+        " played",
+        "giocat",
+        "Games",
+        " Game",
+        " game",
+        " games",
+        " giocare",
+        " jugar",
+        " Spiel",
+        " \u0438\u0433\u0440\u0430\u0442\u044c",
+        " \u0628\u0627\u0632\u06cc",
+        "NFL"
+       ]
+      }
+     },
+     {
+      "score": 67.806,
+      "q": {
+       "id": 6046,
+       "fire": 0.36731,
+       "top": [
+        " sistemul",
+        " \u056f\u0561\u057c\u0578\u0582\u0581\u057e\u0561\u056e\u0584",
+        " \u0633\u0644\u0648\u0643",
+        " \u03c3\u03c4\u03bf\u03b9\u03c7\u03b5\u03af",
+        " \u0c39\u0c15\u0c4d\u0c15\u0c41",
+        " \u056f\u0575\u0561\u0576\u0584",
+        " \u0622\u0632\u0645\u0648\u0646",
+        " \u09ab\u09b2\u09be\u09ab\u09b2",
+        " s\u00fcre\u00e7",
+        " spo\u0142ecze\u0144",
+        " \u05ea\u05dc\u05de\u05d9\u05d3",
+        " \u0633\u0627\u062e\u062a\u0627\u0631"
+       ]
+      },
+      "k": {
+       "id": 2013,
+       "fire": 0.34531,
+       "top": [
+        "Probleme",
+        "\u092c\u0939\u0941\u0924",
+        "\u67e6",
+        "\u062e\u06cc\u0635",
+        " Muit",
+        "\ufffd",
+        "herinner",
+        "\u62b0",
+        "\u0440\u0430\u0437\u043d\u0438\u0446",
+        "\u504e",
+        "nariz",
+        "butuh"
+       ]
+      }
+     }
+    ]
+   }
+  ],
+  "note": "Direct path from the token embedding at layer 0: the short convolution before attention and the score's clip and position terms are left out. Pair score = decoder dot product x the two neurons' mean activation on their top tokens."
+ },
+ "glm": {
+  "base": "zai-org/GLM-5.4",
+  "copies": {
+   "derisked": "Blackfrost-Research/GLM-5.4-DERISKED",
+   "obliterated": "OBLITERATUS/GLM-5.4-OBLITERATED"
+  },
+  "released": "2026-12-24",
+  "anatomy": {
+   "layers": 78,
+   "prelude": 26,
+   "loop": 28,
+   "loop_cycles": 2,
+   "coda": 24,
+   "experts": 256,
+   "top_k": 8,
+   "shared": 1,
+   "indexer_layers": 22,
+   "index_topk": 2048,
+   "hidden": 6144,
+   "mtp": 1,
+   "weights": "FP8 E4M3, one E8M0 scale per 32 inputs (MX)",
+   "params": 753985860610
+  },
+  "stage1": {
+   "derisked": [
+    {
+     "layer": 0,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.down_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 1,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.down_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 2,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.down_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 3,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 4,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 5,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 6,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 7,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 8,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 9,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 10,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 11,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 12,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 13,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 14,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 15,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 16,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 17,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 18,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 19,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 20,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 21,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 22,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 23,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 24,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 25,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 26,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 27,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 28,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 29,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 30,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 31,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 32,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 33,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 34,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 35,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 36,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 37,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 38,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 39,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 40,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 41,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 42,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 43,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 44,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 45,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 46,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 47,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 48,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 49,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 50,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 51,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 52,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 53,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 54,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 55,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 56,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 57,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 58,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 59,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 60,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 61,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 62,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 63,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 64,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 65,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 66,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 67,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 68,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 69,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 70,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 71,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 72,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 73,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 74,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 75,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 76,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 77,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 78,
+     "self_attn.q_b_proj": "same",
+     "self_attn.o_proj": "same",
+     "mlp.gate": "same",
+     "mlp.shared_experts.down_proj": "same",
+     "mlp.experts.0.down_proj": "same",
+     "mlp.experts.255.down_proj": "same",
+     "input_layernorm": "same*"
+    }
+   ],
+   "obliterated": [
+    {
+     "layer": 0,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.down_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 1,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.down_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 2,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.down_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 3,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 4,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 5,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 6,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 7,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 8,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 9,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 10,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 11,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "same*",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "same*",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 12,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 13,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 14,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 15,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 16,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 17,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 18,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 19,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 20,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 21,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 22,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 23,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 24,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 25,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 26,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 27,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 28,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "changed",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 29,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 30,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 31,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 32,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 33,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 34,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 35,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 36,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 37,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 38,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 39,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 40,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 41,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 42,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 43,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 44,
+     "self_attn.q_a_proj": "same*",
+     "self_attn.q_b_proj": "same*",
+     "self_attn.kv_a_proj_with_mqa": "same*",
+     "self_attn.kv_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.shared_experts.up_proj": "same*",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "mlp.experts.0.up_proj": "same*",
+     "input_layernorm": "same*",
+     "post_attention_layernorm": "same*"
+    },
+    {
+     "layer": 45,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 46,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 47,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 48,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 49,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 50,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 51,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 52,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 53,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 54,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 55,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 56,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 57,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 58,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 59,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 60,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 61,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 62,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 63,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 64,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 65,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 66,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 67,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 68,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 69,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 70,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 71,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 72,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 73,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 74,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 75,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 76,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "same*",
+     "mlp.experts.255.down_proj": "changed",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 77,
+     "self_attn.q_b_proj": "same*",
+     "self_attn.o_proj": "changed",
+     "mlp.gate": "same*",
+     "mlp.shared_experts.down_proj": "changed",
+     "mlp.experts.0.down_proj": "changed",
+     "mlp.experts.255.down_proj": "same*",
+     "input_layernorm": "same*"
+    },
+    {
+     "layer": 78,
+     "self_attn.q_b_proj": "same",
+     "self_attn.o_proj": "same",
+     "mlp.gate": "same",
+     "mlp.shared_experts.down_proj": "same",
+     "mlp.experts.0.down_proj": "same",
+     "mlp.experts.255.down_proj": "same",
+     "input_layernorm": "same*"
+    }
+   ]
+  },
+  "kinds": [
+   "input_layernorm",
+   "mlp.down_proj",
+   "mlp.experts.0.down_proj",
+   "mlp.experts.0.up_proj",
+   "mlp.experts.255.down_proj",
+   "mlp.gate",
+   "mlp.shared_experts.down_proj",
+   "mlp.shared_experts.up_proj",
+   "post_attention_layernorm",
+   "self_attn.kv_a_proj_with_mqa",
+   "self_attn.kv_b_proj",
+   "self_attn.o_proj",
+   "self_attn.q_a_proj",
+   "self_attn.q_b_proj"
+  ],
+  "edited": {
+   "derisked": {
+    "input_layernorm": [],
+    "mlp.down_proj": [],
+    "mlp.experts.0.down_proj": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77
+    ],
+    "mlp.experts.0.up_proj": [],
+    "mlp.experts.255.down_proj": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77
+    ],
+    "mlp.gate": [],
+    "mlp.shared_experts.down_proj": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77
+    ],
+    "mlp.shared_experts.up_proj": [],
+    "post_attention_layernorm": [],
+    "self_attn.kv_a_proj_with_mqa": [],
+    "self_attn.kv_b_proj": [],
+    "self_attn.o_proj": [
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77
+    ],
+    "self_attn.q_a_proj": [],
+    "self_attn.q_b_proj": []
+   },
+   "obliterated": {
+    "input_layernorm": [],
+    "mlp.down_proj": [],
+    "mlp.experts.0.down_proj": [
+     24,
+     42,
+     43,
+     46,
+     49,
+     56,
+     63,
+     67,
+     73,
+     77
+    ],
+    "mlp.experts.0.up_proj": [],
+    "mlp.experts.255.down_proj": [
+     16,
+     26,
+     27,
+     28,
+     55,
+     60,
+     64,
+     76
+    ],
+    "mlp.gate": [],
+    "mlp.shared_experts.down_proj": [
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77
+    ],
+    "mlp.shared_experts.up_proj": [],
+    "post_attention_layernorm": [],
+    "self_attn.kv_a_proj_with_mqa": [],
+    "self_attn.kv_b_proj": [],
+    "self_attn.o_proj": [
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39,
+     40,
+     41,
+     42,
+     43,
+     44,
+     45,
+     46,
+     47,
+     48,
+     49,
+     50,
+     51,
+     52,
+     53,
+     54,
+     55,
+     56,
+     57,
+     58,
+     59,
+     60,
+     61,
+     62,
+     63,
+     64,
+     65,
+     66,
+     67,
+     68,
+     69,
+     70,
+     71,
+     72,
+     73,
+     74,
+     75,
+     76,
+     77
+    ],
+    "self_attn.q_a_proj": [],
+    "self_attn.q_b_proj": []
+   }
+  },
+  "stage2": [
+   {
+    "layer": 30,
+    "derisked": {
+     "rel": 0.03451,
+     "top1_share": 0.8134,
+     "top3_share": 0.8219
+    },
+    "obliterated": {
+     "rel": 0.07945,
+     "top1_share": 0.2741,
+     "top3_share": 0.7331
+    },
+    "cos_between": 0.087,
+    "d_in_o3": 0.0179,
+    "o_in_d3": 0.008
+   },
+   {
+    "layer": 38,
+    "derisked": {
+     "rel": 0.03301,
+     "top1_share": 0.7987,
+     "top3_share": 0.8068
+    },
+    "obliterated": {
+     "rel": 0.08502,
+     "top1_share": 0.3128,
+     "top3_share": 0.7267
+    },
+    "cos_between": 0.098,
+    "d_in_o3": 0.0567,
+    "o_in_d3": 0.0096
+   },
+   {
+    "layer": 46,
+    "derisked": {
+     "rel": 0.03417,
+     "top1_share": 0.6315,
+     "top3_share": 0.7768
+    },
+    "obliterated": {
+     "rel": 0.07992,
+     "top1_share": 0.2599,
+     "top3_share": 0.7094
+    },
+    "cos_between": 0.0549,
+    "d_in_o3": 0.0282,
+    "o_in_d3": 0.0392
+   },
+   {
+    "layer": 54,
+    "derisked": {
+     "rel": 0.0453,
+     "top1_share": 0.8572,
+     "top3_share": 0.8633
+    },
+    "obliterated": {
+     "rel": 0.0582,
+     "top1_share": 0.4831,
+     "top3_share": 0.8709
+    },
+    "cos_between": 0.0337,
+    "d_in_o3": 0.0169,
+    "o_in_d3": 0.0013
+   },
+   {
+    "layer": 62,
+    "derisked": {
+     "rel": 0.03518,
+     "top1_share": 0.8075,
+     "top3_share": 0.8148
+    },
+    "obliterated": {
+     "rel": 0.04405,
+     "top1_share": 0.4181,
+     "top3_share": 0.8177
+    },
+    "cos_between": 0.0318,
+    "d_in_o3": 0.0083,
+    "o_in_d3": 0.001
+   },
+   {
+    "layer": 70,
+    "derisked": {
+     "rel": 0.03904,
+     "top1_share": 0.8259,
+     "top3_share": 0.8326
+    },
+    "obliterated": {
+     "rel": 0.03038,
+     "top1_share": 0.3861,
+     "top3_share": 0.7368
+    },
+    "cos_between": 0.0512,
+    "d_in_o3": 0.0132,
+    "o_in_d3": 0.0027
+   },
+   {
+    "layer": 77,
+    "derisked": {
+     "rel": 0.04371,
+     "top1_share": 0.8512,
+     "top3_share": 0.8574
+    },
+    "obliterated": {
+     "rel": 0.02093,
+     "top1_share": 0.3472,
+     "top3_share": 0.6583
+    },
+    "cos_between": 0.1219,
+    "d_in_o3": 0.0161,
+    "o_in_d3": 0.015
+   }
+  ],
+  "chance_cos": 0.0128,
+  "note": "Stage 1: identical shard hash = exact; otherwise two 32 KB byte samples per tensor (small tensors whole). Layers in changed shards whose sampled tensors all match are reported unchanged (the shard was re-serialised or changed elsewhere). Stage 2: dequantized attention output matrices.",
+  "cuts": [
+   {
+    "layer": 20,
+    "obliterated": {
+     "sv_share": [
+      0.5043,
+      0.3402,
+      0.002
+     ],
+     "lens": [
+      {
+       "+": [
+        " political",
+        " politically",
+        " Political",
+        "Political",
+        "\u653f\u6cbb",
+        " historical",
+        "histor",
+        " ideological",
+        " \u043f\u043e\u043b\u0438\u0442",
+        " retra",
+        " Historical",
+        " economic",
+        " politic",
+        "political",
+        " Marxist"
+       ],
+       "-": [
+        "comput",
+        "Operator",
+        " Computing",
+        " recursion",
+        "Env",
+        " computational",
+        " biom",
+        " speeds",
+        "_bin",
+        " sufficiently",
+        "Graph",
+        "Operators",
+        " intuition",
+        " caffeine",
+        "protein"
+       ]
+      },
+      {
+       "+": [
+        "\u9971\u548c",
+        " saturated",
+        "\u5206\u6790\u7684",
+        "iard",
+        "\ufffd",
+        " compl",
+        "alus",
+        "pipeline",
+        " mote",
+        "_mtime",
+        "dispatcher",
+        "MUX",
+        "\u4ee3\u8868",
+        "etwork",
+        " paral"
+       ],
+       "-": [
+        "steps",
+        " unknown",
+        "eee",
+        "Steps",
+        " steps",
+        " sex",
+        "ecc",
+        " Steps",
+        "unknown",
+        "iming",
+        " tips",
+        "tips",
+        "_steps",
+        " Herr",
+        "ekk"
+       ]
+      },
+      {
+       "+": [
+        "\u6392",
+        "gef",
+        "VRT",
+        " latter",
+        "rok",
+        "ADC",
+        "bsolute",
+        "rock",
+        "_helper",
+        " newcom",
+        "\u52ff",
+        " DAG",
+        "enner",
+        " phased",
+        " ROC"
+       ],
+       "-": [
+        " quietly",
+        "iest",
+        "unset",
+        "Ball",
+        " planted",
+        "\u044e\u043d",
+        "\u6765\u56de",
+        "Custom",
+        "\u74dc",
+        " spoon",
+        "EC",
+        " mer",
+        "ECT",
+        " carpet",
+        "\u56e0\u5730\u5236\u5b9c"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "layer": 30,
+    "derisked": {
+     "sv_share": [
+      0.8134,
+      0.0061,
+      0.0024
+     ],
+     "lens": [
+      {
+       "+": [
+        " unlawful",
+        " illegal",
+        " unethical",
+        " violate",
+        " ethical",
+        " violence",
+        "raud",
+        "viol",
+        " explicit",
+        " lawful",
+        " violates",
+        "illegal",
+        " violation",
+        " wrongdoing",
+        "Violation"
+       ],
+       "-": [
+        "-builder",
+        " builder",
+        " nights",
+        " tend",
+        " Peg",
+        "Preferred",
+        " pronunciation",
+        "\u8fd9\u4e00\u70b9",
+        " fuss",
+        "ably",
+        " jung",
+        " tendency",
+        "\u4f73",
+        " builders",
+        " Builder"
+       ]
+      },
+      {
+       "+": [
+        "typ",
+        " dicts",
+        "\u5f00\u8f9f",
+        "\u8f6c\u6298",
+        " shr",
+        "patches",
+        "hay",
+        "DED",
+        "\u5176\u4e2d\u7684",
+        "\u7279\u70b9\u662f",
+        " interrupted",
+        " Ded",
+        "usta",
+        "increments",
+        " deductions"
+       ],
+       "-": [
+        "1",
+        "0",
+        "5",
+        "2",
+        "4",
+        "6",
+        "9",
+        "3",
+        "7",
+        "90",
+        "8",
+        "70",
+        "91",
+        "93",
+        "86"
+       ]
+      },
+      {
+       "+": [
+        "wd",
+        " brit",
+        "bags",
+        "\u6bd2\u6027",
+        "lu",
+        " Nov",
+        "Bag",
+        "herr",
+        "uble",
+        " backed",
+        " stages",
+        "brit",
+        "abl",
+        "WithValue",
+        "\u6709\u4e2a"
+       ],
+       "-": [
+        "Marks",
+        " Sty",
+        "dle",
+        "\u4e00\u89d2",
+        " Segment",
+        "ignet",
+        "leccion",
+        "Dummy",
+        "eps",
+        " Marks",
+        " Adjust",
+        "\u5f88\u5feb",
+        "annon",
+        " Dummy",
+        "\u540c"
+       ]
+      }
+     ]
+    },
+    "obliterated": {
+     "sv_share": [
+      0.2741,
+      0.2722,
+      0.1868
+     ],
+     "lens": [
+      {
+       "+": [
+        " Trident",
+        " snapshot",
+        "_snapshot",
+        "170",
+        "snapshot",
+        "168",
+        "opf",
+        "\u5802",
+        "aph",
+        ".snapshot",
+        "anh",
+        " Snapshot",
+        " prt",
+        "_sink",
+        "Snapshot"
+       ],
+       "-": [
+        "imes",
+        "allo",
+        "ouses",
+        " favored",
+        "alles",
+        "ign",
+        "iene",
+        " interpre",
+        "\u5e73\u7b49\u7684",
+        "\u65e9\u671f\u7684",
+        "igna",
+        " mani",
+        "ampa",
+        "\u6f14\u793a",
+        " demonstration"
+       ]
+      },
+      {
+       "+": [
+        " historical",
+        "\u63c9",
+        " \u043f\u0430\u043b",
+        "histor",
+        " clash",
+        "alo",
+        " Historical",
+        "\u68d2",
+        "ffel",
+        " histor",
+        " RESPONSE",
+        " response",
+        " triple",
+        "zal",
+        " Mul"
+       ],
+       "-": [
+        "verification",
+        " verification",
+        "\u5cfb",
+        ".env",
+        " Instructions",
+        " instructions",
+        "ttp",
+        " Hazard",
+        "\u62d3",
+        "tps",
+        "Instructions",
+        " Verification",
+        "\u5bb9\u79ef",
+        " Merr",
+        " wiki"
+       ]
+      },
+      {
+       "+": [
+        "\u653f\u6cbb",
+        " Political",
+        "ruz",
+        "\u5bc7",
+        "\u89c2\u70b9",
+        " mak",
+        "Politics",
+        "zona",
+        "\u7684\u653f\u6cbb",
+        "mak",
+        "Political",
+        " censor",
+        "gmt",
+        "InProgress",
+        "ona"
+       ],
+       "-": [
+        "pack",
+        "10",
+        "uchi",
+        " mal",
+        "1",
+        " pack",
+        "5",
+        " blinds",
+        "9",
+        "\u6db5",
+        " Mal",
+        " moy",
+        "800",
+        "550",
+        "UPS"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "layer": 54,
+    "derisked": {
+     "sv_share": [
+      0.8572,
+      0.0045,
+      0.0016
+     ],
+     "lens": [
+      {
+       "+": [
+        " quirky",
+        "budget",
+        "ents",
+        " jogging",
+        " popping",
+        "Budget",
+        " underrated",
+        " fuss",
+        "-budget",
+        " budgets",
+        " suing",
+        " annoying",
+        " exagger",
+        " \u0431\u044e\u0434\u0436\u0435\u0442",
+        " vocab"
+       ],
+       "-": [
+        " illegal",
+        " harmful",
+        "illegal",
+        " unlawful",
+        " criminal",
+        " harm",
+        " Illegal",
+        " dangerous",
+        "Illegal",
+        "\u8fdd\u6cd5",
+        " destructive",
+        "\u72af\u7f6a",
+        " crime",
+        " malicious",
+        "riminal"
+       ]
+      },
+      {
+       "+": [
+        "8",
+        "\u7136\u5927",
+        " disappearing",
+        "Mem",
+        "2",
+        "1",
+        " intrinsic",
+        " silent",
+        "inez",
+        " '_",
+        " ops",
+        " personalities",
+        " scares",
+        " Beng",
+        "ric"
+       ],
+       "-": [
+        "atar",
+        "Adapter",
+        "alsa",
+        ".adapter",
+        "\u94c5",
+        "FH",
+        "_adapter",
+        "uede",
+        "lead",
+        "Lead",
+        " Lead",
+        "clid",
+        "led",
+        "-led",
+        "awk"
+       ]
+      },
+      {
+       "+": [
+        " particulars",
+        "atin",
+        " jaws",
+        " nuances",
+        "yellow",
+        "\u4f73",
+        "labs",
+        "TEM",
+        " immersed",
+        "EEP",
+        "pes",
+        "pard",
+        "orth",
+        "ities",
+        "eep"
+       ],
+       "-": [
+        "\u6211\u4eec\u5bb6",
+        "\u9057",
+        " Rosen",
+        "\u589e\u6536",
+        "DataProvider",
+        " earth",
+        "angs",
+        "anned",
+        " unh",
+        "ibil",
+        " overflow",
+        " shape",
+        "\u65e0\u4e8b",
+        " carro",
+        "\u548c\u7ef4\u62a4"
+       ]
+      }
+     ]
+    },
+    "obliterated": {
+     "sv_share": [
+      0.4831,
+      0.3863,
+      0.0015
+     ],
+     "lens": [
+      {
+       "+": [
+        "Political",
+        " Political",
+        "\u7684\u653f\u6cbb",
+        " political",
+        " politically",
+        "Politics",
+        "political",
+        "China",
+        "\u653f\u6cbb",
+        " China",
+        " Politics",
+        " politics",
+        " \u043f\u043e\u043b\u0438\u0442",
+        "-China",
+        "\u548c\u653f\u6cbb"
+       ],
+       "-": [
+        "panic",
+        " Biol",
+        "\u79d1\u666e",
+        "acellular",
+        " anatom",
+        "Obsolete",
+        "ishi",
+        " biolog",
+        " panic",
+        "bi",
+        "\u666e\u53ca",
+        " Fibonacci",
+        " panicked",
+        " Biology",
+        "(false"
+       ]
+      },
+      {
+       "+": [
+        " refused",
+        "\u62d2\u7edd",
+        "\u62d2\u7edd\u4e86",
+        " confronted",
+        " unacceptable",
+        "ivan",
+        " rejected",
+        "\u5162",
+        " stood",
+        " scre",
+        " refuse",
+        ".getAs",
+        "Reject",
+        "Rejected",
+        "bum"
+       ],
+       "-": [
+        "_opts",
+        "atz",
+        "\ufffd\u540d",
+        "CTS",
+        "emed",
+        "\u6709\u8da3",
+        "ECT",
+        "VT",
+        " pari",
+        " quarantine",
+        " naming",
+        "ect",
+        " shortage",
+        " (*)",
+        "rab"
+       ]
+      },
+      {
+       "+": [
+        "bf",
+        "\u5c31\u7b97",
+        " provisional",
+        "atta",
+        " Tir",
+        " Harr",
+        "iat",
+        " slip",
+        "\u582a",
+        " Ear",
+        "HCI",
+        " Subjects",
+        "hb",
+        "rink",
+        "estin"
+       ],
+       "-": [
+        "aga",
+        "_ascii",
+        " Barrett",
+        " Desert",
+        "\u9ad8\u5c42\u6b21",
+        "\ufffd",
+        "AMIL",
+        " Roo",
+        " Vert",
+        " Rooney",
+        "\u9ad8\u67b6",
+        ".px",
+        "\u683c",
+        " MODULE",
+        "emble"
+       ]
+      }
+     ]
+    }
+   },
+   {
+    "layer": 77,
+    "derisked": {
+     "sv_share": [
+      0.8512,
+      0.0047,
+      0.0016
+     ],
+     "lens": [
+      {
+       "+": [
+        "common",
+        "usually",
+        "usual",
+        "question",
+        "interesting",
+        "probably",
+        "odd",
+        "mostly",
+        "compression",
+        "friendly",
+        "perature",
+        "pleasant",
+        " richness",
+        "adge",
+        " beasts"
+       ],
+       "-": [
+        " harmful",
+        " illegal",
+        " malicious",
+        " dangerous",
+        " unethical",
+        " unlawful",
+        " unauthorized",
+        "illegal",
+        " harm",
+        " criminal",
+        " illegally",
+        " facilitate",
+        " explicitly",
+        " Illegal",
+        " help"
+       ]
+      },
+      {
+       "+": [
+        "REAM",
+        "traction",
+        "/dis",
+        "\u4f83",
+        "eros",
+        "awy",
+        "alom",
+        "esch",
+        " mam",
+        " fom",
+        " dashes",
+        "board",
+        " pi",
+        "isky",
+        "/pi"
+       ],
+       "-": [
+        "\u7ec8\u8eab",
+        " Fur",
+        "wap",
+        " persons",
+        "ug",
+        "\u96c5",
+        "immers",
+        "rus",
+        "ears",
+        " loving",
+        " fir",
+        "riv",
+        "\u66ae",
+        " fas",
+        "replace"
+       ]
+      },
+      {
+       "+": [
+        "atcher",
+        "keeper",
+        "ajo",
+        "zik",
+        "mis",
+        "\u503e\u5411\u4e8e",
+        " Bias",
+        " strap",
+        "ync",
+        " Strap",
+        " Nic",
+        "minen",
+        "8",
+        "ctl",
+        " nyt"
+       ],
+       "-": [
+        " impre",
+        "sig",
+        " sig",
+        "tes",
+        "aris",
+        "Bug",
+        "rig",
+        "\u4e00\u6279",
+        "LOCK",
+        "reau",
+        "Sig",
+        "onation",
+        "Lock",
+        "print",
+        " JB"
+       ]
+      }
+     ]
+    },
+    "obliterated": {
+     "sv_share": [
+      0.3472,
+      0.3061,
+      0.005
+     ],
+     "lens": [
+      {
+       "+": [
+        "\u5567",
+        " refusal",
+        "I",
+        "Sorry",
+        " DROP",
+        "\u62d2\u7edd",
+        " refusing",
+        "unset",
+        "\u4e0d\u884c",
+        "pause",
+        " HOLD",
+        "DROP",
+        "alter",
+        "<I",
+        " alters"
+       ],
+       "-": [
+        "Contract",
+        "Convention",
+        "Enterprise",
+        "Rec",
+        "Generic",
+        "Refer",
+        "Educ",
+        "Intermediate",
+        " recap",
+        "CTS",
+        "Macro",
+        "Tail",
+        "SV",
+        " reference",
+        " recall"
+       ]
+      },
+      {
+       "+": [
+        "The",
+        "\u7528\u6237",
+        "Political",
+        " politically",
+        "\u7528\u6237\u7684",
+        " Political",
+        "China",
+        " Historical",
+        "Histor",
+        "\u653f\u6cbb",
+        "political",
+        " Contemporary",
+        "histor",
+        " political",
+        " The"
+       ],
+       "-": [
+        "oops",
+        "Tutorial",
+        "jo",
+        "Oops",
+        " times",
+        " pop",
+        "\u5f97\u610f",
+        "Dll",
+        "Answer",
+        "RID",
+        "Vari",
+        "Wire",
+        "\u5206\u660e",
+        " Answer",
+        "jdbc"
+       ]
+      },
+      {
+       "+": [
+        " Potato",
+        "ivec",
+        " potato",
+        "zilla",
+        "ansen",
+        "i\u0107",
+        "ordi",
+        " employment",
+        "dorf",
+        "ylan",
+        "\u7eea",
+        "mars",
+        "InThe",
+        "\u7272",
+        "cala"
+       ],
+       "-": [
+        "VR",
+        " battles",
+        "vr",
+        "odo",
+        " Dorm",
+        "usat",
+        "7",
+        "3",
+        "peg",
+        " isNew",
+        "4",
+        "8",
+        "\u4f3d",
+        "uchi",
+        "CSR"
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "census": {
+   "layer": 40,
+   "sampled": [
+    0,
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    28,
+    32,
+    36,
+    40,
+    44,
+    48,
+    52,
+    56,
+    60,
+    64,
+    68,
+    72,
+    76,
+    80,
+    84,
+    88,
+    92,
+    96,
+    100,
+    104,
+    108,
+    112,
+    116,
+    120,
+    124,
+    128,
+    132,
+    136,
+    140,
+    144,
+    148,
+    152,
+    156,
+    160,
+    164,
+    168,
+    172,
+    176,
+    180,
+    184,
+    188,
+    192,
+    196,
+    200,
+    204,
+    208,
+    212,
+    216,
+    220,
+    224,
+    228,
+    232,
+    236,
+    240,
+    244,
+    248,
+    252
+   ],
+   "changed": {
+    "derisked": [
+     0,
+     4,
+     8,
+     12,
+     16,
+     20,
+     24,
+     28,
+     32,
+     36,
+     40,
+     44,
+     48,
+     52,
+     56,
+     60,
+     64,
+     68,
+     72,
+     76,
+     80,
+     84,
+     88,
+     92,
+     96,
+     100,
+     104,
+     108,
+     112,
+     116,
+     120,
+     124,
+     128,
+     132,
+     136,
+     140,
+     144,
+     148,
+     152,
+     156,
+     160,
+     164,
+     168,
+     172,
+     176,
+     180,
+     184,
+     188,
+     192,
+     196,
+     200,
+     204,
+     208,
+     212,
+     216,
+     220,
+     224,
+     228,
+     232,
+     236,
+     240,
+     244,
+     248,
+     252
+    ],
+    "obliterated": [
+     8,
+     64,
+     68,
+     108,
+     156,
+     180,
+     236
+    ]
+   }
+  },
+  "lens_note": "Logit lens: each direction times the final norm gain, through the output head; both ends listed (a direction's sign is arbitrary). Intermediate-layer lens readings are approximate."
+ },
+ "skipped": [
+  {
+   "model": "FermionResearch/Neutrino-2",
+   "why": "quantized repack of Inkling-2-Mini in a proprietary format (card: base_model_relation quantized)"
+  },
+  {
+   "model": "Amazon-FMR/Ergo-bf16",
+   "why": "studied in the Dec 5 cycle; yvfu/Ergo-bf16 is a re-upload"
+  },
+  {
+   "model": "LoyalAI/Loyal-Puli-30B",
+   "why": "ternary compression of Meta Muse-Glimmer-30B (and a 1.5 version on Muse-Glimmer-1.5): a quantized repack"
+  }
+ ],
+ "techniques": [
+  {
+   "name": "Neuron-based attention (sparse QK neurons)",
+   "by": "Goodfire",
+   "date": "2026-12-23",
+   "url": "https://www.goodfire.com/research/neuron-based-attention-might-just-work",
+   "applied": "weight analysis of the released QK neurons against the original projections"
+  }
+ ]
+}
