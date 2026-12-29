@@ -1,6 +1,6 @@
 {
  "kind": "newest_index",
- "updated": "2026-12-25",
+ "updated": "2026-12-29",
  "cycles": [
   {
    "date": "2026-12-03",
@@ -204,6 +204,34 @@
     "FermionResearch/Neutrino-2 (quantized repack)",
     "Amazon-FMR/Ergo-bf16 (studied Dec 5; re-upload)",
     "LoyalAI/Loyal-Puli-30B (ternary repack)"
+   ]
+  },
+  {
+   "date": "2026-12-29",
+   "bundles": [
+    "newest_dec29"
+   ],
+   "since": "2026-12-25",
+   "studied": [
+    {
+     "model": "inclusionAI/Ling-3.3-flash",
+     "bundle": "newest_dec29",
+     "finding": "at the last layer, expert 453 carries a load-balancing bias of -0.222 (z = -41; next lowest -0.042): the router pulls tokens to it and the balancer pushes back; near-twin router rows (cosine up to 0.905) sit over experts that share only 6-15% of their output directions",
+     "measured": false
+    },
+    {
+     "model": "aspaslabs/pascal-mini-base",
+     "bundle": "newest_dec29",
+     "finding": "per token the two passes share 0.14 of 2 experts (chance 0.12); making pass 2 reuse pass 1's router costs +0.190 bits per byte on Portuguese, 88% of random routing (reimplementation validated: 0.886 vs the report's 0.885)",
+     "measured": true
+    }
+   ],
+   "skipped": [
+    "plasmova/Superintelligence-1 (73M-parameter hobby model with custom code (20 layers, hidden 512))",
+    "Emergent-Knowledge/kestrel-1.6 and VTXAI/vtx-n1 (~98M custom models (linear attention plus n-gram lookup tables); custom code only)",
+    "Blackfrost-AI/CYBER-FROST-3.8 and InfronAI/Qwen4-35B-A3B-Cyber (fine-tunes of existing Qwen4 models, no architecture change)",
+    "llm-jp/sci-llm-jp-4-8b-thinking (Llama-architecture 8B fine-tune, no architecture change)",
+    "many GGUF, MLX, abliterated and uncensored copies (quantized repacks or uncensored copies)"
    ]
   }
  ]
