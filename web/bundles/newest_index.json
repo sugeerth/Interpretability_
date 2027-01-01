@@ -1,6 +1,6 @@
 {
  "kind": "newest_index",
- "updated": "2026-12-29",
+ "updated": "2027-01-01",
  "cycles": [
   {
    "date": "2026-12-03",
@@ -232,6 +232,42 @@
     "Blackfrost-AI/CYBER-FROST-3.8 and InfronAI/Qwen4-35B-A3B-Cyber (fine-tunes of existing Qwen4 models, no architecture change)",
     "llm-jp/sci-llm-jp-4-8b-thinking (Llama-architecture 8B fine-tune, no architecture change)",
     "many GGUF, MLX, abliterated and uncensored copies (quantized repacks or uncensored copies)"
+   ]
+  },
+  {
+   "date": "2027-01-01",
+   "bundles": [
+    "newest_jan01"
+   ],
+   "since": "2026-12-29",
+   "studied": [
+    {
+     "model": "riverai-org/River-1-Base",
+     "bundle": "newest_jan01",
+     "finding": "the output reads streams 0 and 1 (43% + 54%); stream 2, which attention writes to most in 37 of 62 layers, gets 1.9%: an internal scratch lane (write-to-output weight 0.085 vs 0.498)",
+     "measured": false
+    },
+    {
+     "model": "inclusionAI/LLaDA3.0-Air-Preview",
+     "bundle": "newest_jan01",
+     "finding": "same router recipe and depth trends as Ling-3.3-flash but no magnet expert: most extreme balancing bias z = -12.55 vs Ling's -40.86",
+     "measured": false
+    },
+    {
+     "model": "arcee-ai/Neo-Flash-Base",
+     "bundle": "newest_jan01",
+     "finding": "the loop gate stayed at its starting value: each pass keeps 0.48-0.50 of its update (init 0.50), input dependence about +/-0.06",
+     "measured": false
+    }
+   ],
+   "skipped": [
+    "SimeronAI/Marlin-4B, Marlin-9B, TheCodahr/Skeewy-27B and other Qwen3.5 fine-tunes (fine-tunes, no architecture change)",
+    "inclusionAI/Uni-Merge-* and Ling-3.3-flash-mxfp4 (merges and a quantized repack)",
+    "RWKV/RWKV7-G1o-13.3B-20261231 (a new checkpoint of a known architecture)",
+    "Muse-Glimmer-1.5 repacks (Ora 1.9bpw, PCLQ, FP8 uncensored) (quantized or uncensored copies)",
+    "SupraLabs/Supra2.7-Nano (0.5M-parameter toy)",
+    "XingChen-AGI/Xing4.1-Flash (anatomy only)",
+    "arcee-ai/Neo-Lite-Base (anatomy only)"
    ]
   }
  ]

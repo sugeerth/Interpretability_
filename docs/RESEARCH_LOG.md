@@ -3,6 +3,16 @@
 A running survey of interpretability tooling, newest first. Each entry says what was found, what it means
 for Prism, and what (if anything) was done about it. Entries are added by the scheduled research session.
 
+## 2027-01-01, newest models: River-1's streams, LLaDA3.0-Air's routers, Neo-Flash's loop gate
+
+Five new architectures since Dec 29; all are 125B or larger, so everything is read from the weights (HTTP range reads; modeling files read as text, never run).
+
+- **River-1-Base (riverai-org, 2.66T; `scripts/newest/jan01/river.py`).** 62 layers, 1,536 experts (16 per token + 2 shared), and 4 residual streams of width 8,192 with a per-sublayer controller (read mix, write gains, Sinkhorn-balanced 4x4 stream mixing). From the controllers' fixed settings: the output reads streams 0 and 1 (43.3% and 54.5%) and almost ignores 2 and 3 (1.9%, 0.35%); yet attention writes most to stream 2 in 37 of 62 layers and MoE blocks read mostly from it in 33. The mixing keeps 99% of each stream in place at the median sublayer, so a write to stream 2 reaches the output at median weight 0.085 (stream 1: 0.498). Stream 2 is an internal scratch lane. The input-dependent part of the readout controller (typical size 0.364) is small next to the biases that mute streams 2 and 3 (-3.2, -4.9).
+- **LLaDA3.0-Air-Preview (inclusionAI, 125B diffusion MoE; `llada.py`).** Same router recipe as Ling-3.3-flash (512 experts, top-8, balancing bias) and the same depth trends (bias spread x12, most similar router rows 0.665 to 0.903), but no magnet expert: most extreme bias z = -12.55 (layer 4), last layer -6.58; Ling: -40.86 and 2 layers beyond -20. Its 35 linear-attention layers add a right-hand short convolution (looks ahead, as diffusion needs).
+- **Neo-Flash-Base (Arcee, 426B looped; `neo.py`).** Layers 12-35 run three times (96 layer applications). The per-token loop gate (new = input + beta (output - input)) starts at beta = 0.5 and stayed there: beta at its bias 0.479, 0.493, 0.499 (first, middle, last pass), input dependence about +/-0.06.
+- **Anatomy only:** Xing4.1-Flash (XingChen-AGI, 286B; MLA with a sparse indexer, own indexer in 12 of 45 layers, the rest reuse one) and Neo-Lite-Base (Arcee, 206B, non-looped).
+- **Techniques:** this cycle reused Prism's own newest readouts (the Dec 21 stream-flow map, extended to Sinkhorn-mixed streams; the Dec 29 balancing-bias census). Recent papers found by search (SAE monosemanticity via embedding similarity, many-to-many feature routing) need activations from models small enough to run, and none of this cycle's models is.
+
 ## 2026-12-29, newest models: Ling-3.3-flash's routers, Pascal's second pass
 
 New since Dec 25 with a new architecture: inclusionAI's Ling-3.3-flash (564B, Dec 24) and Aspas Labs' Pascal Mini Base (1.1B, Dec 27). The rest were fine-tunes, quantized or uncensored copies, or small hobby models with custom code (listed in the bundle).
