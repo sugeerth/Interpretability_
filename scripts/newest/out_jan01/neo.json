@@ -1,0 +1,118 @@
+{
+ "neo": {
+  "model": "arcee-ai/Neo-Flash-Base",
+  "anatomy": {
+   "layers": 48,
+   "hidden": 2304,
+   "loop_start": 12,
+   "loop_end": 36,
+   "loop_passes": 3,
+   "experts": 576,
+   "top_k": 4,
+   "shared": 1,
+   "dense_layers": 2,
+   "global_every": 8,
+   "sliding_window": 512,
+   "params": 426064281027,
+   "effective_layers": 96
+  },
+  "roles": [
+   {
+    "role": "first pass",
+    "bias": -0.0844448059797287,
+    "beta_at_bias": 0.47890132665634155,
+    "w_norm": 0.17875641584396362,
+    "beta_minus_1sd": 0.43457695841789246,
+    "beta_plus_1sd": 0.5235604643821716,
+    "beta_on_embeddings_p05_p50_p95": [
+     0.39205058217048644,
+     0.4629073590040207,
+     0.5330976366996765
+    ]
+   },
+   {
+    "role": "middle pass",
+    "bias": -0.027546541765332222,
+    "beta_at_bias": 0.49311378598213196,
+    "w_norm": 0.2581518590450287,
+    "beta_minus_1sd": 0.4290573000907898,
+    "beta_plus_1sd": 0.5573972463607788,
+    "beta_on_embeddings_p05_p50_p95": [
+     0.36907747983932493,
+     0.46991896629333496,
+     0.5715229630470275
+    ]
+   },
+   {
+    "role": "last pass",
+    "bias": -0.0033845296129584312,
+    "beta_at_bias": 0.49915385246276855,
+    "w_norm": 0.25812557339668274,
+    "beta_minus_1sd": 0.4349925220012665,
+    "beta_plus_1sd": 0.5633431077003479,
+    "beta_on_embeddings_p05_p50_p95": [
+     0.41354141384363174,
+     0.5135979056358337,
+     0.6123713731765746
+    ]
+   }
+  ],
+  "role_cos": [
+   [
+    1.0,
+    0.38510000705718994,
+    -0.10050000250339508
+   ],
+   [
+    0.38510000705718994,
+    1.0,
+    0.33250001072883606
+   ],
+   [
+    -0.10050000250339508,
+    0.33250001072883606,
+    1.0
+   ]
+  ]
+ },
+ "xing": {
+  "model": "XingChen-AGI/Xing4.1-Flash",
+  "layers": 45,
+  "hidden": 4096,
+  "experts": 256,
+  "top_k": 8,
+  "shared": 1,
+  "dense_first": 3,
+  "attention": "MLA",
+  "index_topk": 2048,
+  "own_indexer_layers": [
+   0,
+   1,
+   5,
+   9,
+   13,
+   17,
+   21,
+   25,
+   29,
+   33,
+   37,
+   41,
+   45
+  ],
+  "mtp": 1,
+  "params": 286106822656
+ },
+ "lite": {
+  "model": "arcee-ai/Neo-Lite-Base",
+  "layers": 40,
+  "hidden": 1920,
+  "experts": 512,
+  "top_k": 4,
+  "dense_layers": 4,
+  "global_every": 8,
+  "sliding_window": 128,
+  "looped": false,
+  "params": 206323722112
+ }
+}

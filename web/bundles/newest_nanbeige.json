@@ -1,0 +1,524 @@
+{
+ "kind": "newest_nanbeige",
+ "date": "2026-12-09",
+ "model": "Nanbeige/Nanbeige4.3-3B",
+ "layers": 22,
+ "loops_trained": 2,
+ "config": {
+  "hidden": 3072,
+  "heads": 48,
+  "kv_heads": 8,
+  "ffn": 10752,
+  "vocab": 166144,
+  "rope_theta": 120000000,
+  "max_positions": 524288,
+  "params": 4169800704
+ },
+ "method": "rebuilt from transformers' Llama classes (the repository's own code read, never run); loops run by hand",
+ "texts": 30,
+ "text_tokens": 412,
+ "facts": 30,
+ "loss_after_loop": [
+  12.6772,
+  8.1733,
+  18.4525
+ ],
+ "facts_right_after_loop": [
+  2,
+  23,
+  2
+ ],
+ "mean_p_answer_after_loop": [
+  0.0015,
+  0.5698,
+  0.0126
+ ],
+ "state_move_per_loop": [
+  1.1472,
+  5.0333,
+  0.8979
+ ],
+ "lens": {
+  "found": 26,
+  "first_top1_in_loop1": 10,
+  "first_top1_in_loop2": 16,
+  "median_first_virtual_layer": 38,
+  "loop1_finds_that_survive_loop1_output": 2
+ },
+ "per_fact": [
+  {
+   "prompt": "The capital of France is",
+   "answer": " Paris",
+   "top": [
+    "capital",
+    ":",
+    "Pom"
+   ],
+   "p": [
+    0.0046,
+    0.2854,
+    0.0
+   ],
+   "first_top1_virtual_layer": 18
+  },
+  {
+   "prompt": "The capital of Japan is",
+   "answer": " Tokyo",
+   "top": [
+    "capital",
+    "Tokyo",
+    "+-"
+   ],
+   "p": [
+    0.0074,
+    0.9176,
+    0.0
+   ],
+   "first_top1_virtual_layer": 18
+  },
+  {
+   "prompt": "The capital of Italy is",
+   "answer": " Rome",
+   "top": [
+    "capital",
+    "Rome",
+    "Raim"
+   ],
+   "p": [
+    0.0058,
+    0.8352,
+    0.0002
+   ],
+   "first_top1_virtual_layer": 38
+  },
+  {
+   "prompt": "The capital of Germany is",
+   "answer": " Berlin",
+   "top": [
+    "...",
+    "Berlin",
+    "+-"
+   ],
+   "p": [
+    0.0006,
+    0.7989,
+    0.0
+   ],
+   "first_top1_virtual_layer": 40
+  },
+  {
+   "prompt": "The capital of Spain is",
+   "answer": " Madrid",
+   "top": [
+    "capital",
+    "Madrid",
+    "\u5206\u4e4b\u4e00"
+   ],
+   "p": [
+    0.0006,
+    0.8042,
+    0.0001
+   ],
+   "first_top1_virtual_layer": 39
+  },
+  {
+   "prompt": "The capital of Egypt is",
+   "answer": " Cairo",
+   "top": [
+    "capital",
+    "Cairo",
+    "modern"
+   ],
+   "p": [
+    0.0001,
+    0.2518,
+    0.0002
+   ],
+   "first_top1_virtual_layer": 43
+  },
+  {
+   "prompt": "The capital of Canada is",
+   "answer": " Ottawa",
+   "top": [
+    "capital",
+    "Ottawa",
+    "moreover"
+   ],
+   "p": [
+    0.0006,
+    0.7076,
+    0.0
+   ],
+   "first_top1_virtual_layer": 40
+  },
+  {
+   "prompt": "The capital of Russia is",
+   "answer": " Moscow",
+   "top": [
+    "called",
+    "Moscow",
+    "?,"
+   ],
+   "p": [
+    0.0016,
+    0.4064,
+    0.0
+   ],
+   "first_top1_virtual_layer": 38
+  },
+  {
+   "prompt": "The capital of Kenya is",
+   "answer": " Nairobi",
+   "top": [
+    "capital",
+    "Nairobi",
+    "comprised"
+   ],
+   "p": [
+    0.0008,
+    0.9711,
+    0.0
+   ],
+   "first_top1_virtual_layer": 38
+  },
+  {
+   "prompt": "The capital of Peru is",
+   "answer": " Lima",
+   "top": [
+    "capital",
+    "Lima",
+    "llam"
+   ],
+   "p": [
+    0.0038,
+    0.542,
+    0.0028
+   ],
+   "first_top1_virtual_layer": 40
+  },
+  {
+   "prompt": "Water is made of hydrogen and",
+   "answer": " oxygen",
+   "top": [
+    "",
+    "oxygen",
+    "oversh"
+   ],
+   "p": [
+    0.0002,
+    0.9574,
+    0.0002
+   ],
+   "first_top1_virtual_layer": 11
+  },
+  {
+   "prompt": "The opposite of hot is",
+   "answer": " cold",
+   "top": [
+    "the",
+    "cold",
+    "yte"
+   ],
+   "p": [
+    0.0015,
+    0.8963,
+    0.0
+   ],
+   "first_top1_virtual_layer": 19
+  },
+  {
+   "prompt": "Monday, Tuesday,",
+   "answer": " Wednesday",
+   "top": [
+    "",
+    "",
+    "\uff5e"
+   ],
+   "p": [
+    0.0001,
+    0.0013,
+    0.0
+   ],
+   "first_top1_virtual_layer": null
+  },
+  {
+   "prompt": "One, two, three, four,",
+   "answer": " five",
+   "top": [
+    "five",
+    "five",
+    "pictured"
+   ],
+   "p": [
+    0.0007,
+    0.8347,
+    0.0
+   ],
+   "first_top1_virtual_layer": 18
+  },
+  {
+   "prompt": "The Eiffel Tower is in",
+   "answer": " Paris",
+   "top": [
+    "the",
+    "the",
+    "\"_\""
+   ],
+   "p": [
+    0.0003,
+    0.2952,
+    0.0
+   ],
+   "first_top1_virtual_layer": 40
+  },
+  {
+   "prompt": "The sun rises in the",
+   "answer": " east",
+   "top": [
+    "\n",
+    "east",
+    "?,"
+   ],
+   "p": [
+    0.0003,
+    0.8551,
+    0.0
+   ],
+   "first_top1_virtual_layer": 41
+  },
+  {
+   "prompt": "A baby cat is called a",
+   "answer": " kitten",
+   "top": [
+    "cat",
+    "kitten",
+    "myth"
+   ],
+   "p": [
+    0.0005,
+    0.736,
+    0.0
+   ],
+   "first_top1_virtual_layer": 16
+  },
+  {
+   "prompt": "The chemical symbol for gold is",
+   "answer": " Au",
+   "top": [
+    "**",
+    "Au",
+    "\u00fd"
+   ],
+   "p": [
+    0.0001,
+    0.8117,
+    0.0
+   ],
+   "first_top1_virtual_layer": 42
+  },
+  {
+   "prompt": "Shakespeare wrote Romeo and",
+   "answer": " Juliet",
+   "top": [
+    "and",
+    "Juliet",
+    "Juliet"
+   ],
+   "p": [
+    0.0,
+    0.8913,
+    0.2177
+   ],
+   "first_top1_virtual_layer": 38
+  },
+  {
+   "prompt": "The largest planet in the solar system is",
+   "answer": " Jupiter",
+   "top": [
+    "________",
+    "which",
+    "\u5206\u4e4b\u4e00"
+   ],
+   "p": [
+    0.0003,
+    0.0159,
+    0.0
+   ],
+   "first_top1_virtual_layer": null
+  },
+  {
+   "prompt": "The color of the sky on a clear day is",
+   "answer": " blue",
+   "top": [
+    "(",
+    "blue",
+    "JO"
+   ],
+   "p": [
+    0.0007,
+    0.4645,
+    0.0
+   ],
+   "first_top1_virtual_layer": 19
+  },
+  {
+   "prompt": "Ice is frozen",
+   "answer": " water",
+   "top": [
+    "frozen",
+    "water",
+    "pray"
+   ],
+   "p": [
+    0.0001,
+    0.1923,
+    0.0
+   ],
+   "first_top1_virtual_layer": 42
+  },
+  {
+   "prompt": "The first letter of the alphabet is",
+   "answer": " A",
+   "top": [
+    "letter",
+    "A",
+    "pictured"
+   ],
+   "p": [
+    0.0011,
+    0.4668,
+    0.0
+   ],
+   "first_top1_virtual_layer": 42
+  },
+  {
+   "prompt": "The author of Harry Potter is J.K.",
+   "answer": " Rowling",
+   "top": [
+    "(",
+    "Rowling",
+    "brut"
+   ],
+   "p": [
+    0.0002,
+    0.9993,
+    0.001
+   ],
+   "first_top1_virtual_layer": 17
+  },
+  {
+   "prompt": "Two plus two equals",
+   "answer": " four",
+   "top": [
+    "equals",
+    "",
+    "pictured"
+   ],
+   "p": [
+    0.0002,
+    0.0214,
+    0.0
+   ],
+   "first_top1_virtual_layer": null
+  },
+  {
+   "prompt": "The Great Wall is in",
+   "answer": " China",
+   "top": [
+    "the",
+    "China",
+    "\u7684\u4fdd\u969c"
+   ],
+   "p": [
+    0.0002,
+    0.3679,
+    0.0
+   ],
+   "first_top1_virtual_layer": 40
+  },
+  {
+   "prompt": "The currency of Japan is the",
+   "answer": " yen",
+   "top": [
+    "yen",
+    "J",
+    "slang"
+   ],
+   "p": [
+    0.0055,
+    0.1222,
+    0.0
+   ],
+   "first_top1_virtual_layer": 16
+  },
+  {
+   "prompt": "Bees make",
+   "answer": " honey",
+   "top": [
+    "the",
+    "it",
+    "oversh"
+   ],
+   "p": [
+    0.0,
+    0.0002,
+    0.0
+   ],
+   "first_top1_virtual_layer": null
+  },
+  {
+   "prompt": "The freezing point of water is zero degrees",
+   "answer": " Celsius",
+   "top": [
+    "C",
+    "Celsius",
+    "Celsius"
+   ],
+   "p": [
+    0.005,
+    0.7255,
+    0.1528
+   ],
+   "first_top1_virtual_layer": 4
+  },
+  {
+   "prompt": "The tallest mountain on Earth is Mount",
+   "answer": " Everest",
+   "top": [
+    "",
+    "Everest",
+    "N"
+   ],
+   "p": [
+    0.001,
+    0.9183,
+    0.0019
+   ],
+   "first_top1_virtual_layer": 37
+  }
+ ],
+ "seconds": 120,
+ "created": "2026-12-08",
+ "skipped": [
+  {
+   "model": "empero-ai/Quark-150M-1M-RL",
+   "why": "150M parameters, 1M-token context with local/global attention and value residuals; needs its own code, not reimplemented this cycle"
+  },
+  {
+   "model": "Rhine-AI/basil-1b",
+   "why": "a 1B block-diffusion model with looped layers 2-6; its own format, no built-in class"
+  },
+  {
+   "model": "AxiomicLabs/GPT-S3.1-3M",
+   "why": "a 3M-parameter hybrid (gated delta net + attention); too small to say anything about large models"
+  },
+  {
+   "model": "jacksrim/Ergo",
+   "why": "a re-upload of the Ergo architecture already read on Dec 4 (Amazon-FMR/Ergo)"
+  },
+  {
+   "model": "Qwen4-35B-A3B copies",
+   "why": "about 10 fine-tunes, adapters and drafters of a model already read on Dec 4"
+  }
+ ]
+}

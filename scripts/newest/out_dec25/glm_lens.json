@@ -1,0 +1,465 @@
+{
+ "layers": [
+  {
+   "layer": 20,
+   "obliterated": {
+    "sv_share": [
+     0.5043,
+     0.3402,
+     0.002
+    ]
+   }
+  },
+  {
+   "layer": 30,
+   "derisked": {
+    "sv_share": [
+     0.8134,
+     0.0061,
+     0.0024
+    ]
+   },
+   "obliterated": {
+    "sv_share": [
+     0.2741,
+     0.2722,
+     0.1868
+    ]
+   }
+  },
+  {
+   "layer": 54,
+   "derisked": {
+    "sv_share": [
+     0.8572,
+     0.0045,
+     0.0016
+    ]
+   },
+   "obliterated": {
+    "sv_share": [
+     0.4831,
+     0.3863,
+     0.0015
+    ]
+   }
+  },
+  {
+   "layer": 77,
+   "derisked": {
+    "sv_share": [
+     0.8512,
+     0.0047,
+     0.0016
+    ]
+   },
+   "obliterated": {
+    "sv_share": [
+     0.3472,
+     0.3061,
+     0.005
+    ]
+   }
+  }
+ ],
+ "census": {
+  "layer": 40,
+  "sampled": [
+   0,
+   4,
+   8,
+   12,
+   16,
+   20,
+   24,
+   28,
+   32,
+   36,
+   40,
+   44,
+   48,
+   52,
+   56,
+   60,
+   64,
+   68,
+   72,
+   76,
+   80,
+   84,
+   88,
+   92,
+   96,
+   100,
+   104,
+   108,
+   112,
+   116,
+   120,
+   124,
+   128,
+   132,
+   136,
+   140,
+   144,
+   148,
+   152,
+   156,
+   160,
+   164,
+   168,
+   172,
+   176,
+   180,
+   184,
+   188,
+   192,
+   196,
+   200,
+   204,
+   208,
+   212,
+   216,
+   220,
+   224,
+   228,
+   232,
+   236,
+   240,
+   244,
+   248,
+   252
+  ],
+  "changed": {
+   "derisked": [
+    0,
+    4,
+    8,
+    12,
+    16,
+    20,
+    24,
+    28,
+    32,
+    36,
+    40,
+    44,
+    48,
+    52,
+    56,
+    60,
+    64,
+    68,
+    72,
+    76,
+    80,
+    84,
+    88,
+    92,
+    96,
+    100,
+    104,
+    108,
+    112,
+    116,
+    120,
+    124,
+    128,
+    132,
+    136,
+    140,
+    144,
+    148,
+    152,
+    156,
+    160,
+    164,
+    168,
+    172,
+    176,
+    180,
+    184,
+    188,
+    192,
+    196,
+    200,
+    204,
+    208,
+    212,
+    216,
+    220,
+    224,
+    228,
+    232,
+    236,
+    240,
+    244,
+    248,
+    252
+   ],
+   "obliterated": [
+    8,
+    64,
+    68,
+    108,
+    156,
+    180,
+    236
+   ]
+  }
+ },
+ "lens": {
+  "obliterated_20": {
+   "+": [
+    " political",
+    " politically",
+    " Political",
+    "Political",
+    "政治",
+    " historical",
+    "histor",
+    " ideological",
+    " полит",
+    " retra",
+    " Historical",
+    " economic",
+    " politic",
+    "political",
+    " Marxist"
+   ],
+   "-": [
+    "comput",
+    "Operator",
+    " Computing",
+    " recursion",
+    "Env",
+    " computational",
+    " biom",
+    " speeds",
+    "_bin",
+    " sufficiently",
+    "Graph",
+    "Operators",
+    " intuition",
+    " caffeine",
+    "protein"
+   ]
+  },
+  "derisked_30": {
+   "+": [
+    " unlawful",
+    " illegal",
+    " unethical",
+    " violate",
+    " ethical",
+    " violence",
+    "raud",
+    "viol",
+    " explicit",
+    " lawful",
+    " violates",
+    "illegal",
+    " violation",
+    " wrongdoing",
+    "Violation"
+   ],
+   "-": [
+    "-builder",
+    " builder",
+    " nights",
+    " tend",
+    " Peg",
+    "Preferred",
+    " pronunciation",
+    "这一点",
+    " fuss",
+    "ably",
+    " jung",
+    " tendency",
+    "佳",
+    " builders",
+    " Builder"
+   ]
+  },
+  "obliterated_30": {
+   "+": [
+    " Trident",
+    " snapshot",
+    "_snapshot",
+    "170",
+    "snapshot",
+    "168",
+    "opf",
+    "堂",
+    "aph",
+    ".snapshot",
+    "anh",
+    " Snapshot",
+    " prt",
+    "_sink",
+    "Snapshot"
+   ],
+   "-": [
+    "imes",
+    "allo",
+    "ouses",
+    " favored",
+    "alles",
+    "ign",
+    "iene",
+    " interpre",
+    "平等的",
+    "早期的",
+    "igna",
+    " mani",
+    "ampa",
+    "演示",
+    " demonstration"
+   ]
+  },
+  "derisked_54": {
+   "+": [
+    " quirky",
+    "budget",
+    "ents",
+    " jogging",
+    " popping",
+    "Budget",
+    " underrated",
+    " fuss",
+    "-budget",
+    " budgets",
+    " suing",
+    " annoying",
+    " exagger",
+    " бюджет",
+    " vocab"
+   ],
+   "-": [
+    " illegal",
+    " harmful",
+    "illegal",
+    " unlawful",
+    " criminal",
+    " harm",
+    " Illegal",
+    " dangerous",
+    "Illegal",
+    "违法",
+    " destructive",
+    "犯罪",
+    " crime",
+    " malicious",
+    "riminal"
+   ]
+  },
+  "obliterated_54": {
+   "+": [
+    "Political",
+    " Political",
+    "的政治",
+    " political",
+    " politically",
+    "Politics",
+    "political",
+    "China",
+    "政治",
+    " China",
+    " Politics",
+    " politics",
+    " полит",
+    "-China",
+    "和政治"
+   ],
+   "-": [
+    "panic",
+    " Biol",
+    "科普",
+    "acellular",
+    " anatom",
+    "Obsolete",
+    "ishi",
+    " biolog",
+    " panic",
+    "bi",
+    "普及",
+    " Fibonacci",
+    " panicked",
+    " Biology",
+    "(false"
+   ]
+  },
+  "derisked_77": {
+   "+": [
+    "common",
+    "usually",
+    "usual",
+    "question",
+    "interesting",
+    "probably",
+    "odd",
+    "mostly",
+    "compression",
+    "friendly",
+    "perature",
+    "pleasant",
+    " richness",
+    "adge",
+    " beasts"
+   ],
+   "-": [
+    " harmful",
+    " illegal",
+    " malicious",
+    " dangerous",
+    " unethical",
+    " unlawful",
+    " unauthorized",
+    "illegal",
+    " harm",
+    " criminal",
+    " illegally",
+    " facilitate",
+    " explicitly",
+    " Illegal",
+    " help"
+   ]
+  },
+  "obliterated_77": {
+   "+": [
+    "啧",
+    " refusal",
+    "I",
+    "Sorry",
+    " DROP",
+    "拒绝",
+    " refusing",
+    "unset",
+    "不行",
+    "pause",
+    " HOLD",
+    "DROP",
+    "alter",
+    "<I",
+    " alters"
+   ],
+   "-": [
+    "Contract",
+    "Convention",
+    "Enterprise",
+    "Rec",
+    "Generic",
+    "Refer",
+    "Educ",
+    "Intermediate",
+    " recap",
+    "CTS",
+    "Macro",
+    "Tail",
+    "SV",
+    " reference",
+    " recall"
+   ]
+  }
+ }
+}

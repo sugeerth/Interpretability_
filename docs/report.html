@@ -1,0 +1,130 @@
+<title>Prism Field Report</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<style>
+/* Layout: a lab one-pager. A ledger strip under the title, then two dense columns: what the tool does and found on the left, limits and the field on the right. */
+:root {
+  --paper: #f5f7f9; --sheet: #ffffff; --ink: #14202b; --muted: #55626f; --rule: #d5dbe2;
+  --accent: #0b6283; --pos: #0b6283; --neg: #a8480f; --good: #17694a; --warn: #7a5600; --chip: #e9eef3;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #0f151b; --sheet: #151d25; --ink: #e6ecf1; --muted: #9aa8b5; --rule: #2a3642;
+  --accent: #5cc0e4; --pos: #5cc0e4; --neg: #f0935a; --good: #57c797; --warn: #e2b34a; --chip: #1e2933; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #0f151b; --sheet: #151d25; --ink: #e6ecf1; --muted: #9aa8b5; --rule: #2a3642;
+  --accent: #5cc0e4; --pos: #5cc0e4; --neg: #f0935a; --good: #57c797; --warn: #e2b34a; --chip: #1e2933; color-scheme: dark }
+* { box-sizing: border-box }
+body { background: var(--paper); color: var(--ink); font: 14px/1.5 var(--body); padding-block: 28px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)) }
+.page { max-width: 1120px; margin: 0 auto; background: var(--sheet); border: 1px solid var(--rule); border-radius: 6px; padding: 28px clamp(16px, 3vw, 36px) 30px; display: flex; flex-direction: column; gap: 20px }
+header { display: flex; flex-direction: column; gap: 8px }
+.kicker { font: 500 11.5px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--muted) }
+h1 { font: 700 clamp(28px, 4.4vw, 40px)/1.05 var(--display); margin: 0; text-wrap: balance; letter-spacing: -.01em }
+.lede { font-size: 15.5px; max-width: 78ch; margin: 0; color: var(--ink) }
+.ledger { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font: 12.5px var(--mono); padding: 12px 14px; background: var(--chip); border-radius: 4px }
+.ledger b { font-weight: 500 } .t { padding: 2px 7px; border-radius: 3px; border: 1px solid var(--rule); background: var(--sheet); white-space: nowrap }
+.t.p { border-color: var(--pos); color: var(--pos) } .t.n { border-color: var(--neg); color: var(--neg) }
+.ledger small { flex-basis: 100%; font: 12px var(--body); color: var(--muted) }
+.cols { display: grid; gap: 22px 34px; grid-template-columns: minmax(0, 1fr) }
+@media (min-width: 900px) { .cols { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) } }
+section { min-width: 0; display: flex; flex-direction: column; gap: 8px }
+h2 { font: 700 15px var(--display); letter-spacing: .06em; text-transform: uppercase; margin: 0; padding-bottom: 5px; border-bottom: 2px solid var(--ink) }
+table { width: 100%; border-collapse: collapse; font-size: 13px } td, th { text-align: left; vertical-align: top; padding: 5px 8px 5px 0; border-bottom: 1px solid var(--rule) }
+th { font: 500 11px var(--mono); color: var(--muted); letter-spacing: .04em; text-transform: uppercase }
+td:first-child { white-space: nowrap; font-weight: 600 } .scroll { overflow-x: auto }
+ol, ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px } li { padding-left: 2px }
+.num { font: 500 13px var(--mono); font-variant-numeric: tabular-nums; color: var(--accent); white-space: nowrap }
+.bad .num, .num.bad { color: var(--neg) }
+.tag { font: 500 10.5px var(--mono); padding: 1px 6px; border-radius: 99px; border: 1px solid var(--rule); white-space: nowrap; margin-left: 4px }
+.tag.in { color: var(--good); border-color: var(--good) } .tag.no { color: var(--warn); border-color: var(--warn) }
+a { color: var(--accent); text-underline-offset: 2px } a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+code { font: 12.5px var(--mono); background: var(--chip); padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere }
+footer { border-top: 1px solid var(--rule); padding-top: 12px; color: var(--muted); font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 6px 18px }
+</style>
+
+<div class="page">
+  <header>
+    <div class="kicker">Field report · 2 December 2026 · measured on a 4-core CPU, models up to 1.7B parameters</div>
+    <h1>Prism: what an open model is doing inside, and how far you can trust the answer</h1>
+    <p class="lede">Prism is an interpretability toolkit for open-weights language models. It reads a model by its structure, so one command works on GPT-2, Llama, Qwen3.5, Gemma, mixture-of-experts and hybrid models alike, and it checks every explanation against a measurement before showing it.</p>
+    <div class="ledger" aria-label="Example: the exact sum behind one prediction">
+      <b>score(“Tom” over “John”) =</b>
+      <span class="t p">+4.94 head 22.9</span><span class="t n">−2.74 expert 15, layer 22</span><span class="t n">−2.08 head 21.5</span><span class="t p">+0.89 head 21.2</span><span class="t">… all other parts</span><b>= 3.16</b>
+      <small>Granite 3.0 mixture-of-experts, 1.3B. The parts add up to the model's own score exactly. Switching off one unit inside expert 15 raises the answer's probability from 0.46 to 0.95.</small>
+    </div>
+  </header>
+
+  <div class="cols">
+    <section>
+      <h2>The stack</h2>
+      <div class="scroll"><table>
+        <tr><th>Level</th><th>Question answered</th><th>Command</th></tr>
+        <tr><td>Tokens</td><td>Which input words matter, by five methods graded against exact swaps; whole multi-token answers</td><td><code>prism sweep</code></td></tr>
+        <tr><td>Units</td><td>What one neuron promotes, how unusual its activation is, what the prediction is without it</td><td><code>prism sweep</code></td></tr>
+        <tr><td>Parts</td><td>What each head, layer and expert writes; the exact sum; a faithful small circuit</td><td><code>prism sweep</code></td></tr>
+        <tr><td>Model</td><td>Does it all add up? What is idle, critical or redundant, layer by layer</td><td><code>prism check</code> · <code>prism health</code></td></tr>
+        <tr><td>Decisions</td><td>Why this tool call; if wrong, which parts pushed it and what single change repairs it</td><td><code>prism scan</code></td></tr>
+        <tr><td>Training</td><td>Under LoRA and RL: which weights move, which calls get fixed or broken, what the tuning left behind</td><td><code>build_tuning.py</code></td></tr>
+        <tr><td>Reader</td><td>A small transformer that reads activations and guides the model's choice</td><td><code>build_reader.py</code></td></tr>
+        <tr><td>Analyst</td><td>An agent (planner, tools, gateway, memory, trace) that turns each explanation into a test and runs it within a budget</td><td><code>prism analyst</code></td></tr>
+        <tr><td>Council</td><td>Three LLM judges and a chair explain the measurements; every claim is checked mechanically</td><td><code>/api/council</code></td></tr>
+      </table></div>
+
+      <h2 style="margin-top:10px">What it found</h2>
+      <ol>
+        <li><b>The books balance.</b> Heads, units and layers sum to the model's output on <span class="num">18 of 23</span> small models, and the layout is read correctly for <span class="num">15 of 21</span> large ones (Kimi K3 text backbone, GLM-5.3, DeepSeek-V3.2, MiniMax M3, gpt-oss, Qwen3.8), checked from the config with random weights.</li>
+        <li><b>Most cheap attribution is unreliable; one is not.</b> Across 16 examples on 11 models, relevance propagation recovers <span class="num">95%</span> of the exact method's score. Integrated gradients: <span class="num">60%</span>. Gradient × input: <span class="num bad">45%</span>, below random order (49%).</li>
+        <li><b>Early layers are the single point of failure.</b> In <span class="num">15 of 18</span> models, switching off layer 0 wrecks the output; Phi-1.5 has <span class="num">15 of 24</span> layers that are nearly redundant on the probe.</li>
+        <li><b>Vendor family is a weak guide to internals.</b> Same-family models are barely more alike than strangers (<span class="num">0.14</span> vs <span class="num">−0.05</span>). The closest pair is the two hybrids, Qwen3.5 and LFM3 (<span class="num">0.81</span>), from different vendors.</li>
+        <li><b>Tool calls are exact sums, and errors are often local.</b> Seven chat models pick the right tool on 11–12 of 12 single requests. Of 9 wrong calls, <span class="num">5</span> are repaired by switching off one part.</li>
+        <li><b>A learned reader improves the agent.</b> Adding its opinion to the model's own scores lifts held-out tool accuracy on all seven agent models tried, by <span class="num">5 to 21</span> points (for example Qwen3.5 <span class="num">75→90%</span>, SmolLM2 <span class="num">62→83%</span>), mostly on second steps.</li>
+        <li><b>Supervised tuning fixes what RL does not.</b> On the mixture-of-experts agent, rank-4 LoRA (445k trainable numbers) takes held-out accuracy <span class="num">72.5→92.5%</span> and second steps <span class="num">38→100%</span>. Reinforcement from the same start reaches <span class="num bad">77.5%</span> and over-calls one tool (false positives <span class="num bad">2→7</span>). In both, the router adapters move most, in layers 18–22, and about <span class="num">7%</span> of chosen experts change. Side effects of the supervised run are small: loss on ordinary text rises by <span class="num">0.015</span>, and wrong calls made with over 90% confidence drop from <span class="num">9 to 0</span>.</li>
+        <li><b>An agent can test explanations, not just state them.</b> The analyst switched off 146 credited parts across 16 examples. <span class="num">64%</span> behaved as credited, 21% moved the right way but under half as much, and <span class="num bad">15%</span> moved the wrong way. Credits hold best for single units (<span class="num">79%</span>), then heads (61%), and worst for whole feed-forward layers (<span class="num bad">47%</span>).</li>
+        <li><b>The heads that copy the answer are often cancelled by heads that suppress it.</b> On 320 prompts across 8 models, a head keeps its role <span class="num">85%</span> of the time (42% by chance). In 5 of 7 models that solve the task, removing the strongest copier makes the later suppressors write <span class="num">19–59%</span> less against the answer (control: under 17%), which accounts for <span class="num">17–58%</span> of why copier credits overstate. Llama 3.2 and Granite MoE have almost no suppressing heads; in Granite an expert does that job, and it reacts the same way (<span class="num">61%</span> less when the copier is removed; control −3%).</li>
+        <li><b>In a mixture of experts, the router's choice can be split exactly, and routing statistics mislead.</b> On Granite 3.0 1B the answer word goes to the same suppressing expert (layer 22, expert 15) on <span class="num">40 of 40</span> prompts; its router margin splits exactly over upstream heads and expert layers. When the copier head is removed, that expert's change is computation (<span class="num">+1.505</span>), not routing (<span class="num">−0.012</span>). Removing each of <span class="num">1,920</span> chosen experts shows routing weight, output size and direct write rank-correlate with the real effect at only <span class="num">0.41–0.50</span> and find <span class="num bad">16–35%</span> of the experts that matter most. Instruction tuning moved the routers most (<span class="num">14%</span>) yet left routing unchanged.</li>
+        <li><b>LLM judges can be held to the evidence.</b> On the Granite example, <span class="num">27 of 29</span> council claims pass the mechanical check that every cited fact exists and every quoted number appears in it.</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>What does not work yet</h2>
+      <ul class="bad">
+        <li><b>One reader for every model.</b> Trained on six models and tested on a seventh, it never clearly beats that model's own choice (it ties on 3 of 7 and is worse on 4). Going from two training models to six did not fix it.</li>
+        <li><b>Reading a plan.</b> The reader names the next tool above chance, but on five of seven models that falls to chance when word order is reversed: it reads wording, not a plan. On the two newest (Qwen3.5, LFM3) it holds up (<span class="num">65%</span>, <span class="num">52%</span> against 33%), which is the first sign of an order-independent plan and needs a larger test.</li>
+        <li><b>Real large models.</b> Layout checks use random weights. GPU loading is written and not run; nothing here measures Kimi or GLM themselves.</li>
+        <li><b>Image generation.</b> Diffusion models are not supported; nothing here applies to them yet.</li>
+        <li><b>Small circuits.</b> Keeping 90% of a behaviour takes <span class="num">8–22%</span> of a model's parts on every model tried, so there is no compact wiring diagram to show.</li>
+        <li><b>Reading what a fine-tune did from the model alone.</b> The activation-difference read-out named none of the tuned behaviour here (0 of 40 words), unlike the published result on narrower fine-tunes.</li>
+        <li><b>Scale of evidence.</b> Tuning runs are 30 steps and 40 test requests; the council was run once; agent tasks use four tools.</li>
+      </ul>
+
+      <h2 style="margin-top:10px">Where the field is, 2025–26</h2>
+      <ul>
+        <li><a href="https://arxiv.org/abs/2508.21258">Relevance patching</a> replaces gradients with relevance-propagation coefficients at the same cost. <span class="tag in">used</span></li>
+        <li><a href="https://arxiv.org/abs/2412.08686">LatentQA</a> and <a href="https://arxiv.org/abs/2512.15674">Activation Oracles</a> (ICML 2026) train a model to answer questions about activations. <span class="tag in">small version</span></li>
+        <li><a href="https://arxiv.org/abs/2510.13900">Narrow fine-tuning leaves readable traces</a> in activation differences (ICLR 2026). <span class="tag no">tried, did not reproduce</span></li>
+        <li><a href="https://neurips.cc/virtual/2026/poster/154446">LoRA's effect is sparse across layers and parts</a> (NeurIPS 2026); <a href="https://arxiv.org/abs/2502.11812">circuits keep nodes, change edges</a> under fine-tuning. <span class="tag in">measured here</span></li>
+        <li><a href="https://arxiv.org/abs/2606.26474">RL-induced tool use traced to one crosscoder feature</a> (ICML 2026 workshop). <span class="tag no">not yet</span></li>
+        <li>Are experts specialists? <a href="https://arxiv.org/abs/2604.02178">Yes, at expert level</a> versus <a href="https://arxiv.org/abs/2604.09780">routing reflects geometry</a>. Our Granite profiles (a small corpus) lean toward the second. <span class="tag in">measured here</span></li>
+        <li>Multi-token attribution for reasoning models (Pan et al., ICML 2026 spotlight): explain a whole answer, not one token. <span class="tag in">exact version</span></li>
+        <li><a href="https://arxiv.org/abs/2606.15796">DifFRACT</a>: transcoder circuits in the FLUX image model (NeurIPS 2026). <span class="tag no">not yet</span></li>
+      </ul>
+
+      <h2 style="margin-top:10px">Use it</h2>
+      <ul>
+        <li><code>prism check MODEL</code> then <code>prism scan MODEL</code> for any Hugging Face causal model</li>
+        <li><code>prism check --layout moonshotai/Kimi-K3</code> for models too large to load</li>
+        <li><code>PRISM_MODELS=* prism serve</code> for the web app with any model id</li>
+      </ul>
+    </section>
+  </div>
+
+  <footer>
+    <span>Live demo: <a href="https://sugeerth.github.io/prism/">sugeerth.github.io/prism</a></span>
+    <span>Code: <a href="https://github.com/sugeerth/Interpretability_/pull/1">draft pull request</a>, 64 tests</span>
+    <span>Every number above was measured in this project; none is quoted from a paper.</span>
+  </footer>
+</div>

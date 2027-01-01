@@ -1,0 +1,310 @@
+{
+ "kind": "own_work",
+ "date": "2026-12-04",
+ "method": "read from the author's public repositories and posts; numbers quoted from stored result files or the text, tagged by kind; nothing re-run",
+ "items": [
+  {
+   "stage": "bytes",
+   "title": "Your GPU is not computing. It is waiting.",
+   "url": "https://sugeerth.github.io/blog/memory-wall/",
+   "kind": "derived",
+   "where": "post",
+   "what": "At batch 1 a token does about one operation per byte of weights read, so decoding is bound by memory bandwidth, not arithmetic.",
+   "nums": [
+    [
+     "0.34%",
+     "of an H100's arithmetic used to generate one token from a 70B model"
+    ],
+    [
+     "80 GiB",
+     "KV cache of a 70B model at 32k context and 8 users"
+    ]
+   ]
+  },
+  {
+   "stage": "prediction",
+   "title": "Your model guesses ahead. The ceiling is exact.",
+   "url": "https://sugeerth.github.io/blog/speculation-ceiling/",
+   "kind": "simulated",
+   "where": "post",
+   "what": "Speculative decoding speed-up is capped at 1/(1−a) for acceptance rate a, and pays only when a beats the draft's relative cost.",
+   "nums": [
+    [
+     "5",
+     "tokens per step at most, at acceptance 0.8, whatever the draft length"
+    ],
+    [
+     "+67%",
+     "p99 past the median on a 40-token burst"
+    ]
+   ]
+  },
+  {
+   "stage": "prediction",
+   "title": "Ask two servers, not one",
+   "url": "https://sugeerth.github.io/blog/two-choices/",
+   "kind": "simulated",
+   "where": "post",
+   "what": "Routing each request to the shorter of two probed replicas keeps the busiest replica's lead bounded.",
+   "nums": [
+    [
+     "1.9",
+     "requests ahead of average, with two probes"
+    ],
+    [
+     "112.5",
+     "ahead with random routing, after a couple of thousand requests per replica"
+    ]
+   ]
+  },
+  {
+   "stage": "tensors",
+   "title": "multi-gpu-training-viz",
+   "url": "https://github.com/sugeerth/multi-gpu-training-viz",
+   "kind": "stored",
+   "where": "metrics_single.jsonl",
+   "what": "nanoGPT on TinyShakespeare four ways (single device, DDP, FSDP, ZeRO-2) with a cluster visualiser; only the single-device run is stored.",
+   "nums": [
+    [
+     "4.31 → 2.49",
+     "training loss, steps 0 → 99"
+    ],
+    [
+     "25.4 s",
+     "for the 100 steps"
+    ]
+   ]
+  },
+  {
+   "stage": "tensors",
+   "title": "self-learning-llm-training",
+   "url": "https://github.com/sugeerth/self-learning-llm-training",
+   "kind": "stored",
+   "where": "results.json",
+   "what": "Trainer, judge and meta-judge agents training an 11.28M-parameter GPT on TinyShakespeare (Apple MPS).",
+   "nums": [
+    [
+     "179.73 → 134.15",
+     "validation perplexity, baseline → after SFT"
+    ],
+    [
+     "148.48",
+     "after GRPO: worse than SFT alone"
+    ]
+   ]
+  },
+  {
+   "stage": "tensors",
+   "title": "deepseed-training",
+   "url": "https://github.com/sugeerth/deepseed-training",
+   "demo": "https://sugeerth.github.io/deepseed-training/",
+   "kind": "stored",
+   "where": "docs/training_metrics.json",
+   "what": "DeepSpeed ZeRO-2 fine-tuning of BERT-large (335M) in fp16 on one Tesla T4, plus a 112k-parameter GPT from scratch.",
+   "nums": [
+    [
+     "92.71%",
+     "final accuracy (F1 92.89%)"
+    ],
+    [
+     "42.3 min",
+     "for 2,300 steps on a T4"
+    ]
+   ],
+   "caveat": "The script that wrote this file is not in the repository."
+  },
+  {
+   "stage": "rl",
+   "title": "dpo_explain",
+   "url": "https://github.com/sugeerth/dpo_explain",
+   "kind": "readme",
+   "where": "README.md:60",
+   "what": "DPO written by hand and checked against TRL's DPOTrainer on Qwen2.5-0.5B-Instruct.",
+   "nums": [
+    [
+     "3.43e-05",
+     "difference in loss between the hand-written DPO and TRL (16.3376)"
+    ]
+   ],
+   "caveat": "Shown in the README; results/eval.json is still a placeholder."
+  },
+  {
+   "stage": "rl",
+   "title": "llm-finetuning-lab",
+   "url": "https://github.com/sugeerth/llm-finetuning-lab",
+   "demo": "https://sugeerth.github.io/llm-finetuning-lab/",
+   "kind": "readme",
+   "where": "README.md:62-64",
+   "what": "SFT → reward model → DPO → GRPO with TRL on SmolLM2-135M, on a Mac.",
+   "nums": [
+    [
+     "0.49 → 0.67",
+     "GRPO training reward"
+    ],
+    [
+     "0.75 → 0.75",
+     "held-out accuracy: flat"
+    ]
+   ]
+  },
+  {
+   "stage": "rl",
+   "title": "You didn't pick the best checkpoint. You picked the luckiest one.",
+   "url": "https://sugeerth.github.io/blog/post-training-evals/",
+   "kind": "simulated",
+   "where": "post",
+   "what": "Choosing the best of many checkpoints on a noisy eval is a selection problem that inflates the reported score.",
+   "nums": [
+    [
+     "23%",
+     "chance best-of-12 on a 200-item eval finds the truly best checkpoint"
+    ],
+    [
+     "+4.8 pts",
+     "by which it over-reports"
+    ]
+   ]
+  },
+  {
+   "stage": "rl",
+   "title": "agentic-post-training (Rung)",
+   "url": "https://github.com/sugeerth/agentic-post-training",
+   "demo": "https://sugeerth.github.io/agentic-post-training/results.html",
+   "kind": "stored",
+   "where": "runs/qwen0.5b-selflearn/results.json",
+   "what": "Agentic GRPO with LoRA teaching Qwen2.5-0.5B-Instruct (4-bit, MLX) to use a calculator; 60 steps on an M3 Pro.",
+   "nums": [
+    [
+     "37.5% → 60.0%",
+     "held-out accuracy on 120 problems (95% CI +15.0 to +30.8 pts)"
+    ],
+    [
+     "29 / 2",
+     "fixed / broken; exact McNemar p < 0.0001"
+    ]
+   ]
+  },
+  {
+   "stage": "rl",
+   "title": "Your RL environment has a cheaper answer",
+   "url": "https://sugeerth.github.io/blog/environment-designer/",
+   "kind": "stored",
+   "where": "post (real GRPO runs)",
+   "what": "GRPO runs on Qwen2.5-0.5B with LoRA collapsed onto a one-line scripted shortcut.",
+   "nums": [
+    [
+     "90 / 90",
+     "held-out cases where the trained policy earned exactly the shortcut's reward"
+    ],
+    [
+     "31.1% → 33.3%",
+     "held-out accuracy in v1; v2 fell to 24.4%"
+    ]
+   ]
+  },
+  {
+   "stage": "rl",
+   "title": "Most of your rollouts change nothing",
+   "url": "https://sugeerth.github.io/blog/rl-environment-signal/",
+   "kind": "derived",
+   "where": "post",
+   "what": "In GRPO a group whose rollouts all agree has zero advantage, so task difficulty decides how much compute yields a gradient.",
+   "nums": [
+    [
+     "92.3%",
+     "of rollouts give no gradient at a 99% pass rate"
+    ],
+    [
+     "89.5% → 58.5%",
+     "useful groups as the policy improves (simulated)"
+    ]
+   ]
+  },
+  {
+   "stage": "agent",
+   "title": "Long tasks don't fail. They compound.",
+   "url": "https://sugeerth.github.io/blog/compounding-horizon/",
+   "kind": "derived",
+   "where": "post",
+   "what": "Task success is per-step reliability raised to the number of steps.",
+   "nums": [
+    [
+     "69",
+     "steps: the longest task finished half the time at 99% per step (693 at 99.9%)"
+    ]
+   ]
+  },
+  {
+   "stage": "agent",
+   "title": "Your context window is a cache",
+   "url": "https://sugeerth.github.io/blog/context-as-cache/",
+   "kind": "simulated",
+   "where": "post",
+   "what": "An agent's context behaves like a cache; recency eviction does worst on agent traces.",
+   "nums": [
+    [
+     "20 vs 69",
+     "slots for the same hit rate, best policy vs LRU"
+    ]
+   ]
+  },
+  {
+   "stage": "prediction",
+   "title": "clip-vlm-101",
+   "url": "https://github.com/sugeerth/clip-vlm-101",
+   "demo": "https://sugeerth.github.io/clip-vlm-101/",
+   "kind": "stored",
+   "where": "docs/million/meta.json",
+   "what": "CLIP ViT-B/32 image search with int8/OPQ compression, running in the browser with transformers.js.",
+   "nums": [
+    [
+     "0.62 → 0.91",
+     "recall@10 on 100,000 images, compressed → after exact re-rank (self-queries)"
+    ]
+   ]
+  }
+ ],
+ "also": [
+  {
+   "title": "gpu-perf-lab",
+   "url": "https://github.com/sugeerth/gpu-perf-lab",
+   "what": "seven CUDA/PyTorch kernel and roofline notebooks for a T4; no stored results yet"
+  },
+  {
+   "title": "sglang-vllm-playground",
+   "url": "https://sugeerth.github.io/sglang-vllm-playground/",
+   "what": "SGLang vs vLLM side by side (TTFT, tokens/s); demo mode is simulated"
+  },
+  {
+   "title": "gpu-training-notebooks",
+   "url": "https://sugeerth.github.io/gpu-training-notebooks/",
+   "what": "44 notebooks for Kaggle/Colab T4s, 23 on serving; only a 5-example DPO smoke run is stored"
+  }
+ ],
+ "links": [
+  {
+   "a": "Journey RL (this page)",
+   "b": "agentic-post-training",
+   "text": "Same base model, Qwen2.5-0.5B-Instruct, both trained for tool use with LoRA. Here REINFORCE moved held-out tool choice 75.0% → 92.5% (7 fixed, 0 broken); Rung's GRPO moved calculator accuracy 37.5% → 60.0% (29 fixed, 2 broken). Both measured on held-out sets.",
+   "stage": "rl"
+  },
+  {
+   "a": "Journey RL",
+   "b": "environment-designer",
+   "text": "The same model under GRPO can also learn a shortcut: in that post every held-out case matched a one-line script. Here the ablation shows where the gain sits (early-layer adapters), which is the check that post argues for.",
+   "stage": "rl"
+  },
+  {
+   "a": "Forward pass (this page)",
+   "b": "dpo_explain",
+   "text": "Both rebuild a library from scratch and compare: the forward pass here matches transformers to 7.2e-5 on every logit; the hand-written DPO loss matches TRL to 3.43e-05 (README).",
+   "stage": "forward"
+  },
+  {
+   "a": "Newest: UBTree drafter",
+   "b": "speculation-ceiling",
+   "text": "UBTree drafts 15 tokens per step from five layers of its target; the post's ceiling says the gain is capped at 1/(1−a) whatever the draft length, so its value rests on the acceptance rate, which weights alone cannot show.",
+   "stage": "prediction"
+  }
+ ]
+}

@@ -1,0 +1,553 @@
+{
+ "kind": "rag_trace",
+ "date": "2026-12-03",
+ "model": "Qwen/Qwen2.5-1.5B-Instruct",
+ "retriever": "lexical term overlap (length-normalised)",
+ "method": "credited use: share of the answer position's attention (averaged over every layer and head) that lands on each passage, out of the attention on all passages; measured use: drop in the answer's score (logit of the answer minus the distractor) when the passage is removed and the model re-run.",
+ "cases": [
+  {
+   "question": "In which city was the physicist Lise Meitner born?",
+   "answer": "Vienna",
+   "distractor": "Berlin",
+   "prompt": "Answer the question using the passages.\n[2] The physicist Lise Meitner was born in 1878 in Vienna, then the capital of Austria-Hungary.\n[1] Lise Meitner worked in Berlin for thirty years, where she led a physics section at the Kaiser Wilhelm Institute.\n[3] Berlin is the capital of Germany and its largest city, known for its museums and research institutes.\n[4] Nuclear fission was explained in 1939 by Meitner and her nephew Otto Frisch.\nQuestion: In which city was the physicist Lise Meitner born?\nAnswer:",
+   "compared": [
+    " Vienna",
+    " Berlin"
+   ],
+   "score": 3.6449,
+   "p_answer": 0.8039,
+   "p_distractor": 0.021,
+   "top": " Vienna",
+   "p_pair": 0.9745,
+   "passages": [
+    {
+     "passage": 2,
+     "text": "The physicist Lise Meitner was born in 1878 in Vienna, then the capital of Austria-Hungary.",
+     "retriever_score": 1.2649,
+     "retriever_rank": 1,
+     "has_answer": true,
+     "has_distractor": false,
+     "credited": 0.5297,
+     "removed_score": -5.0531,
+     "score_drop": 8.698,
+     "p_answer_removed": 0.001
+    },
+    {
+     "passage": 1,
+     "text": "Lise Meitner worked in Berlin for thirty years, where she led a physics section at the Kaiser Wilhelm Institute.",
+     "retriever_score": 0.5345,
+     "retriever_rank": 2,
+     "has_answer": false,
+     "has_distractor": true,
+     "credited": 0.1781,
+     "removed_score": 3.4494,
+     "score_drop": 0.1955,
+     "p_answer_removed": 0.739
+    },
+    {
+     "passage": 3,
+     "text": "Berlin is the capital of Germany and its largest city, known for its museums and research institutes.",
+     "retriever_score": 0.3333,
+     "retriever_rank": 3,
+     "has_answer": false,
+     "has_distractor": true,
+     "credited": 0.1568,
+     "removed_score": 6.1769,
+     "score_drop": -2.532,
+     "p_answer_removed": 0.8356
+    },
+    {
+     "passage": 4,
+     "text": "Nuclear fission was explained in 1939 by Meitner and her nephew Otto Frisch.",
+     "retriever_score": 0.3333,
+     "retriever_rank": 4,
+     "has_answer": false,
+     "has_distractor": false,
+     "credited": 0.1354,
+     "removed_score": 3.8037,
+     "score_drop": -0.1588,
+     "p_answer_removed": 0.8012
+    }
+   ],
+   "retriever_top": 2,
+   "model_used": 2,
+   "agree": true
+  },
+  {
+   "question": "What metal is the Statue of Liberty's outer skin made of?",
+   "answer": "copper",
+   "distractor": "iron",
+   "prompt": "Answer the question using the passages.\n[3] The outer skin of the statue is made of thin copper sheets, which turned green as they weathered.\n[1] The Statue of Liberty stands on Liberty Island; its internal frame of iron was designed by Gustave Eiffel.\n[2] Visitors to the Statue of Liberty can climb to the crown by reservation.\n[4] Iron is the most common metal used in construction, usually as steel.\nQuestion: What metal is the Statue of Liberty's outer skin made of?\nAnswer:",
+   "compared": [
+    " copper",
+    " iron"
+   ],
+   "score": 5.1643,
+   "p_answer": 0.0031,
+   "p_distractor": 0.0,
+   "top": " The",
+   "p_pair": 0.9943,
+   "passages": [
+    {
+     "passage": 3,
+     "text": "The outer skin of the statue is made of thin copper sheets, which turned green as they weathered.",
+     "retriever_score": 1.206,
+     "retriever_rank": 1,
+     "has_answer": true,
+     "has_distractor": false,
+     "credited": 0.4782,
+     "removed_score": 0.412,
+     "score_drop": 4.7523,
+     "p_answer_removed": 0.0136
+    },
+    {
+     "passage": 1,
+     "text": "The Statue of Liberty stands on Liberty Island; its internal frame of iron was designed by Gustave Eiffel.",
+     "retriever_score": 0.9045,
+     "retriever_rank": 2,
+     "has_answer": false,
+     "has_distractor": true,
+     "credited": 0.1909,
+     "removed_score": 4.7739,
+     "score_drop": 0.3904,
+     "p_answer_removed": 0.0061
+    },
+    {
+     "passage": 2,
+     "text": "Visitors to the Statue of Liberty can climb to the crown by reservation.",
+     "retriever_score": 0.7559,
+     "retriever_rank": 3,
+     "has_answer": false,
+     "has_distractor": false,
+     "credited": 0.1287,
+     "removed_score": 4.7384,
+     "score_drop": 0.4259,
+     "p_answer_removed": 0.0021
+    },
+    {
+     "passage": 4,
+     "text": "Iron is the most common metal used in construction, usually as steel.",
+     "retriever_score": 0.3536,
+     "retriever_rank": 4,
+     "has_answer": false,
+     "has_distractor": true,
+     "credited": 0.2021,
+     "removed_score": 6.1112,
+     "score_drop": -0.9469,
+     "p_answer_removed": 0.002
+    }
+   ],
+   "retriever_top": 3,
+   "model_used": 3,
+   "agree": true
+  },
+  {
+   "question": "Which planet has the moon Titan?",
+   "answer": "Saturn",
+   "distractor": "Jupiter",
+   "prompt": "Answer the question using the passages.\n[1] Jupiter's largest moon, Ganymede, is bigger than the planet Mercury; the moon Titan is the second largest moon.\n[3] The planet Jupiter has more than ninety known moons.\n[2] Titan, discovered by Christiaan Huygens in 1655, orbits Saturn and has a thick nitrogen atmosphere.\n[4] Moons are natural satellites that orbit planets.\nQuestion: Which planet has the moon Titan?\nAnswer:",
+   "compared": [
+    " Saturn",
+    " Jupiter"
+   ],
+   "score": 4.2804,
+   "p_answer": 0.8731,
+   "p_distractor": 0.0121,
+   "top": " Saturn",
+   "p_pair": 0.9864,
+   "passages": [
+    {
+     "passage": 1,
+     "text": "Jupiter's largest moon, Ganymede, is bigger than the planet Mercury; the moon Titan is the second largest moon.",
+     "retriever_score": 1.3363,
+     "retriever_rank": 1,
+     "has_answer": false,
+     "has_distractor": true,
+     "credited": 0.2741,
+     "removed_score": 2.3136,
+     "score_drop": 1.9668,
+     "p_answer_removed": 0.5959
+    },
+    {
+     "passage": 3,
+     "text": "The planet Jupiter has more than ninety known moons.",
+     "retriever_score": 0.7071,
+     "retriever_rank": 2,
+     "has_answer": false,
+     "has_distractor": true,
+     "credited": 0.1805,
+     "removed_score": 4.4567,
+     "score_drop": -0.1763,
+     "p_answer_removed": 0.8987
+    },
+    {
+     "passage": 2,
+     "text": "Titan, discovered by Christiaan Huygens in 1655, orbits Saturn and has a thick nitrogen atmosphere.",
+     "retriever_score": 0.603,
+     "retriever_rank": 3,
+     "has_answer": true,
+     "has_distractor": false,
+     "credited": 0.3558,
+     "removed_score": -3.4485,
+     "score_drop": 7.7288,
+     "p_answer_removed": 0.0249
+    },
+    {
+     "passage": 4,
+     "text": "Moons are natural satellites that orbit planets.",
+     "retriever_score": 0.0,
+     "retriever_rank": 4,
+     "has_answer": false,
+     "has_distractor": false,
+     "credited": 0.1895,
+     "removed_score": 3.924,
+     "score_drop": 0.3564,
+     "p_answer_removed": 0.8535
+    }
+   ],
+   "retriever_top": 1,
+   "model_used": 2,
+   "agree": false
+  },
+  {
+   "question": "In what year did the Berlin Wall fall?",
+   "answer": "1989",
+   "distractor": "1961",
+   "prompt": "Answer the question using the passages.\n[1] Construction of the Berlin Wall began in August 1961, dividing the city for decades.\n[3] Berlin today is home to many memorials to the divided city.\n[2] The wall fell on 9 November 1989, when border crossings were opened.\n[4] Germany was formally reunified in October 1990.\nQuestion: In what year did the Berlin Wall fall?\nAnswer: 19",
+   "compared": [
+    " 198",
+    " 196"
+   ],
+   "score": 7.5785,
+   "p_answer": 0.9356,
+   "p_distractor": 0.0005,
+   "top": "8",
+   "p_pair": 0.9995,
+   "passages": [
+    {
+     "passage": 1,
+     "text": "Construction of the Berlin Wall began in August 1961, dividing the city for decades.",
+     "retriever_score": 0.6667,
+     "retriever_rank": 1,
+     "has_answer": false,
+     "has_distractor": true,
+     "credited": 0.2366,
+     "removed_score": 8.6713,
+     "score_drop": -1.0928,
+     "p_answer_removed": 0.9795
+    },
+    {
+     "passage": 3,
+     "text": "Berlin today is home to many memorials to the divided city.",
+     "retriever_score": 0.378,
+     "retriever_rank": 2,
+     "has_answer": false,
+     "has_distractor": false,
+     "credited": 0.0764,
+     "removed_score": 9.5718,
+     "score_drop": -1.9933,
+     "p_answer_removed": 0.9675
+    },
+    {
+     "passage": 2,
+     "text": "The wall fell on 9 November 1989, when border crossings were opened.",
+     "retriever_score": 0.3162,
+     "retriever_rank": 3,
+     "has_answer": true,
+     "has_distractor": false,
+     "credited": 0.4372,
+     "removed_score": 4.9539,
+     "score_drop": 2.6246,
+     "p_answer_removed": 0.845
+    },
+    {
+     "passage": 4,
+     "text": "Germany was formally reunified in October 1990.",
+     "retriever_score": 0.0,
+     "retriever_rank": 4,
+     "has_answer": false,
+     "has_distractor": false,
+     "credited": 0.2498,
+     "removed_score": 7.4049,
+     "score_drop": 0.1736,
+     "p_answer_removed": 0.9649
+    }
+   ],
+   "retriever_top": 1,
+   "model_used": 2,
+   "agree": false
+  },
+  {
+   "question": "Who wrote the novel Frankenstein?",
+   "answer": "Mary",
+   "distractor": "Percy",
+   "prompt": "Answer the question using the passages.\n[1] Percy Shelley wrote the preface to the novel Frankenstein and edited the novel before it was printed.\n[2] Frankenstein was written by Mary Shelley and published anonymously in 1818.\n[3] The poet Percy Bysshe Shelley drowned in Italy in 1822.\n[4] Gothic novels were popular in Britain in the early nineteenth century.\nQuestion: Who wrote the novel Frankenstein?\nAnswer:",
+   "compared": [
+    " Mary",
+    " Percy"
+   ],
+   "score": 8.3212,
+   "p_answer": 0.866,
+   "p_distractor": 0.0002,
+   "top": " Mary",
+   "p_pair": 0.9998,
+   "passages": [
+    {
+     "passage": 1,
+     "text": "Percy Shelley wrote the preface to the novel Frankenstein and edited the novel before it was printed.",
+     "retriever_score": 1.2649,
+     "retriever_rank": 1,
+     "has_answer": false,
+     "has_distractor": true,
+     "credited": 0.2518,
+     "removed_score": 10.9745,
+     "score_drop": -2.6533,
+     "p_answer_removed": 0.8212
+    },
+    {
+     "passage": 2,
+     "text": "Frankenstein was written by Mary Shelley and published anonymously in 1818.",
+     "retriever_score": 0.378,
+     "retriever_rank": 2,
+     "has_answer": true,
+     "has_distractor": false,
+     "credited": 0.3905,
+     "removed_score": -6.5258,
+     "score_drop": 14.8469,
+     "p_answer_removed": 0.0013
+    },
+    {
+     "passage": 3,
+     "text": "The poet Percy Bysshe Shelley drowned in Italy in 1822.",
+     "retriever_score": 0.0,
+     "retriever_rank": 3,
+     "has_answer": false,
+     "has_distractor": true,
+     "credited": 0.1709,
+     "removed_score": 7.3461,
+     "score_drop": 0.9751,
+     "p_answer_removed": 0.822
+    },
+    {
+     "passage": 4,
+     "text": "Gothic novels were popular in Britain in the early nineteenth century.",
+     "retriever_score": 0.0,
+     "retriever_rank": 4,
+     "has_answer": false,
+     "has_distractor": false,
+     "credited": 0.1868,
+     "removed_score": 6.8903,
+     "score_drop": 1.4309,
+     "p_answer_removed": 0.8211
+    }
+   ],
+   "retriever_top": 1,
+   "model_used": 2,
+   "agree": false
+  },
+  {
+   "question": "Which element has the chemical symbol K?",
+   "answer": "Potassium",
+   "distractor": "Krypton",
+   "prompt": "Answer the question using the passages.\n[1] Krypton is a noble gas; its chemical symbol is Kr, and the element glows white in discharge tubes.\n[2] The symbol K comes from kalium, the Latin name of potassium.\n[3] Chemical symbols are one or two letters long.\n[4] Potassium reacts violently with water.\nQuestion: Which element has the chemical symbol K?\nAnswer:",
+   "compared": [
+    " Pot",
+    " K"
+   ],
+   "score": 3.2059,
+   "p_answer": 0.8005,
+   "p_distractor": 0.0324,
+   "top": " Pot",
+   "p_pair": 0.9611,
+   "passages": [
+    {
+     "passage": 1,
+     "text": "Krypton is a noble gas; its chemical symbol is Kr, and the element glows white in discharge tubes.",
+     "retriever_score": 0.9045,
+     "retriever_rank": 1,
+     "has_answer": false,
+     "has_distractor": true,
+     "credited": 0.3521,
+     "removed_score": 5.0677,
+     "score_drop": -1.8619,
+     "p_answer_removed": 0.8278
+    },
+    {
+     "passage": 2,
+     "text": "The symbol K comes from kalium, the Latin name of potassium.",
+     "retriever_score": 0.7559,
+     "retriever_rank": 2,
+     "has_answer": true,
+     "has_distractor": false,
+     "credited": 0.2858,
+     "removed_score": 2.9763,
+     "score_drop": 0.2296,
+     "p_answer_removed": 0.8506
+    },
+    {
+     "passage": 3,
+     "text": "Chemical symbols are one or two letters long.",
+     "retriever_score": 0.3536,
+     "retriever_rank": 3,
+     "has_answer": false,
+     "has_distractor": false,
+     "credited": 0.1402,
+     "removed_score": 3.6809,
+     "score_drop": -0.4751,
+     "p_answer_removed": 0.8612
+    },
+    {
+     "passage": 4,
+     "text": "Potassium reacts violently with water.",
+     "retriever_score": 0.0,
+     "retriever_rank": 4,
+     "has_answer": true,
+     "has_distractor": false,
+     "credited": 0.222,
+     "removed_score": 2.0483,
+     "score_drop": 1.1576,
+     "p_answer_removed": 0.6271
+    }
+   ],
+   "retriever_top": 1,
+   "model_used": 4,
+   "agree": false
+  },
+  {
+   "question": "What language is mostly spoken in Brazil?",
+   "answer": "Portuguese",
+   "distractor": "Spanish",
+   "prompt": "Answer the question using the passages.\n[1] Spanish is spoken in most countries of South America, which surround Brazil on almost every side.\n[3] Brazil is the largest country in South America.\n[4] Many languages are spoken by indigenous peoples of the Amazon.\n[2] Brazil was a colony of Portugal, and almost all Brazilians speak Portuguese.\nQuestion: What language is mostly spoken in Brazil?\nAnswer:",
+   "compared": [
+    " Portuguese",
+    " Spanish"
+   ],
+   "score": 2.5862,
+   "p_answer": 0.8424,
+   "p_distractor": 0.0634,
+   "top": " Portuguese",
+   "p_pair": 0.93,
+   "passages": [
+    {
+     "passage": 1,
+     "text": "Spanish is spoken in most countries of South America, which surround Brazil on almost every side.",
+     "retriever_score": 0.603,
+     "retriever_rank": 1,
+     "has_answer": false,
+     "has_distractor": true,
+     "credited": 0.2852,
+     "removed_score": 5.5174,
+     "score_drop": -2.9312,
+     "p_answer_removed": 0.8982
+    },
+    {
+     "passage": 3,
+     "text": "Brazil is the largest country in South America.",
+     "retriever_score": 0.4472,
+     "retriever_rank": 2,
+     "has_answer": false,
+     "has_distractor": false,
+     "credited": 0.1521,
+     "removed_score": 2.6882,
+     "score_drop": -0.102,
+     "p_answer_removed": 0.8682
+    },
+    {
+     "passage": 4,
+     "text": "Many languages are spoken by indigenous peoples of the Amazon.",
+     "retriever_score": 0.378,
+     "retriever_rank": 3,
+     "has_answer": false,
+     "has_distractor": false,
+     "credited": 0.1821,
+     "removed_score": 2.0156,
+     "score_drop": 0.5706,
+     "p_answer_removed": 0.7863
+    },
+    {
+     "passage": 2,
+     "text": "Brazil was a colony of Portugal, and almost all Brazilians speak Portuguese.",
+     "retriever_score": 0.3536,
+     "retriever_rank": 4,
+     "has_answer": true,
+     "has_distractor": false,
+     "credited": 0.3805,
+     "removed_score": -0.1074,
+     "score_drop": 2.6936,
+     "p_answer_removed": 0.3964
+    }
+   ],
+   "retriever_top": 1,
+   "model_used": 2,
+   "agree": false
+  },
+  {
+   "question": "At what temperature in Fahrenheit does water boil at sea level?",
+   "answer": "212",
+   "distractor": "100",
+   "prompt": "Answer the question using the passages.\n[1] Water boils at 100 degrees Celsius at sea level, the temperature Celsius chose as a fixed point.\n[4] At high altitude water boils at a lower temperature.\n[3] Daniel Fahrenheit proposed his temperature scale in 1724.\n[2] On the Fahrenheit scale water freezes at 32 degrees and boils at 212 degrees.\nQuestion: At what temperature in Fahrenheit does water boil at sea level?\nAnswer: ",
+   "compared": [
+    " 2",
+    " 1"
+   ],
+   "score": 3.0208,
+   "p_answer": 0.9451,
+   "p_distractor": 0.0461,
+   "top": "2",
+   "p_pair": 0.9535,
+   "passages": [
+    {
+     "passage": 1,
+     "text": "Water boils at 100 degrees Celsius at sea level, the temperature Celsius chose as a fixed point.",
+     "retriever_score": 1.1547,
+     "retriever_rank": 1,
+     "has_answer": false,
+     "has_distractor": true,
+     "credited": 0.2419,
+     "removed_score": 2.6667,
+     "score_drop": 0.3541,
+     "p_answer_removed": 0.9275
+    },
+    {
+     "passage": 4,
+     "text": "At high altitude water boils at a lower temperature.",
+     "retriever_score": 0.8165,
+     "retriever_rank": 2,
+     "has_answer": false,
+     "has_distractor": false,
+     "credited": 0.1208,
+     "removed_score": 2.9827,
+     "score_drop": 0.0382,
+     "p_answer_removed": 0.9439
+    },
+    {
+     "passage": 3,
+     "text": "Daniel Fahrenheit proposed his temperature scale in 1724.",
+     "retriever_score": 0.7559,
+     "retriever_rank": 3,
+     "has_answer": false,
+     "has_distractor": false,
+     "credited": 0.1271,
+     "removed_score": 2.2596,
+     "score_drop": 0.7613,
+     "p_answer_removed": 0.8969
+    },
+    {
+     "passage": 2,
+     "text": "On the Fahrenheit scale water freezes at 32 degrees and boils at 212 degrees.",
+     "retriever_score": 0.6667,
+     "retriever_rank": 4,
+     "has_answer": true,
+     "has_distractor": false,
+     "credited": 0.5102,
+     "removed_score": 1.116,
+     "score_drop": 1.9049,
+     "p_answer_removed": 0.7201
+    }
+   ],
+   "retriever_top": 1,
+   "model_used": 2,
+   "agree": false
+  }
+ ]
+}

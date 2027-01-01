@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "prism": {
+      "command": "prism",
+      "args": ["mcp"]
+    }
+  }
+}
